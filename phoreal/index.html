@@ -1285,7 +1285,7 @@ const SFX = {
     const g = c.createGain(); g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + 0.05);
   },
-  setVol(v) { if (this.out) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); },
+  setVol(v) { if (this.out) this.out.gain.setTargetAtTime(v * (this.duck || 1), this.ctx.currentTime, 0.05); },
   play(n) {
     switch (n) {
       case 'boom': this.noise(1.2, 0.8, 300); this.tone(70, 0.8, 'sine', 0.4, 30); break;
@@ -1381,7 +1381,7 @@ const Music = {
     } catch (e) { this.gain = null; }
   },
   apply() {
-    if (!this.el) return; const v = settings.musicVol * (this.ducked ? 0.33 : 1);
+    if (!this.el) return; const v = settings.musicVol * (this.ducked ? 0.33 : 1) * (SFX.duck || 1);
     if (this.gain) { this.el.volume = 1; this.gain.gain.setTargetAtTime(v, SFX.ctx.currentTime, 0.15); } else this.el.volume = clamp(v, 0, 1);
   },
   play() {
@@ -9529,7 +9529,11 @@ warHost = function (dt) {
 // everyone. While you answer questions your microphone is off and you hear nobody, so the Spanish voice is clear.
 // The sound goes straight between the phones (the same connections as the game). Each call starts with a silent
 // track, and the microphone is swapped in and out without calling again.
-const VOX = { mic: null, silent: null, calls: {}, auds: {}, ids: [], tried: {}, hooked: null, btn: null, busy: false, want: false, n: 0 };
+const VOX = { mic: null, silent: null, calls: {}, auds: {}, ans: {}, heardT: -1e9, ids: [], tried: {}, hooked: null, btn: null, busy: false, want: false, n: 0 };
+// while voice chat is in use (your mic is on, or someone was talking in the last two seconds) music and sound effects drop to 30%
+function voxDuck(on) { const d = on ? 0.3 : 1; if (SFX.duck === d) return; SFX.duck = d; SFX.setVol(settings.sfxVol); Music.apply(); }
+const _voxBuf = new Uint8Array(512);
+function voxHeard() { for (const id in VOX.ans) { const an = VOX.ans[id]; an.getByteTimeDomainData(_voxBuf); let s = 0; for (let i = 0; i < _voxBuf.length; i++) { const x = (_voxBuf[i] - 128) / 128; s += x * x; } if (Math.sqrt(s / _voxBuf.length) > 0.025) return true; } return false; }
 function voxSilentTrack() {
   if (!VOX.silent) { SFX.init(); if (!SFX.ctx || !SFX.ctx.createMediaStreamDestination) return null; VOX.silent = SFX.ctx.createMediaStreamDestination().stream; }
   return VOX.silent.getAudioTracks()[0] || null;
@@ -9548,18 +9552,19 @@ function voxHook(call) {
   call.on('stream', s => {
     let a = VOX.auds[id]; if (!a) { a = VOX.auds[id] = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); a.style.display = 'none'; document.body.appendChild(a); }
     a.srcObject = s; a.muted = VOX.busy; a.play().catch(() => { });
+    try { if (SFX.ctx) { const an = SFX.ctx.createAnalyser(); an.fftSize = 512; SFX.ctx.createMediaStreamSource(s).connect(an); VOX.ans[id] = an; } } catch (e) { }
   });
-  const end = () => { if (VOX.calls[id] !== call) return; delete VOX.calls[id]; const a = VOX.auds[id]; if (a) { a.srcObject = null; a.remove(); delete VOX.auds[id]; } };
+  const end = () => { if (VOX.calls[id] !== call) return; delete VOX.calls[id]; delete VOX.ans[id]; const a = VOX.auds[id]; if (a) { a.srcObject = null; a.remove(); delete VOX.auds[id]; } };
   call.on('close', end); call.on('error', end);
 }
 function voxStop() {
   for (const id in VOX.calls) try { VOX.calls[id].close(); } catch (e) { }
-  VOX.calls = {}; for (const id in VOX.auds) { VOX.auds[id].srcObject = null; VOX.auds[id].remove(); } VOX.auds = {};
+  VOX.calls = {}; VOX.ans = {}; for (const id in VOX.auds) { VOX.auds[id].srcObject = null; VOX.auds[id].remove(); } VOX.auds = {};
   if (VOX.mic) { VOX.mic.getTracks().forEach(t => t.stop()); VOX.mic = null; } VOX.want = false; VOX.ids = []; VOX.tried = {}; VOX.hooked = null;
 }
 function voxTick() {
   const live = NET.on && NET.peer && !NET.peer.destroyed;
-  if (!live) { if (VOX.hooked || VOX.mic) voxStop(); voxBtn(); return; }
+  if (!live) { if (VOX.hooked || VOX.mic) voxStop(); voxDuck(false); voxBtn(); return; }
   if (VOX.hooked !== NET.peer) { VOX.hooked = NET.peer; NET.peer.on('call', call => { try { call.answer(voxOut()); voxHook(call); setTimeout(voxApply, 400); } catch (e) { } }); }
   const me = NET.peer.id, now = performance.now();
   // the host tells everyone who is in the game (every two seconds)
@@ -9568,6 +9573,7 @@ function voxTick() {
   for (const id of VOX.ids) if (id && id !== me && id > me && !VOX.calls[id] && now - (VOX.tried[id] || -1e9) > 6000) { VOX.tried[id] = now; try { const c = NET.peer.call(id, voxOut()); if (c) voxHook(c); } catch (e) { } }
   for (const id in VOX.calls) if (VOX.ids.length && !VOX.ids.includes(id)) try { VOX.calls[id].close(); } catch (e) { }
   const busy = !!QZ; if (busy !== VOX.busy) { VOX.busy = busy; voxApply(); }
+  if (!busy && voxHeard()) VOX.heardT = now; voxDuck(!busy && (VOX.want || now - VOX.heardT < 2000));
   voxBtn();
 }
 async function voxToggle() {
@@ -9669,7 +9675,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { VOX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { VOX, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
