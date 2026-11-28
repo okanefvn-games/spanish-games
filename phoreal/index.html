@@ -8558,6 +8558,8 @@ Object.assign(ITEMS, {
 });
 const NEW_W = ['revolver', 'magnum', 'dual', 'mpistol', 'p90', 'm16', 'scar', 'minigun', 'sawnoff', 'autoshot', 'bolt', 'lever', 'crossbow', 'bow', 'harpoon', 'nailgun', 'flare', 'taser', 'laser', 'twinrpg', 'bat', 'machete', 'katana', 'molotov', 'humo', 'flash', 'lapa', 'dinamita'];
 GUN_ITEMS.push(...NEW_W);
+// each new gun fires with its own settings and shows its own model (the item key is also its GUNS and model key)
+for (const k of NEW_W) { const it = ITEMS[k]; if (it && !it.thr && GUNS[k]) { it.gun = it.gun || k; it.mesh = it.mesh || k; } }
 Object.assign(AMMO_PACK, { revolver: 12, magnum: 8, dual: 30, mpistol: 50, p90: 50, m16: 30, scar: 30, minigun: 200, sawnoff: 8, autoshot: 16, bolt: 6, lever: 12, crossbow: 8, bow: 12, harpoon: 5, nailgun: 60, flare: 6, taser: 8, laser: 30, twinrpg: 4, bat: 1, machete: 1, katana: 1, molotov: 3, humo: 2, flash: 2, lapa: 2, dinamita: 2 });
 const MELEE = new Set(['bat', 'machete', 'katana']);
 // what each one looks like (held, and lying on the ground)
