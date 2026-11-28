@@ -1,0 +1,5 @@
+{
+  "how": "Optional. Only needed if online games will not connect. Make a free account at https://www.metered.ca/stun-turn, create an app, then paste the app name (the part before .metered.live) and the API key below, keeping the quote marks.",
+  "app": "",
+  "key": ""
+}
