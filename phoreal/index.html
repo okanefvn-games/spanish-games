@@ -5149,9 +5149,9 @@ function bestInteract(btn) {
   for (const it of interactables()) { if (it.btn !== btn) continue; const d = Math.hypot(it.x - P.x, it.z - P.z); if (d < it.r && d - it.pri < bd) { bd = d - it.pri; best = it; } }
   return best;
 }
-function sitDown(t) { P.tea = t; P.aim = false; P.stance = 'stand'; $('#hidebadge').hidden = false; updateHideBadge(); SFX.play('slurp'); tutEvent('sit'); if (P.hp < 100) Speech.say('Estás descansando. Responde preguntas para recuperarte.', 2); }
+function sitDown(t) { P.tea = t; P.aim = false; P.stance = 'stand'; $('#hidebadge').hidden = false; updateHideBadge(); SFX.play('slurp'); tutEvent('sit'); if (P.hp < hpMax()) Speech.say('Estás descansando. Responde preguntas para recuperarte.', 2); }
 function standUp() { const t = P.tea; if (!t) return; P.tea = null; P.x = t.x - Math.sin(t.yaw) * 0.7; P.z = t.z - Math.cos(t.yaw) * 0.7; P.y = groundY(P.x, P.z); P.yaw = t.yaw + Math.PI; $('#hidebadge').hidden = true; }
-function healNeeded() { const hp = P.hp; return hp >= 100 ? 0 : hp <= 25 ? 4 : hp <= 50 ? 3 : hp <= 75 ? 2 : 1; }
+function healNeeded() { const f = P.hp / hpMax(); return f >= 0.995 ? 0 : f < 0.4 ? 3 : f <= 0.6 ? 2 : 1; }
 
 // ===================== TUMBLES, CRASHES, CROSS PEOPLE AND THE POLICE =====================
 // Anyone hit hard enough tumbles head over heels with their arms and legs flailing, bounces, lies there for a moment
@@ -6448,14 +6448,14 @@ function templeStash() {
 
 // ---------- potions ----------
 function usePotion(k) {
-  if (k === 'thuoc') { P.regen = 20; toast('Tomas la medicina. Te recuperas rápido durante 20 segundos.', 'You drink the tonic. Your energy comes back fast for 20 seconds.'); }
+  if (k === 'thuoc') { toast('La medicina ya no cura. Para curarte, ve a una farmacia, un templo, un puesto de té, una casa segura o una tumbona.', 'Medicine no longer heals you. To heal, go to a pharmacy, temple, tea stall, safehouse or deck chair.'); return; } if (0) { P.regen = 20; toast('Tomas la medicina. Te recuperas rápido durante 20 segundos.', 'You drink the tonic. Your energy comes back fast for 20 seconds.'); }
   if (k === 'tanghinh') { G.hideT = 40; toast('Amuleto invisible: la policía casi no te ve durante 40 segundos.', 'Hiding charm: the police find it hard to see you for 40 seconds.'); }
   inv.take(k); SFX.play('ok');
 }
 function updateBuffs(dt) {
   if (P.regen > 0) { P.regen -= dt; P.hp = Math.min(100, P.hp + dt * 6); }
   if (G.hideT > 0) G.hideT -= dt;
-  if (CHEAT.health) P.hp = 100;
+  if (CHEAT.health) P.hp = hpMax();
 }
 
 // ===================== MORE TO FIND: SWIMMING, HUNTING, LOOT BOXES, FARMS, SHRINES, DRUNKS =====================
@@ -6579,7 +6579,7 @@ function openLoot(b, rammed) {
   if (b.open || G.ov) return; b.open = true; SFX.play('smash'); puff(b.x, b.y + 0.4, b.z, 5, [180, 140, 90]); G.stats.boxes = (G.stats.boxes || 0) + 1;
   const r = Math.random();
   if (r < 0.22) { const k = pick(GUN_ITEMS), n = AMMO_PACK[k] * 2; inv.add(k, n); if (!inv.pri) inv.pri = k; toast(`En la caja: ${ITEMS[k].vi} (+${n})`, `In the box: ${ITEMS[k].en} (+${n})`); }
-  else if (r < 0.34) { P.hp = 100; toast('En la caja: ¡una comida! Salud completa.', 'In the box: a lunch box! Full energy.'); }
+  else if (r < 0.34) { addCoins(15); toast('En la caja: ¡quince monedas!', 'In the box: fifteen coins!'); }
   else if (r < 0.52) { const n = 1 + Math.floor(Math.random() * 3), pay = n * 15; if (rammed && P.veh) P.veh.v = 0; runQs(quickItems(n), { title: L('A locked box', 'Una caja con candado'), sub: L(`Answer ${n} question${n > 1 ? 's' : ''} to open it: ${pay} coins inside.`, `Responde ${n} preguntas para abrirla: dentro hay ${pay} monedas.`) }, () => { closeOv(); addCoins(pay); coinBurst(b.x, b.y + 1, b.z, 6); toast(`¡Abierta! +${pay} monedas`, `It opens! +${pay} coins`); }); }
   else if (r < 0.68) { const n = 5 + Math.floor(Math.random() * 26); addCoins(n); coinBurst(b.x, b.y + 1, b.z, 6); toast(`En la caja: ${n} monedas`, `In the box: ${n} coins`); }
   else if (r < 0.8) { const k = Math.random() < 0.55 ? 'thuoc' : 'tanghinh'; inv.add(k, 1); toast(`En la caja: ${ITEMS[k].vi}. Abre la bolsa para usarlo.`, `In the box: ${ITEMS[k].en}. Open the bag to use it.`); }
@@ -6927,7 +6927,7 @@ function drawCompass() {
 let weapKey = '';
 function updateHUD(dt) {
   if (G.mode !== 'play') return;
-  $('#hp i').style.width = P.hp + '%'; $('#heat i').style.width = (G.chase ? 100 : G.heat) + '%';
+  $('#hp i').style.width = (P.hp / hpMax() * 100) + '%'; $('#heat i').style.width = (G.chase ? 100 : G.heat) + '%';
   if ((toastT -= dt) <= 0) $('#toast').hidden = true;
   if ((subT -= dt) <= 0) $('#sub').hidden = true;
   drawCompass(); updatePrompts();
@@ -7170,13 +7170,13 @@ function openInventory() {
       body = (keys.length || extra.length) ? `<div class="items">${keys.map(k => { const d = ITEMS[k], alt = inv.alt === k, eq = inv.pri === k || alt; const n = infAmmo(k) ? '∞' : inv.counts[k] > 1 ? '×' + inv.counts[k] : ''; return `<button class="item ${eq ? 'eq' : ''}" data-k="${k}"><b>${esc(d.vi)}</b><span>${esc(d.en)}</span><span class="n">${n}</span>${alt ? `<div class="badge">○ segunda arma · on ○</div>` : eq ? `<div class="badge">□ en la mano · in hand</div>` : d.use ? '<div class="badge">Toca para usar · tap to use</div>' : ''}</button>`; }).join('')}${extra.map(k => `<div class="item"><b>${esc(ITEMS[k].vi)}</b><span>${esc(ITEMS[k].en)}</span></div>`).join('')}</div>` : `<p class="small">Vacío. <span class="en">Empty.</span></p>`;
       if (invTab === 'w') body += `<p class="small">Toca un arma para cogerla: □ apunta y dispara, un círculo en el sentido del reloj mira por la mira, un círculo al revés recarga, ✕ la guarda. Toca una granada o una mina para ponerla en ○. <span class="en">Tap a gun to hold it: □ aims and fires, a clockwise circle looks down the sight, an anticlockwise circle reloads, ✕ puts it away. Tap a grenade or a mine to put it on ○ (your second weapon).</span></p>`;
     }
-    openOv(`<div class="card"><div class="row" style="margin:0;justify-content:space-between;align-items:center"><div class="eyebrow">La bolsa <span class="en">Bag</span> · Salud <span class="en">energy</span> ${Math.round(P.hp)}% · ${G.coins} monedas</div><button class="btn sm" id="invClose">Cerrar <span class="en">Close</span></button></div><div class="tabs">${tabs.map(([k, v, e]) => `<button class="tab ${invTab === k ? 'on' : ''}" data-t="${k}">${v} <span class="en">${e}</span></button>`).join('')}</div>${body}</div>`);
+    openOv(`<div class="card"><div class="row" style="margin:0;justify-content:space-between;align-items:center"><div class="eyebrow">La bolsa <span class="en">Bag</span> · Salud <span class="en">energy</span> ${Math.round(P.hp)}/${hpMax()} · ${G.coins} monedas</div><button class="btn sm" id="invClose">Cerrar <span class="en">Close</span></button></div><div class="tabs">${tabs.map(([k, v, e]) => `<button class="tab ${invTab === k ? 'on' : ''}" data-t="${k}">${v} <span class="en">${e}</span></button>`).join('')}</div>${body}</div>`);
     $('#invClose').onclick = () => closeOv();
     ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { invTab = b.dataset.t; render(); Speech.say(tabs.find(t => t[0] === invTab)[1], 1); });
     ov.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const k = b.dataset.k, d = ITEMS[k];
       if (d.potion) { usePotion(k); closeOv(); return; }
-      if (d.use) { if (P.hp >= 100) { toast('No estás cansado.', 'You are not tired.'); return; } inv.take(k); P.hp = Math.min(100, P.hp + 40); SFX.play('ok'); render(); return; }
+      if (d.use) { toast('Para curarte, descansa: en un puesto de té, un templo, una casa segura, una farmacia o una tumbona.', 'To heal, rest: at a tea stall, temple, safehouse, pharmacy or deck chair.'); return; }
       if (d.thr || d.mine) { inv.alt = k; if (inv.pri === k) inv.pri = null; }
       else if (d.slot === 'pri') inv.pri = inv.pri === k ? null : k;
       if (!inv.pri) P.aim = false;
@@ -7458,13 +7458,13 @@ function quickQuiz(kind, need, done) {
   runQs(quickItems(need), {
     title: heal ? L('Rest', 'Nghỉ ngơi') : L('Back on your feet', 'Đứng dậy'),
     sub: heal ? L(`Answer ${need} correctly to get all your energy back.`, `Trả lời đúng ${need} câu để hồi đầy sức.`) : L(`You ran out of energy. Answer ${need} correctly to carry on.`, `Bạn hết sức rồi. Trả lời đúng ${need} câu để tiếp tục.`),
-    onRight: z => { if (heal) P.hp = Math.min(100, P.hp + Math.ceil((100 - P.hp) / Math.max(1, z.n - z.got + 1))); }
-  }, () => { if (heal) P.hp = 100; closeOv(); toast(heal ? '¡Estás fuerte otra vez!' : 'Ya estás de pie.', heal ? 'You feel strong again!' : 'You are back on your feet.'); tutEvent('healed'); done && done(); });
+    onRight: z => { if (heal) P.hp = Math.min(hpMax(), P.hp + Math.ceil((hpMax() - P.hp) / Math.max(1, z.n - z.got + 1))); }
+  }, () => { if (heal) P.hp = hpMax(); closeOv(); toast(heal ? '¡Estás fuerte otra vez!' : 'Ya estás de pie.', heal ? 'You feel strong again!' : 'You are back on your feet.'); tutEvent('healed'); done && done(); });
 }
 function updateHideBadge() { const n = healNeeded(), h = `${L('Having an iced tea', 'Đang uống trà đá')}<br>${n ? `□ ${L(`Rest: ${n} question${n > 1 ? 's' : ''}`, `Nghỉ ngơi: ${n} câu hỏi`)}<br>` : ''}△ ${L('Tea stall menu', 'Thực đơn quán')}<br>✕ ${L('Stand up', 'Đứng dậy')}`, b = $('#hidebadge'); if (b._h !== h) { b._h = h; b.innerHTML = h; } }
 function playerDown() {
   if (G.ov) return; Speech.stop(); if (P.tea) standUp(); if (P.veh) { P.veh.v = 0; exitVehicle(); } P.mode = null; P.aim = false;
-  quickQuiz('revive', 5, () => { P.hp = 100; sendHome(); });
+  quickQuiz('revive', 5, () => { P.hp = hpMax(); sendHome(); });
 }
 // vocabulary only: words you have found on cards, words from the letters you have read, then any word cards
 function vocabItems(n) {
@@ -8959,7 +8959,7 @@ function wakeAtSafe() {
   const keep = inv.counts.sung || 1, lostN = Object.keys(inv.counts).filter(k => k !== 'sung' && inv.counts[k] > 0).length;
   inv.counts = { sung: keep }; inv.pri = null; inv.sec = null; const lostC = Math.floor(G.coins / 2); G.coins -= lostC;
   const s = nearestSafe(P.x, P.z), f = freeSpot(s.x + 1.5, s.zz + 1.5);
-  P.x = f.x; P.z = f.z; P.y = groundY(P.x, P.z); P.vy = 0; P.stun = 0; P.stance = 'stand'; P.safeX = P.x; P.safeZ = P.z; P.hp = 100; P.down = false; P.downT = 0; P.wipeT = 0;
+  P.x = f.x; P.z = f.z; P.y = groundY(P.x, P.z); P.vy = 0; P.stun = 0; P.stance = 'stand'; P.safeX = P.x; P.safeZ = P.z; P.hp = hpMax(); P.down = false; P.downT = 0; P.wipeT = 0;
   if (P.actor.rag) { P.actor.rag = null; P.actor.pitch = P.actor.roll = 0; }
   cam.pitch = 0.3; NET.sendMe && NET.sendMe(true);
   toast(`Te despiertas en la casa segura. Has perdido lo que llevabas${lostN ? '' : ''} y ${lostC} monedas. Lo guardado sigue aquí.`, `You wake up at the safehouse. You lost what you were carrying and ${lostC} coins. What you stored is still here.`, 'danger');
@@ -10368,12 +10368,12 @@ function leaveHall(H, toFalls) {
   else { const c = H.cave, x = c.x - c.dx * 4, z = c.z - c.dz * 4; caveGo(x, z, groundY(x, z), c.yaw, null); }
 }
 function prayAt(t) {
-  P.hp = 100; SFX.play('pick'); const k = 'pray_' + t.id, first = !G.flags[k]; G.flags[k] = 1;
+  SFX.play('pick'); const k = 'pray_' + t.id, first = !G.flags[k]; G.flags[k] = 1;
   for (let i = 0; i < 14; i++) fxEmit({ x: t.incense.x + rand(-0.2, 0.2), y: t.incense.y, z: t.incense.z + rand(-0.2, 0.2), vy: rand(0.4, 1), life: 3, s0: 0.2, s1: 1, r: 220, g: 220, b: 220, a: 0.5 });
   if (first) { addCoins(25); const [vi, en] = [t.fact[2], t.fact[3]];
-    openOv(`<div class="card story culture"><div class="eyebrow">${L('Culture', 'Cultura')} · ${esc(t.fact[0])}</div><p>${vi.split('\n').map(glossHTML).join('<br>')}</p><p class="en">${esc(en).replace(/\n/g, '<br>')}</p><p class="small">${glossHTML('Rezas. Estás curado. +25 monedas.')} <span class="en">You pray. You are healed. +25 coins.</span></p><div class="row"><button class="btn" id="tpSay">🔊 ${L('Read aloud', 'Leer')}</button><button class="btn pri" id="tpOk">OK</button></div></div>`);
-    wireTrans(ov); $('#tpSay').onclick = () => Speech.say(vi.replace(/\n/g, ' '), 3); Speech.say(vi.split('\n')[0], 3); $('#tpOk').onclick = () => { Speech.stop(); closeOv(); }; saveGame(); }
-  else toast('Rezas en silencio. Te sientes mucho mejor.', 'You pray quietly. You feel much better.');
+    openOv(`<div class="card story culture"><div class="eyebrow">${L('Culture', 'Cultura')} · ${esc(t.fact[0])}</div><p>${vi.split('\n').map(glossHTML).join('<br>')}</p><p class="en">${esc(en).replace(/\n/g, '<br>')}</p><p class="small">${glossHTML('Rezas. +25 monedas.')} <span class="en">You pray. +25 coins.</span></p><div class="row"><button class="btn" id="tpSay">🔊 ${L('Read aloud', 'Leer')}</button><button class="btn pri" id="tpOk">OK</button></div></div>`);
+    wireTrans(ov); $('#tpSay').onclick = () => Speech.say(vi.replace(/\n/g, ' '), 3); Speech.say(vi.split('\n')[0], 3); $('#tpOk').onclick = () => { Speech.stop(); closeOv(); if (hurt()) setTimeout(restHeal, 200); }; saveGame(); }
+  else if (hurt()) restHeal(); else toast('Rezas en silencio.', 'You pray quietly.');
 }
 EXTRA_IA.push(add => {
   if (P.veh) return;
@@ -11151,8 +11151,8 @@ EXTRA_IA.push(add => {
     for (const n of TUN_NODES) if (!n.cav && Math.abs(n.lx - P.x) < 3 && Math.abs(n.lz - P.z) < 3) add('x', n.lx, n.lz, 2.2, 'Subir: ' + n.vi, 'Climb up: ' + n.en, () => tunUp(n), true, 2);
     for (const b of TUN_BOARDS) if (Math.abs(b.x - P.x) < 3 && Math.abs(b.z - P.z) < 3) add('x', b.x, b.z, 2, 'Leer el cartel', 'Read the sign', () => tunCard(b.f), !G.ov, 1);
     for (const t of TUN_TRAPS) if (t.st === 'armed' && t.seen && Math.abs(t.x - P.x) < 2.5 && Math.abs(t.z - P.z) < 2.5) add('x', t.x, t.z, 2, t.kind === 'snake' ? 'Cerrar la cesta' : 'Desactivar la trampa', t.kind === 'snake' ? 'Close the basket' : 'Disarm the trap', () => tunDisarm(t), true, 1.5);
-    for (const n of TUN_NODES) { if (n.beds) for (const b of n.beds) if (Math.abs(b.x - P.x) < 2 && Math.abs(b.z - P.z) < 2) add('x', b.x, b.z, 1.6, 'Descansar en la cama', 'Rest on the bed', () => { P.hp = 100; SFX.play('pick'); toast('Descansas un rato. Estás curado.', 'You rest for a while. You are healed.'); }, P.hp < 100, 1);
-      if (n.wellAt && Math.abs(n.wellAt.x - P.x) < 2 && Math.abs(n.wellAt.z - P.z) < 2) add('x', n.wellAt.x, n.wellAt.z, 1.8, 'Beber agua', 'Drink some water', () => { P.hp = Math.min(100, P.hp + 30); SFX.play('pick'); toast('El agua está fría y limpia. Te sientes mejor.', 'The water is cold and clean. You feel better.'); }, true, 1); }
+    for (const n of TUN_NODES) { if (n.beds) for (const b of n.beds) if (Math.abs(b.x - P.x) < 2 && Math.abs(b.z - P.z) < 2) add('x', b.x, b.z, 1.6, 'Descansar en la cama (' + qn()[0] + ')', 'Rest on the bed (' + qn()[1] + ')', restHeal, hurt(), 1);
+      if (n.wellAt && Math.abs(n.wellAt.x - P.x) < 2 && Math.abs(n.wellAt.z - P.z) < 2) add('x', n.wellAt.x, n.wellAt.z, 1.8, 'Beber agua y descansar (' + qn()[0] + ')', 'Drink water and rest (' + qn()[1] + ')', () => { SFX.play('pick'); restHeal(); }, true, 1); }
     return; }
   if (CAVE_IN) { for (const n of TUN_NODES) if (n.hall === CAVE_IN && Math.abs(n.hx - P.x) < 3 && Math.abs(n.hz - P.z) < 3) add('x', n.hx, n.hz, 2.2, 'Bajar al túnel', 'Go down into the tunnel', () => tunDown(n), true, 1.5); return; }
   for (const n of TUN_NODES) if (!n.cav && !n.hall && Math.abs(n.hx - P.x) < 3 && Math.abs(n.hz - P.z) < 3) add('x', n.hx, n.hz, 2.2, 'Bajar al túnel', 'Go down into the tunnel', () => tunDown(n), true, 1.2);
@@ -11247,6 +11247,43 @@ meleeSwing = function (gd) {
   const t0 = P.lastShot; _meleePV.apply(this, arguments); if (!NET.on || P.lastShot === t0) return; const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
   for (const r of pvpTargets()) { const a = r.actor, dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz); if (d < gd.range + 0.4 && Math.abs(a.y - P.y) < 1.5 && (dx * fx + dz * fz) / (d || 1) > 0.3) { SFX.play('thud'); feathers(a.x, a.y + 1.2, a.z, 4); pvpSend(r.pid, gd.dmg * PVP.k, fx, fz); break; } }
 };
+// ===================== HEALING: REST SOMEWHERE AND ANSWER FIVE QUESTIONS; ARMOUR MAKES YOUR HEALTH BAR BIGGER =====================
+// You only get your health back at a resting place: a tea stall, a temple, a safehouse, a tunnel hospital or well, a deck chair on the beach
+// or by a pool, or a pharmacy. There you answer questions to heal fully: 3 below 40% health, 2 up to 60%, 1 above that. Every shop sells armour; each piece adds 25 to your health bar.
+const ARMOUR = [[80, 'un chaleco de bambú', 'a bamboo vest'], [150, 'un casco', 'a helmet'], [250, 'una armadura', 'a suit of armour'], [400, 'un escudo antibalas', 'a bulletproof shield']];
+function hpMax() { return 100 + 25 * Math.min(ARMOUR.length, (G.flags && G.flags.armour) || 0); }
+const qn = () => { const n = healNeeded(); return n === 1 ? ['1 pregunta', '1 question'] : [n + ' preguntas', n + ' questions']; };
+function hurt() { return P.hp < hpMax() - 0.5; }
+function restHeal() { if (G.ov || P.veh) return; if (!hurt()) { toast('No estás herido. ¡Estás perfecto!', 'You are not hurt. You are fine!'); return; } quickQuiz('heal', healNeeded()); }
+function hpBarW() { const m = hpMax(), el = $('#hp'); if (el && el._m !== m) { el._m = m; el.style.width = m > 100 ? `calc(min(220px, 40vw) * ${m / 100})` : ''; el.style.borderColor = m > 100 ? '#7ab8ff' : ''; } }
+function buyArmour() { const lv = G.flags.armour || 0, A = ARMOUR[lv]; if (!A) return; if (G.coins < A[0]) { SFX.play('bad'); toast(`No tienes bastante dinero. Necesitas ${A[0]} monedas.`, `You don't have enough money. You need ${A[0]} coins.`); return; }
+  G.coins -= A[0]; G.flags.armour = lv + 1; P.hp = Math.min(hpMax(), P.hp + 25); SFX.play('coin'); hpBarW(); toast(`Compras ${A[1]}. ¡Tu barra de salud es más grande!`, `You buy ${A[2]}. Your health bar is bigger!`); saveGame(); }
+// deck chairs: two by each umbrella on the old beach, four round every pool, and new ones along the long beach
+const LOUNGERS = [[247, 22], [252, 36], [245, 48], [257, -100]].map(([x, z]) => ({ x, z }));
+const _poolHL = pool;
+pool = function (x, z, w, d, rot = 0) { _poolHL.apply(this, arguments); const c = Math.cos(rot), s = Math.sin(rot); for (const k of [-1, 1]) for (const q of [-1, 1]) { const a = k * (w / 2 + 2), b = q * d / 4; LOUNGERS.push({ x: x + a * c + b * s, z: z - a * s + b * c }); } };
+function lounger(g, x, y, z, rot, col) { const T = ATL.t; g.push(x, y, z, rot); g.tile(T.white).color(0xf4f4f0); for (const [a, b] of [[-0.3, -0.8], [0.3, -0.8], [-0.3, 0.8], [0.3, 0.8]]) g.box(a, 0.15, b, 0.06, 0.3, 0.06); g.color(col); g.box(0, 0.32, 0.25, 0.7, 0.08, 1.4); g.push(0, 0.32, -0.45, 0, -0.6, 0); g.box(0, 0.35, 0, 0.7, 0.7, 0.08); g.pop(); g.pop(); }
+function buildLoungers() {
+  const T = ATL.t, rng = RNG(5150), cols = [0x3d7fd0, 0xff7a1a, 0xf2c230, 0x2fa84a, 0xd04a8a];
+  for (let z = 640; z <= 1080; z += 44) { const x = coastX(z) - 30 - rng() * 8; if (inWater(x, z) || roadDist(x, z) < 5 || avoided(x, z, 3)) continue; const y = groundY(x, z), g = wg('det', x, z), col = cols[Math.floor(rng() * cols.length)];
+    g.tile(T.metal).color(0xd8dce0); g.cyl(x, y, z, 0.04, 0.04, 2.3, 5, 0); g.tile(T.white).color(col); g.cyl(x, y + 2.1, z, 1.7, 0.05, 0.5, 10, 1);
+    for (const s of [-1, 1]) { const lx = x + 1.1, lz = z + s * 0.9; lounger(g, lx, y, lz, Math.PI / 2, col); LOUNGERS.push({ x: lx, z: lz }); addBox(lx, lz, 0.95, 0.4, 0, y + 0.5); } }
+}
+const _buildHamletsHL = buildHamlets;
+buildHamlets = function () { _buildHamletsHL.apply(this, arguments); buildLoungers(); };
+let HEAL_TEMPLES = null;
+EXTRA_IA.push(add => {
+  if (P.veh || P.tea) return; hpBarW();
+  if (INSIDE && INSIDE.shop) { const sh = INSIDE.shop, k = sh.keeper, cx = SHOP_SPACE.cx, cz = SHOP_SPACE.cz, l = Math.hypot(cx - k.x, cz - k.z) || 1, ux = (cx - k.x) / l, uz = (cz - k.z) / l, ax = k.x + ux * 2.1 - uz * 1.2, az = k.z + uz * 2.1 + ux * 1.2, A = ARMOUR[G.flags.armour || 0];
+    if (A) add('x', ax, az, 1.6, `Comprar ${A[1]}: ${A[0]} monedas`, `Buy ${A[2]}: ${A[0]} coins`, buyArmour, !G.ov, 0.8);
+    if (sh.type === 'pharm' && hurt()) { const mx = k.x + ux * 2.1 + uz * 1.2, mz = k.z + uz * 2.1 - ux * 1.2; add('x', mx, mz, 1.6, 'Pedir medicina (' + qn()[0] + ')', 'Ask for medicine (' + qn()[1] + ')', restHeal, !G.ov, 0.8); }
+    return; }
+  if (!hurt() || INSIDE) return;
+  for (const L of LOUNGERS) if (Math.abs(L.x - P.x) < 2.2 && Math.abs(L.z - P.z) < 2.2) add('x', L.x, L.z, 2, 'Descansar en la tumbona (' + qn()[0] + ')', 'Rest on the deck chair (' + qn()[1] + ')', restHeal, !G.ov, 0.9);
+  for (const s of safehouses()) if (Math.abs(s.x - P.x) < 4 && Math.abs(s.zz - P.z) < 4) add('x', s.x, s.zz, 3, 'Descansar en la casa segura (' + qn()[0] + ')', 'Rest at the safehouse (' + qn()[1] + ')', restHeal, !G.ov, 1.2);
+  if (!HEAL_TEMPLES) HEAL_TEMPLES = LAND.filter(l => /Templo|Iglesia|Pagoda|Chùa|Santuario/.test(l.vi));
+  for (const t of HEAL_TEMPLES) if (Math.abs(t.x - P.x) < 14 && Math.abs(t.z - P.z) < 14) add('x', t.x, t.z, 14, 'Rezar y descansar (' + qn()[0] + ')', 'Pray and rest (' + qn()[1] + ')', restHeal, !G.ov, -2);
+});
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -11322,7 +11359,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
