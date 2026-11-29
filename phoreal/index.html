@@ -3077,6 +3077,22 @@ quédate|stay|Haz el favor de no irte.
 mástil|flagpole, mast|Un palo alto para la bandera.
 del mástil|from the flagpole|Del palo alto de la bandera.
 alejado|moved away, far away|Que está lejos.
+entrena|trains, practises|Hace ejercicio para ser mejor.
+reserva|reserve|Gente que espera para ayudar después.
+la reserva|the reserve|Gente que espera para ayudar después.
+primo|cousin|El hijo de tu tío o de tu tía.
+nacho|Nacho (a name)|Un nombre de chico. Es corto de Ignacio.
+remedios|Remedios (a name)|Un nombre de mujer.
+chucho|Chucho (a nickname)|Un nombre corto de chico.
+une|joins|Entra en un grupo.
+se une|joins|Entra en un grupo.
+ejército|army|Un grupo grande de soldados.
+tu ejército|your army|El grupo de soldados que es tuyo.
+volved|go back, come back (you all)|Id otra vez al lugar de antes.
+máximo|maximum, at most|No más que eso.
+demás|the others, the rest|Las otras personas o cosas.
+los demás|the others, the rest|Las otras personas o cosas.
+faltan|are missing, not enough|No hay todos los que necesitas.
 `;
 const DICT = {};
 DICT_RAW.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); if (w && e) DICT[w.normalize('NFC').toLowerCase()] = { w, en: e, vi: v || '' }; });
@@ -10127,7 +10143,7 @@ function unitFire(u, T) {
   const a = u.a, g = UG[u.gun] || UG.pistol, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), ox = a.x + fx * 0.6, oy = a.y + (u.squat ? 1.0 : 1.35), oz = a.z + fz * 0.6;
   const d = Math.hypot(T.x - ox, T.z - oz), l = d || 1, dx = (T.x - ox) / l, dz = (T.z - oz) / l;
   const blocked = losBlocked(ox, oy, oz, T.x, T.y, T.z);
-  const p = g.acc * clamp(1.3 - d / g.range, 0.15, 1) * (T.spd > 9 ? 0.5 : T.spd > 4 ? 0.75 : 1) * (T.stance === 'prone' ? 0.4 : T.stance === 'crouch' ? 0.75 : 1) * (u.side === 'ally' ? 1.4 : 1);
+  const p = g.acc * clamp(1.3 - d / g.range, 0.15, 1) * (T.spd > 9 ? 0.5 : T.spd > 4 ? 0.75 : 1) * (T.stance === 'prone' ? 0.4 : T.stance === 'crouch' ? 0.75 : 1) * (u.side === 'ally' ? 1.4 * (u.skill || 1) : 1);
   if (pdist(a.x, a.z) < 70) SFX.play(pdist(a.x, a.z) < 35 ? 'eshot' : 'ric');
   let ex = T.x, ey = T.y, ez = T.z;
   if (!blocked && Math.random() < p) { if (T.unit) hurtUnit(T.unit, g.udmg, dx, dz, 0, u); else hitPlayer(T.pid, g.dmg, dx, dz); }
@@ -14447,6 +14463,125 @@ compassMenu = function () {
   box.appendChild(b);
 };
 
+// ===================== CO-OP 2: RECRUITS, RAISING AN RAID, TRAINING AND FARM WORK =====================
+// Every player keeps a list of recruits (three family members to start with; half the people you help with a job join
+// it). At your own compound choose "Raise your army": each recruit goes with you, waits in reserve, trains on the range
+// (better aim and more health) or works the farm (coins to collect). A raiding party is up to 20 men, and each one
+// needs a weapon from your chest. When one of your men dies, a reserve runs in to take his place.
+const RAID = { max: 20, out: false, res: {} };   // res: on the host, reserves waiting for each player
+const RJOBS = ['train', 'farm', 'go', 'res'];
+const RJOB = { train: ['🎯', ST('Entrena', 'Tập bắn'), 'Training'], farm: ['🌾', ST('Granja', 'Làm ruộng'), 'Farm work'], go: ['⚔️', ST('Va contigo', 'Đi với bạn'), 'Comes with you'], res: ['🛡️', ST('Reserva', 'Dự bị'), 'Reserve'] };
+const GUN_CLASS = { sung: 'pistol', deagle: 'pistol', revolver: 'pistol', magnum: 'pistol', dual: 'pistol', laser: 'pistol', uzi: 'smg', tommy: 'smg', mpistol: 'smg', p90: 'smg', nailgun: 'smg', truong: 'rifle', ak47: 'rifle', m16: 'rifle', scar: 'rifle', lever: 'rifle', crossbow: 'rifle', bow: 'rifle', shotgun: 'shotgun', sawnoff: 'shotgun', autoshot: 'shotgun', mg: 'mg', minigun: 'mg', laserMG: 'mg', sniper: 'sniper', bolt: 'sniper' };
+const GUN_RANK = ['mg', 'rifle', 'sniper', 'smg', 'shotgun', 'pistol'];
+const FAMILY = [ST('Primo Nacho', 'Anh họ Tèo'), ST('Tía Remedios', 'Cô Ba'), ST('Chucho', 'Tí Nị')];
+function roster() {
+  const f = G.flags; if (!f.army) { f.army = FAMILY.map(n => ({ name: n, kind: pick(ALLY_KINDS), job: 'train', skill: 1, hp: 8 })); }
+  return f.army;
+}
+function addRecruit(name) {
+  const r = roster(); if (r.length >= 40 || r.some(o => o.name === name)) return;
+  r.push({ name, kind: pick(ALLY_KINDS), job: 'farm', skill: 1, hp: 8 }); saveGame();
+  setTimeout(() => toast(ST(`${name} se une a tu gente. Está en tu finca.`, `${name} gia nhập người của bạn. Đang ở trang trại của bạn.`), `${name} joins your people. They are at your compound.`, 'good'), 4200);
+}
+// a job well done: when the person decides to come with you, they also join your list of recruits
+const _jobWin0a = jobWin;
+jobWin = function () {
+  let who = null; const mA = makeAlly, ns = NET.send;
+  makeAlly = function (o, x, z, name) { who = name; return mA.apply(this, arguments); };
+  NET.send = function (m) { if (m && m.t === 'ally') who = m.name; return ns.apply(this, arguments); };
+  try { _jobWin0a(); } finally { makeAlly = mA; NET.send = ns; }
+  if (who) addRecruit(who);
+};
+// ---------- training and farm work happen while you play ----------
+const _warLocal0a = warLocal;
+warLocal = function (dt) {
+  _warLocal0a(dt); if (G.mode !== 'play' || !dt) return;
+  const f = G.flags; if (!f.army) return;
+  for (const r of f.army) {
+    if (r.job === 'train') { r.skill = Math.min(2, r.skill + dt / 1200); r.hp = Math.min(16, r.hp + dt / 300); }
+    else if (r.job === 'farm') f.farmC = (f.farmC || 0) + dt * 3 / 60;
+  }
+};
+// ---------- weapons in the chest ----------
+function stashGuns() {
+  const st = stashGet(), out = [];
+  for (const k in st.items) { const c = GUN_CLASS[k], n = st.items[k]; if (!c || !(n > 0)) continue; const per = AMMO_PACK[k] || 1, m = Math.max(1, Math.floor(n / per)); for (let i = 0; i < m; i++) out.push(k); }
+  return out.sort((a, b) => GUN_RANK.indexOf(GUN_CLASS[a]) - GUN_RANK.indexOf(GUN_CLASS[b]));
+}
+function takeGun(k) { const st = stashGet(); st.items[k] = Math.max(0, (st.items[k] || 0) - (AMMO_PACK[k] || 1)); stashSet(st); }
+function giveGunBack(k) { const st = stashGet(); st.items[k] = (st.items[k] || 0) + (AMMO_PACK[k] || 1); stashSet(st); }
+// ---------- the card ----------
+function armyCard() {
+  const r = roster(), go = r.filter(o => o.job === 'go').length, res = r.filter(o => o.job === 'res').length, guns = stashGuns().length;
+  if (!G.flags.armyGift) { G.flags.armyGift = 1; const st = stashGet(); st.items.sung = (st.items.sung || 0) + 12 * 5; stashSet(st); toast(ST('En el cofre de tu finca hay cinco pistolas para tu gente.', 'Trong rương ở trang trại có năm khẩu súng lục cho người của bạn.'), 'There are five pistols in your compound chest for your people.', 'good'); return setTimeout(armyCard, 50); }
+  const farm = Math.floor(G.flags.farmC || 0), stars = s => '★'.repeat(Math.round((s - 1) * 4) + 1);
+  const rows = r.map((o, i) => { const j = RJOB[o.job]; return `<button class="item" data-r="${i}"><b>${j[0]} ${esc(o.name)}</b><span>${esc(j[1])} · <span class="en" style="display:inline">${j[2]}</span> · ${L('aim', 'puntería')} ${stars(o.skill)} · ${L('health', 'salud')} ${Math.round(o.hp)}</span></button>`; }).join('');
+  openOv(`<div class="card"><div class="eyebrow">${ST('Tu ejército', 'Quân của bạn')} · ${L('Your army', 'Tu ejército')}</div>
+  <h2>${glossHTML(ST('¿Quién va contigo?', 'Ai đi với bạn?'))}</h2><p class="en">Who comes with you? Tap a name to change their job.</p>
+  <p><b>⚔️ ${go}</b> ${L('with you', 'contigo')} · <b>🛡️ ${res}</b> ${L('in reserve', 'en reserva')} · <b>🔫 ${guns}</b> ${L('weapons in the chest', 'armas en el cofre')}</p>
+  ${RAID.out ? `<p class="small warn">${L('Your army is out. Send them home before you change it.', 'Tu ejército está fuera. Mándalos a casa antes de cambiarlo.')}</p>` : ''}
+  <div class="items">${rows}</div>
+  <div class="row">${RAID.out ? `<button class="btn pri" id="arHome">🏠 ${ST('Volved a casa', 'Về nhà đi')}</button>` : `<button class="btn pri" id="arGo">⚔️ ${ST('¡Vamos!', 'Đi thôi!')}</button>`}
+  <button class="btn" id="arFarm">🌾 ${L('Collect', 'Recoger')} ${farm} 🪙</button><button class="btn" id="arX">${L('Close', 'Cerrar')}</button></div></div>`);
+  if (!RAID.out) ov.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const o = r[+b.dataset.r]; o.job = RJOBS[(RJOBS.indexOf(o.job) + 1) % RJOBS.length]; saveGame(); armyCard(); });
+  $('#arFarm').onclick = () => { if (farm > 0) { addCoins(farm); G.flags.farmC -= farm; SFX.play('coin'); saveGame(); } armyCard(); };
+  $('#arX').onclick = () => closeOv();
+  if ($('#arGo')) $('#arGo').onclick = () => armyGo();
+  if ($('#arHome')) $('#arHome').onclick = () => { armyHome(); closeOv(); };
+  Speech.say(ST('¿Quién va contigo?', 'Ai đi với bạn?'), 1);
+}
+function armyGo() {
+  const r = roster(), go = r.filter(o => o.job === 'go'), res = r.filter(o => o.job === 'res'), guns = stashGuns();
+  if (!go.length) { toast(ST('Elige quién va contigo: toca sus nombres.', 'Chọn ai đi với bạn: chạm vào tên của họ.'), 'Choose who comes with you: tap their names.'); return; }
+  if (go.length > RAID.max) { toast(ST(`Máximo ${RAID.max} hombres van contigo. Los demás, a la reserva.`, `Tối đa ${RAID.max} người đi với bạn. Những người khác làm dự bị.`), `At most ${RAID.max} people come with you. Put the others in reserve.`); return; }
+  if (guns.length < go.length + res.length) { toast(ST(`Faltan armas: tienes ${guns.length} y necesitas ${go.length + res.length}. Guarda armas en el cofre.`, `Thiếu vũ khí: bạn có ${guns.length} và cần ${go.length + res.length}. Hãy cất vũ khí vào rương.`), `Not enough weapons: you have ${guns.length} and need ${go.length + res.length}. Store weapons in the chest.`, 'danger'); return; }
+  const pack = o => { const k = guns.shift(); takeGun(k); o.item = k; return { name: o.name, kind: o.kind, gun: GUN_CLASS[k], hp: Math.round(o.hp), skill: +o.skill.toFixed(2) }; };
+  const m = { t: 'army', go: go.map(pack), res: res.map(pack) };
+  RAID.out = true; saveGame(); closeOv();
+  if (isHost()) armySpawn(NET.on ? NET.id : 0, m); else NET.send(m);
+  SFX.play('win'); toast(ST(`¡${go.length} hombres van contigo!`, `${go.length} người đi với bạn!`), `${go.length} people come with you!`, 'good');
+}
+function armyHome() {
+  const r = roster(); for (const o of r) if (o.job === 'go' || o.job === 'res') { if (o.item) giveGunBack(o.item); o.item = null; }
+  RAID.out = false; saveGame();
+  if (isHost()) armyClear(NET.on ? NET.id : 0); else NET.send({ t: 'armyhome' });
+  toast(ST('Tu gente vuelve a la finca.', 'Người của bạn trở về trang trại.'), 'Your people go back to the compound.');
+}
+// ---------- on the host ----------
+function armyUnit(pid, o, x, z) {
+  const u = makeUnit({ side: 'ally', owner: pid, kind: o.kind, x: x + rand(-3, 3), z: z + rand(-3, 3), gun: o.gun, hp: o.hp, name: o.name });
+  u.alert = true; u.army = true; u.skill = o.skill || 1; return u;
+}
+function armySpawn(pid, m) {
+  const p = allPlayers().find(o => o.pid === pid) || allPlayers()[0]; if (!p) return;
+  armyClear(pid); for (const o of m.go) armyUnit(pid, o, p.x, p.z); RAID.res[pid] = (m.res || []).slice();
+}
+function armyClear(pid) { for (let i = UNITS.length - 1; i >= 0; i--) { const u = UNITS[i]; if (u.army && u.owner === pid) UNITS.splice(i, 1); } delete RAID.res[pid]; }
+function armyDied(u) {
+  const pid = u.owner; if (pid === (NET.on ? NET.id : 0)) armyLost(u.name); else NET.sendTo(pid, { t: 'armydead', name: u.name });
+  const q = RAID.res[pid]; if (!q || !q.length) return;
+  const o = q.shift(); setTimeout(() => { const p = allPlayers().find(a => a.pid === pid); if (!p || !RAID.res[pid]) return; const a = rand(0, TAU), v = armyUnit(pid, o, p.x + Math.cos(a) * 25, p.z + Math.sin(a) * 25);
+    tellAll(ST(`${v.name} llega de la reserva.`, `${v.name} đến từ đội dự bị.`), `${v.name} comes in from the reserve.`); }, 3000);
+}
+// on the player whose man died: he is gone from the list
+function armyLost(name) { const r = roster(), i = r.findIndex(o => o.name === name); if (i >= 0) r.splice(i, 1); saveGame(); }
+const _updateAlly0a = updateAlly;
+updateAlly = function (u, dt) { const out = _updateAlly0a(u, dt); if (u.army && out && !UNITS.includes(u)) armyDied(u); return out; };
+{ const _onGuestA = NET.onGuest; NET.onGuest = function (pid, m) {
+    if (m && m.t === 'army') { armySpawn(pid, m); return; }
+    if (m && m.t === 'armyhome') { armyClear(pid); return; }
+    return _onGuestA.apply(this, arguments);
+  };
+  const _onHostA = NET.onHost; NET.onHost = function (m) { if (m && m.t === 'armydead') { armyLost(m.name); return; } return _onHostA.call(this, m); }; }
+// a new game, or a new session: nobody is out
+const _startGame0a = startGame;
+startGame = function (cont) { _startGame0a(cont); RAID.out = false; const r = G.flags.army; if (r) for (const o of r) { if (o.job === 'go' || o.job === 'res') { if (o.item) giveGunBack(o.item); o.item = null; } } };
+// ---------- where: at your own compound, by the chest or the flagpole ----------
+EXTRA_IA.push(add => {
+  if (G.mode !== 'play' || P.veh || P.down) return; const c = myComp(); if (!c || Math.abs(c.x - P.x) > 16 || Math.abs(c.z - P.z) > 16) return;
+  add('x', c.pole.x, c.pole.z, 2.8, ST('Tu ejército: quién va contigo', 'Quân của bạn: ai đi với bạn'), 'Your army: who comes with you', () => armyCard(), true, 3.5);
+});
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -14525,7 +14660,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
