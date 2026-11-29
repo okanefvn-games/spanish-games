@@ -1804,6 +1804,12 @@ chắt|great-grandchild|Con của cháu.
 tiễn|to see off, to say goodbye|Đi cùng ai đó lúc họ ra đi.
 đám tang|funeral|Lúc gia đình tiễn người đã chết.
 đ.|Đ. (Đạt's initial)|Chữ đầu của tên Đạt.
+bước chân|footsteps|Tiếng chân khi đi.
+bước|step|Một lần đặt chân khi đi.
+cái thang|ladder|Đồ dùng để leo lên hoặc đi xuống.
+thang|ladder|Đồ dùng để leo lên hoặc đi xuống.
+tha|to spare, to forgive|Không làm hại ai đó.
+không tha|do not spare|Không để ai yên.
 phòng thủ|to defend; defence|Bảo vệ, không cho kẻ thù vào.
 người phòng thủ|defender|Người bảo vệ một nơi.
 cửa sổ|window|Cái lỗ có kính trên tường hay trên xe.
@@ -14333,6 +14339,120 @@ questUpdate = function (dt) {
   if (f.s === 5 && !G.ov && !f.fun) { const c = m5Church(); if (pdist(c.x, c.z) < 9) { f.fun = 1; m5Funeral(); } }
 };
 
+// ===================== CHAPTER 2, MISSION 6 "EL MAPA DE LOS TÚNELES" (THE TUNNEL MAP) =====================
+// Sixto cannot write, so the neighbour Paz wrote his directions down. Beni reads the map, fetches the blind old man from
+// his cave, and the two of them go down a hatch near the cave and walk under the ground to the ladder under the Hawks' base.
+// Sixto walks behind Beni (or rides on the back) the whole way.
+const M6S = { pa: null };
+const m6Hatches = () => TUN_NODES.filter(n => !n.cav && !n.hall && n.hx !== undefined);
+function m6Exit() { if (m6Exit.n) return m6Exit.n; const hq = GANGS[3].hq; let b = null, bd = 1e18; for (const n of m6Hatches()) { const d = Math.hypot(n.hx - hq.x, n.hz - hq.z); if (d < bd) { bd = d; b = n; } } return (m6Exit.n = b); }
+function m6Entry() { if (m6Entry.n) return m6Entry.n; const c = sixtoCave(), ex = m6Exit(); let b = null, bd = 1e18; for (const n of m6Hatches()) { if (n === ex || Math.hypot(n.hx - ex.hx, n.hz - ex.hz) < 600) continue; const d = Math.hypot(n.hx - c.x, n.hz - c.z); if (d < bd) { bd = d; b = n; } } return (m6Entry.n = b); }
+const sixtoWith = () => { const f = G.flags.story; return !!f && ((f.m === 6 && f.s >= 3) || f.m === 7 && !f.sxDead); };
+LETTERS.mapa = {
+  title: ST('El mapa de los túneles', 'Bản đồ địa đạo'), en_title: 'The tunnel map',
+  vocab: ST([['el mapa', 'map'], ['la escalera', 'ladder, stairs'], ['bajar', 'to go down'], ['debajo de', 'under'], ['la trampa', 'trap'], ['agacharse', 'to crouch'], ['las manos', 'hands'], ['recordar', 'to remember']],
+    [['bản đồ', 'map'], ['cái thang', 'ladder'], ['đi xuống', 'to go down'], ['ở dưới', 'under'], ['cái bẫy', 'trap'], ['cúi xuống', 'to crouch'], ['đôi tay', 'hands'], ['nhớ', 'to remember']]),
+  quiz: ST([
+    { q: 'No sé dónde está el hotel. ¿Tienes un ___?', a: 'mapa', opts: ['mapa', 'humo', 'té', 'perro'], en: "I don't know where the hotel is. Do you have a map?" },
+    { q: 'Para subir al tejado, necesitas una ___.', a: 'escalera', opts: ['escalera', 'trampa', 'carta', 'flor'], en: 'To get up on the roof, you need a ladder.' },
+    { q: 'El gato está ___ la mesa.', a: 'debajo de', opts: ['debajo de', 'nunca', 'ahora', 'para'], en: 'The cat is under the table.' },
+    { q: 'Cuidado: en el suelo hay una ___.', a: 'trampa', opts: ['trampa', 'escuela', 'cueva', 'moto'], en: 'Careful: there is a trap on the ground.' },
+    { q: 'Mi abuelo es viejo, pero ___ todo.', a: 'recuerda', opts: ['recuerda', 'baja', 'quema', 'vende'], en: 'My grandfather is old, but he remembers everything.' }
+  ], [
+    { q: 'Tôi không biết khách sạn ở đâu. Bạn có ___ không?', a: 'bản đồ', opts: ['bản đồ', 'khói', 'trà', 'con chó'], en: "I don't know where the hotel is. Do you have a map?" },
+    { q: 'Muốn lên mái nhà, bạn cần một ___.', a: 'cái thang', opts: ['cái thang', 'cái bẫy', 'lá thư', 'bông hoa'], en: 'To get up on the roof, you need a ladder.' },
+    { q: 'Con mèo ___ cái bàn.', a: 'ở dưới', opts: ['ở dưới', 'đừng bao giờ', 'bây giờ', 'cho'], en: 'The cat is under the table.' },
+    { q: 'Cẩn thận: dưới đất có một ___.', a: 'cái bẫy', opts: ['cái bẫy', 'trường học', 'cái hang', 'xe máy'], en: 'Careful: there is a trap on the ground.' },
+    { q: 'Ông tôi già rồi, nhưng ông ___ hết mọi thứ.', a: 'nhớ', opts: ['nhớ', 'đi xuống', 'đốt', 'bán'], en: 'My grandfather is old, but he remembers everything.' }
+  ]),
+  match: ST([['el mapa', 'map'], ['la escalera', 'ladder'], ['la trampa', 'trap'], ['bajar', 'to go down'], ['recordar', 'to remember']], [['bản đồ', 'map'], ['cái thang', 'ladder'], ['cái bẫy', 'trap'], ['đi xuống', 'to go down'], ['nhớ', 'to remember']]),
+  vi: ST(['Beni:', 'Esto lo escribe Paz. Sixto habla y yo escribo.', 'Sixto conoce una puerta pequeña en el suelo. Debajo hay una escalera.', 'Bajas por la escalera y entras en los túneles. Están muy oscuros.', 'Hay trampas: pinchos, granadas y serpientes. Agáchate y mira bien.', 'El túnel termina debajo de la base de Los Halcones. Allí hay otra escalera.', 'Sixto dice: «Yo no veo, pero recuerdo el camino con las manos. Voy contigo.»', 'Paz y Sixto'],
+    ['Bin,', 'Cô Ngân viết thư này. Chú Sáu nói, cô viết.', 'Chú Sáu biết một cái cửa nhỏ dưới đất. Ở dưới có một cái thang.', 'Cháu đi xuống thang và vào địa đạo. Trong đó rất tối.', 'Có nhiều bẫy: chông, lựu đạn và rắn. Cúi xuống và nhìn kỹ.', 'Địa đạo kết thúc ở dưới căn cứ của bọn Diều Hâu. Ở đó có một cái thang khác.', 'Chú Sáu nói: «Chú không nhìn thấy, nhưng chú nhớ đường bằng đôi tay. Chú đi với cháu.»', 'Cô Ngân và chú Sáu']),
+  en: [ME + ',', ST('Paz', 'Ngân') + ' is writing this. ' + ST('Sixto', 'Sáu') + ' talks and I write.', ST('Sixto', 'Sáu') + ' knows a little door in the ground. Under it there is a ladder.', 'You go down the ladder and into the tunnels. They are very dark.', 'There are traps: spikes, grenades and snakes. Crouch and look carefully.', "The tunnel ends under the Hawks' base. There is another ladder there.", ST('Sixto', 'Sáu') + ' says: "I cannot see, but I remember the way with my hands. I am coming with you."', ST('Paz', 'Ngân') + ' and ' + ST('Sixto', 'Sáu')],
+  stamp: [ST('EL CAMINO', 'ĐƯỜNG ĐI'), 'THE WAY'],
+  comp: ST([
+    { q: '¿Quién escribe la carta?', a: 'Paz', opts: ['Paz', 'Sixto', 'Lan'], en: 'Who writes the letter?', aen: 'Paz' },
+    { q: '¿Qué hay debajo de la puerta pequeña?', a: 'Una escalera', opts: ['Una escalera', 'Un coche', 'Un río'], en: 'What is under the little door?', aen: 'A ladder' },
+    { q: '¿Cómo son los túneles?', a: 'Muy oscuros', opts: ['Muy oscuros', 'Muy bonitos', 'Muy grandes'], en: 'What are the tunnels like?', aen: 'Very dark' },
+    { q: '¿Dónde termina el túnel?', a: 'Debajo de la base de Los Halcones', opts: ['Debajo de la base de Los Halcones', 'En la playa', 'En la iglesia'], en: 'Where does the tunnel end?', aen: "Under the Hawks' base" },
+    { q: '¿Cómo recuerda Sixto el camino?', a: 'Con las manos', opts: ['Con las manos', 'Con los ojos', 'Con un mapa'], en: 'How does Sixto remember the way?', aen: 'With his hands' }
+  ], [
+    { q: 'Ai viết lá thư?', a: 'Cô Ngân', opts: ['Cô Ngân', 'Chú Sáu', 'Lan'], en: 'Who writes the letter?', aen: 'Ngân' },
+    { q: 'Ở dưới cái cửa nhỏ có gì?', a: 'Một cái thang', opts: ['Một cái thang', 'Một chiếc xe', 'Một con sông'], en: 'What is under the little door?', aen: 'A ladder' },
+    { q: 'Địa đạo như thế nào?', a: 'Rất tối', opts: ['Rất tối', 'Rất đẹp', 'Rất to'], en: 'What are the tunnels like?', aen: 'Very dark' },
+    { q: 'Địa đạo kết thúc ở đâu?', a: 'Ở dưới căn cứ của Diều Hâu', opts: ['Ở dưới căn cứ của Diều Hâu', 'Ở bãi biển', 'Ở nhà thờ'], en: 'Where does the tunnel end?', aen: "Under the Hawks' base" },
+    { q: 'Chú Sáu nhớ đường bằng gì?', a: 'Bằng đôi tay', opts: ['Bằng đôi tay', 'Bằng mắt', 'Bằng bản đồ'], en: 'How does Sáu remember the way?', aen: 'With his hands' }
+  ])
+};
+const M6_PAZ = () => [
+  [VECINA, ST('Beni, ven. Sixto vino ayer. Él no puede escribir, así que escribí yo.', 'Bin, lại đây. Hôm qua chú Sáu đến. Chú ấy không viết được, nên cô viết.'), ME + ', come here. ' + ST('Sixto', 'Sáu') + ' came yesterday. He cannot write, so I wrote.'],
+  [VECINA, ST('Es un mapa de los túneles. Léelo con cuidado.', 'Đây là bản đồ địa đạo. Đọc kỹ nhé.'), 'It is a map of the tunnels. Read it carefully.']
+];
+const M6_SIXTO = () => [
+  [SIXTO_NAME, ST('¿Beni? Conozco tus pasos.', 'Bin hả? Chú nhận ra tiếng bước chân của cháu.'), ME + '? I know your footsteps.'],
+  [ME, ST('Tío, es peligroso. No tienes que venir.', 'Chú ơi, nguy hiểm lắm. Chú không cần đi đâu.'), 'Uncle, it is dangerous. You do not have to come.'],
+  [SIXTO_NAME, ST('Hace cincuenta años salí de ese túnel solo. Hoy no vas a entrar solo.', 'Năm mươi năm trước chú ra khỏi địa đạo đó một mình. Hôm nay cháu không vào một mình.'), 'Fifty years ago I came out of that tunnel alone. Today you are not going in alone.'],
+  [SIXTO_NAME, ST('Dame tu brazo. Vamos.', 'Đưa tay cho chú. Đi thôi.'), 'Give me your arm. Let\'s go.']
+];
+const M6_DOWN = () => [
+  [SIXTO_NAME, ST('Huele a tierra mojada. Como antes.', 'Mùi đất ướt. Giống như ngày xưa.'), 'It smells of wet earth. Like before.'],
+  [SIXTO_NAME, ST('Camina despacio, Beni. Y agáchate. Las trampas no perdonan.', 'Đi chậm thôi, Bin. Và cúi xuống. Bẫy không tha ai đâu.'), 'Walk slowly, ' + ME + '. And crouch. The traps do not forgive.']
+];
+const M6 = [
+  { obj: () => [ST('Ve a tu finca y habla con ' + VECINA + '.', 'Về trang trại và nói chuyện với ' + VECINA + '.'), 'Go to your compound and talk to ' + ST('Mrs. Paz', 'Mrs. Ngân') + '.'], t: () => NPCS.vecina && NPCS.vecina.on ? { x: NPCS.vecina.a.x, z: NPCS.vecina.a.z } : m4Home() },
+  { obj: () => [ST('Ve a la cueva del tío Sixto.', 'Đến hang của chú Sáu.'), 'Go to Uncle ' + ST('Sixto', 'Sáu') + "'s cave."], t: sixtoSpot },
+  { obj: () => [ST('Habla con el tío Sixto.', 'Nói chuyện với chú Sáu.'), 'Talk to Uncle ' + ST('Sixto', 'Sáu') + '.'], t: sixtoSpot },
+  { obj: () => { const n = m6Entry(), w = n ? n.vi : ''; return [ST('Ve con Sixto a la puerta del túnel (' + w + ') y baja.', 'Đi với chú Sáu đến cửa địa đạo (' + w + ') và đi xuống.'), 'Take ' + ST('Sixto', 'Sáu') + ' to the tunnel hatch (' + (n ? n.en : '') + ') and go down.']; }, t: () => { const n = m6Entry(); return n ? { x: n.hx, z: n.hz } : sixtoSpot(); } },
+  { obj: () => [ST('Camina por los túneles hasta la escalera de Los Halcones.', 'Đi qua địa đạo đến cái thang của bọn Diều Hâu.'), "Walk through the tunnels to the Hawks' ladder."], t: () => { const n = m6Exit(); return n ? { x: n.lx, z: n.lz } : GANGS[3].hq; } }
+];
+const _storyObjective6 = storyObjective;
+storyObjective = function () {
+  const o = _storyObjective6(); if (o || !stOn()) return o; const f = stF();
+  if (f.m !== 6 || !M6[f.s]) return null; const [vi, en] = M6[f.s].obj(); return { vi, en, t: M6[f.s].t(), story: true };
+};
+// the neighbour waits at the compound for mission 6; Sixto leaves his cave when he walks with you
+const _m5Place6 = m5Place;
+m5Place = function () {
+  const f = G.flags.story || { m: 1, s: 0 }, key = 'm6:' + f.m + ':' + f.s + ':' + (m4Home().c ? m4Home().c.i : 'x');
+  if (f.m !== 6 || f.s !== 0) { if (M5S.key.startsWith('m6:')) M5S.key = ''; _m5Place6(); }
+  else if (M5S.key !== key) { M5S.key = key; const p = freeSpot(m5W(4, -6).x, m5W(4, -6).z, 0.6); NPCS.ba2.on = NPCS.sx2.on = false; placeNPC('vecina', p.x, p.z, 0, 'idle'); }
+  if (NPCS.sixto) NPCS.sixto.on = !sixtoWith() && !(f.m >= 7 && f.sxDead);
+};
+const _talkTo6 = talkTo;
+talkTo = function (id) {
+  if (stOn()) {
+    const f = stF();
+    if (f.m === 6 && f.s === 0 && id === 'vecina') { PRE.pending = id; dialog(M6_PAZ(), () => letterFlow('mapa', () => { stSet(1); stBanner('Ahora, a la cueva del tío Sixto.', 'Giờ lên hang của chú Sáu.', 'Now, to Uncle ' + ST('Sixto', 'Sáu') + "'s cave."); })); return; }
+    if (f.m === 6 && f.s <= 2 && f.s >= 1 && id === 'sixto') { PRE.pending = id; dialog(M6_SIXTO(), () => { stSet(3); stBanner('Sixto va contigo. Busca la puerta del túnel.', 'Chú Sáu đi với bạn. Tìm cửa địa đạo.', ST('Sixto', 'Sáu') + ' comes with you. Find the tunnel hatch.'); }); return; }
+  }
+  return _talkTo6(id);
+};
+const _questUpdate6 = questUpdate;
+questUpdate = function (dt) {
+  _questUpdate6(dt);
+  if (!stOn()) return; const f = stF(); if (f.m !== 6) return;
+  if (f.s === 1) { const s = sixtoSpot(); if (pdist(s.x, s.z) < 8 && !P.veh) stSet(2); }
+  if (f.s === 3 && inTun()) { stSet(4); if (!G.ov) dialog(M6_DOWN()); }
+  if (f.s === 4 && !inTun() && !G.ov) {
+    const ex = m6Exit();
+    if (ex && Math.hypot(P.x - ex.hx, P.z - ex.hz) < 30) { f.m = 7; f.s = 0; f.m6 = 1;
+      missionCard(6, 'El mapa de los túneles', 'Bản đồ địa đạo', 'The tunnel map', 200, 'Estás en la base de Los Halcones. Muy pronto, la misión 7: el rescate.', 'Bạn đang ở căn cứ của bọn Diều Hâu. Sắp tới, nhiệm vụ 7: giải cứu.', "You are in the Hawks' base. Coming soon, mission 7: the rescue."); }
+    else { stSet(3); stBanner('Has salido por otra escalera. Vuelve a bajar.', 'Bạn ra bằng một cái thang khác. Xuống lại đi.', 'You came out by another ladder. Go back down.'); }
+  }
+};
+// Uncle Sixto walks behind you, or rides on the back
+const _jobDraw6 = jobDraw;
+jobDraw = function (dt) {
+  _jobDraw6(dt);
+  if (!sixtoWith()) return;
+  const a = M6S.pa || (M6S.pa = Object.assign(newActor('o5', P.x - 1, P.z - 1, 0), { y: groundY(P.x - 1, P.z - 1) }));
+  const pv = P.veh; if (pv && pv.def && pv.def.seat && pv.def.kind !== 'heli') { seatPassenger(a, pv, dt); return; }
+  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), bx = P.x + cy * 0.8 - sy * 0.3, bz = P.z - sy * 0.8 - cy * 0.3, d = Math.hypot(bx - a.x, bz - a.z);
+  if (d > 25) { a.x = bx; a.z = bz; } else if (d > 0.4) { const sp = Math.min(d * 3, 7) * dt; a.x += (bx - a.x) / d * sp; a.z += (bz - a.z) / d * sp; a.yaw = Math.atan2(bx - a.x, bz - a.z); }
+  a.speed = d > 0.4 ? Math.min(d * 3, 7) : 0; a.anim = a.speed > 4.5 ? 'run' : a.speed > 0.2 ? 'walk' : 'idle';
+  a.y = inTun() ? P.y : groundY(a.x, a.z); if (Math.abs(a.y - P.y) > 3) a.y = P.y; a.roll = a.pitch = 0; poseActor(a, dt); drawActor(a);
+};
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -14411,7 +14531,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
