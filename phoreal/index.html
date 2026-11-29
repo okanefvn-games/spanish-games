@@ -10718,6 +10718,191 @@ const _buildHamletsY = buildHamlets;
 buildHamlets = function () { _buildHamletsY.apply(this, arguments); buildValley(); };
 const _initCastY = initCast;
 initCast = function () { _initCastY.apply(this, arguments); VALLEY.huts.forEach((h, i) => { const f = freeSpot(h.x, h.z, 0.5); if (i % 3 === 2) addAnimal('duck', f.x, f.z, 6); else addAnimal('chicken', f.x, f.z, 6); }); };
+// ===================== JUNGLE MAZES: MACHETES, VINES THAT GROW BACK, MONSTERS AND THE JUNGLE MILITIA =====================
+// Six walled mazes of thick jungle, on foot only. Vines hang across many of the paths: cut them with a machete (✕ when
+// you have one, or swing it with □) and they grow back behind you. Giant spiders, ape men, aliens, tigers and monkeys hide
+// in the paths, and each maze has its own band of militia. There are many ways in and out.
+const MAZES = [[-2334, -318], [-2174, 242], [-3014, -78], [-1494, 1442], [-734, -1758], [-654, -598]].map(([cx, cz], i) => {
+  const C = 7, nx = 16, nz = 12, W = nx * C, D = nz * C; return { i, cx, cz, C, nx, nz, x0: cx - W / 2, z0: cz - D / 2, x1: cx + W / 2, z1: cz + D / 2, vines: [], mons: [], walls: null, militia: false };
+});
+for (const M of MAZES) AVOID.push({ x0: M.x0 - 12, z0: M.z0 - 12, x1: M.x1 + 12, z1: M.z1 + 12 });
+const MZ_NAMES = [['La selva de las arañas', 'Spider Jungle'], ['La selva del tigre', 'Tiger Jungle'], ['La selva perdida', 'Lost Jungle'], ['La selva de los monos', 'Monkey Jungle'], ['La selva del norte', 'North Jungle'], ['La selva oscura', 'Dark Jungle']];
+function mazeGen(M) {
+  const rng = RNG(4401 + M.i * 77), nx = M.nx, nz = M.nz, k = (i, j) => i * 100 + j, walls = new Set(), vis = new Set();
+  for (let i = 0; i <= nx; i++) for (let j = 0; j < nz; j++) walls.add('v' + k(i, j));   // v(i,j): the wall on the west side of cell (i,j)
+  for (let i = 0; i < nx; i++) for (let j = 0; j <= nz; j++) walls.add('h' + k(i, j));   // h(i,j): the wall on the north side of cell (i,j)
+  const st = [[Math.floor(nx / 2), Math.floor(nz / 2)]]; vis.add(k(st[0][0], st[0][1]));
+  while (st.length) { const [i, j] = st[st.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i + a, j + b, a, b]).filter(([a, b]) => a >= 0 && b >= 0 && a < nx && b < nz && !vis.has(k(a, b)));
+    if (!nb.length) { st.pop(); continue; } const [a, b, da] = nb[Math.floor(rng() * nb.length)]; if (da) walls.delete('v' + k(Math.max(i, a), j)); else walls.delete('h' + k(i, Math.max(j, b))); vis.add(k(a, b)); st.push([a, b]); }
+  // knock out some extra walls so there is more than one way round, and open plenty of exits
+  for (const w of [...walls]) { const vert = w[0] === 'v', id = +w.slice(1), i = Math.floor(id / 100), j = id % 100; if (vert ? (i === 0 || i === nx) : (j === 0 || j === nz)) continue; if (rng() < 0.13) walls.delete(w); }
+  M.exits = []; for (let e = 0; e < 10; e++) { const side = e % 4, t = 1 + Math.floor(rng() * ((side < 2 ? nx : nz) - 2)); const w = side === 0 ? 'h' + k(t, 0) : side === 1 ? 'h' + k(t, nz) : side === 2 ? 'v' + k(0, t) : 'v' + k(nx, t); if (walls.delete(w)) M.exits.push(w); }
+  M.walls = walls; M.rng = rng;
+}
+const mzOpen = (M, i, j, di, dj) => { const k = (a, b) => a * 100 + b; if (i + di < 0 || j + dj < 0 || i + di >= M.nx || j + dj >= M.nz) return false; return di ? !M.walls.has('v' + k(Math.max(i, i + di), j)) : !M.walls.has('h' + k(i, Math.max(j, j + dj))); };
+const mzCell = (M, x, z) => [clamp(Math.floor((x - M.x0) / M.C), 0, M.nx - 1), clamp(Math.floor((z - M.z0) / M.C), 0, M.nz - 1)];
+const mzCen = (M, i, j) => [M.x0 + (i + 0.5) * M.C, M.z0 + (j + 0.5) * M.C];
+const inMaze = (M, x, z, m = 0) => x > M.x0 - m && x < M.x1 + m && z > M.z0 - m && z < M.z1 + m;
+function buildMaze(M) {
+  mazeGen(M); const rng = M.rng, C = M.C, T = ATL.t, greens = [0x2f5a22, 0x3a6a2a, 0x24481a, 0x4a7a30, 0x355f25];
+  LAND.push({ x: M.cx, z: M.z0 - 6, vi: MZ_NAMES[M.i][0], en: MZ_NAMES[M.i][1] });
+  for (const w of M.walls) {
+    const vert = w[0] === 'v', id = +w.slice(1), i = Math.floor(id / 100), j = id % 100, wx = vert ? M.x0 + i * C : M.x0 + (i + 0.5) * C, wz = vert ? M.z0 + (j + 0.5) * C : M.z0 + j * C;
+    const gy = groundY(wx, wz), g = wg('atl', wx, wz), hw = vert ? 1.2 : C / 2 + 1.2, hd = vert ? C / 2 + 1.2 : 1.2, hgt = 5.5 + rng() * 2;
+    g.tile(T.leafA || T.white).color(0x1c3814); g.box(wx, gy + hgt * 0.42, wz, hw * 1.25, hgt * 0.84, hd * 1.25);
+    for (let k = 0; k < 7; k++) { const t = (k + 0.5) / 7 - 0.5; g.color(greens[Math.floor(rng() * 5)]); g.sph(wx + (vert ? (rng() - 0.5) * 1.4 : t * C * 1.05), gy + 0.8 + rng() * (hgt - 0.6), wz + (vert ? t * C * 1.05 : (rng() - 0.5) * 1.4), 1.3 + rng() * 0.9, 1.1 + rng() * 1.1, 1.3 + rng() * 0.9, 5, 3); }
+    g.color(0x5a8a30); for (let k = 0; k < 3; k++) { const t = rng() - 0.5; g.box(wx + (vert ? (rng() < 0.5 ? -1 : 1) * 1.3 : t * C), gy + hgt - 1.5 - rng() * 2, wz + (vert ? t * C : (rng() < 0.5 ? -1 : 1) * 1.3), 0.06, 2.5 + rng() * 2, 0.06); }
+    if (rng() < 0.35) { g.tile(T.planks).color(0x5a4028); g.cyl(wx, gy, wz, 0.3, 0.22, hgt + 2, 5, 0); g.tile(T.leafA || T.white).color(greens[0]); g.sph(wx, gy + hgt + 2, wz, 2.6, 1.4, 2.6, 6, 3); }
+    addBox(wx, wz, hw, hd, 0, gy + hgt + 3, gy - 2);
+  }
+  // vines across many of the open paths (and across some of the exits)
+  for (let i = 0; i < M.nx; i++) for (let j = 0; j < M.nz; j++) for (const [di, dj] of [[1, 0], [0, 1]]) { if (!mzOpen(M, i, j, di, dj) || rng() > 0.3) continue;
+    const vx = di ? M.x0 + (i + 1) * C : M.x0 + (i + 0.5) * C, vz = di ? M.z0 + (j + 0.5) * C : M.z0 + (j + 1) * C, rot = di ? Math.PI / 2 : 0;
+    M.vines.push({ x: vx, z: vz, y: groundY(vx, vz), rot, col: addBox(vx, vz, di ? 0.3 : C / 2 - 1, di ? C / 2 - 1 : 0.3, 0, groundY(vx, vz) + 6, groundY(vx, vz) - 2), cut: false, t: 0, grow: 1, m: m4() }); }
+  for (const w of M.exits) { if (rng() > 0.5) continue; const vert = w[0] === 'v', id = +w.slice(1), i = Math.floor(id / 100), j = id % 100, vx = vert ? M.x0 + i * C : M.x0 + (i + 0.5) * C, vz = vert ? M.z0 + (j + 0.5) * C : M.z0 + j * C;
+    M.vines.push({ x: vx, z: vz, y: groundY(vx, vz), rot: vert ? Math.PI / 2 : 0, col: addBox(vx, vz, vert ? 0.3 : C / 2 - 1, vert ? C / 2 - 1 : 0.3, 0, groundY(vx, vz) + 6, groundY(vx, vz) - 2), cut: false, t: 0, grow: 1, m: m4() }); }
+  // a thick forest round the outside, a machete at each way in, treasure in the middle
+  for (let k = 0; k < 160; k++) { const a = rng() * TAU, r = 1 + rng() * 0.35, x = M.cx + Math.cos(a) * (M.x1 - M.cx + 10) * r, z = M.cz + Math.sin(a) * (M.z1 - M.cz + 10) * r; if (inMaze(M, x, z, 6) || roadDist(x, z) < 6 || inWater(x, z) || M.exits.some(w => { const id = +w.slice(1), vert = w[0] === 'v', ex = vert ? M.x0 + Math.floor(id / 100) * C : M.x0 + (Math.floor(id / 100) + 0.5) * C, ez = vert ? M.z0 + (id % 100 + 0.5) * C : M.z0 + (id % 100) * C; return Math.hypot(ex - x, ez - z) < 9; })) continue; tree(['banana', 'bamboo', 'round', 'palm', 'banyan', 'round'][Math.floor(rng() * 6)], x, z, 1 + rng() * 0.7); }
+  M.machetes = M.exits.slice(0, 5).map(w => { const id = +w.slice(1), vert = w[0] === 'v', i = Math.floor(id / 100), j = id % 100; let x = vert ? M.x0 + i * C : M.x0 + (i + 0.5) * C, z = vert ? M.z0 + (j + 0.5) * C : M.z0 + j * C; if (vert) x += i === 0 ? -4 : 4; else z += j === 0 ? -4 : 4; return [x, z]; });
+  chest(M.cx + C / 2, M.cz + C / 2, 200, rng() * TAU); egg(M.cx - C / 2, M.cz - C / 2);
+}
+const _buildHamletsZ = buildHamlets;
+buildHamlets = function () { _buildHamletsZ.apply(this, arguments); for (const M of MAZES) buildMaze(M); };
+
+// ---------- the monsters: built from simple shapes, two poses each for walking ----------
+const MON_DEF = {
+  spider: { vi: 'una araña gigante', en: 'a giant spider', hp: 9, sp: 6.5, dmg: 9, r: 1.6, h: 1.8, sc: 1, cry: ['¡Una araña gigante!', 'A giant spider!'] },
+  ape: { vi: 'un hombre mono', en: 'an ape man', hp: 14, sp: 4.8, dmg: 13, r: 0.6, h: 2.1, sc: 1, cry: ['¡Un hombre mono!', 'An ape man!'] },
+  alien: { vi: 'un extraterrestre', en: 'an alien', hp: 10, sp: 3.2, dmg: 6, r: 0.5, h: 1.9, sc: 1, ranged: true, cry: ['¡Un extraterrestre!', 'An alien!'] },
+  tiger: { vi: 'un tigre', en: 'a tiger', hp: 18, sp: 7.5, dmg: 16, r: 1.1, h: 1.3, sc: 1, cry: ['¡Un tigre!', 'A tiger!'] },
+  monkey: { vi: 'un mono', en: 'a monkey', hp: 3, sp: 6.5, dmg: 0, r: 0.4, h: 0.9, sc: 1, thief: true, cry: ['¡Un mono ladrón!', 'A thieving monkey!'] }
+};
+const MON_MESH = {};
+function monMesh(kind, f) {
+  const key = kind + f; if (MON_MESH[key]) return MON_MESH[key]; const g = new Geo(); g.tile(DYN.t.white); const s = f ? 1 : -1;
+  if (kind === 'spider') { g.color(0x1a1410); g.sph(0, 1.1, -0.6, 1.0, 0.75, 1.25, 9, 6); g.color(0x2a2018); g.sph(0, 1.0, 0.75, 0.55, 0.45, 0.55, 8, 5); g.color(0xff2a1a); for (const e of [-0.2, 0.2]) g.sph(e, 1.15, 1.22, 0.1, 0.1, 0.08, 5, 3); g.sph(0, 1.3, 1.18, 0.07, 0.07, 0.06, 5, 3);
+    g.color(0x1a1410); for (let k = 0; k < 4; k++) for (const sd of [-1, 1]) { const z = 0.5 - k * 0.45, up = ((k + (sd > 0 ? 1 : 0)) % 2 ? s : -s) * 0.25; g.push(sd * 0.5, 1.1, z, sd * (0.4 + k * 0.25 - 0.5) + Math.PI / 2 * sd, 0, -sd * (0.7 + up)); g.box(0, 0.8, 0, 0.14, 1.6, 0.14); g.pop(); g.push(sd * 1.6, 1.85 + up, z + (k - 1.5) * 0.25, 0, 0, sd * 0.45); g.box(0, -0.95, 0, 0.11, 1.9, 0.11); g.pop(); } g.color(0xc8b000); g.box(0, 1.6, -0.9, 0.5, 0.06, 0.6); }
+  else if (kind === 'ape' || kind === 'monkey') { const k = kind === 'ape' ? 1 : 0.42, fur = kind === 'ape' ? 0x3a2818 : 0x7a5030, face = kind === 'ape' ? 0x8a6a50 : 0xd8a880;
+    g.push(0, 0, 0, 0, 0, 0, k); g.color(fur); g.sph(0, 1.5, 0, 0.6, 0.7, 0.5, 8, 6); g.sph(0, 2.2, 0.2, 0.36, 0.38, 0.36, 8, 6); g.color(face); g.sph(0, 2.15, 0.48, 0.24, 0.2, 0.12, 7, 4); g.color(0x101010); for (const e of [-0.1, 0.1]) g.sph(e, 2.28, 0.52, 0.05, 0.05, 0.03, 4, 3);
+    g.color(fur); for (const sd of [-1, 1]) { g.push(sd * 0.55, 1.9, 0.1, 0, sd * s * 0.5, 0); g.cyl(0, -1.4, 0, 0.13, 0.16, 1.4, 6, 1); g.pop(); g.push(sd * 0.25, 0.95, 0, 0, -sd * s * 0.5, 0); g.cyl(0, -0.95, 0, 0.15, 0.2, 0.95, 6, 1); g.pop(); }
+    if (kind === 'monkey') { g.push(0, 1.2, -0.4, 0, -0.9 + s * 0.2, 0); g.cyl(0, 0, 0, 0.06, 0.03, 1.6, 5, 1); g.pop(); } g.pop(); }
+  else if (kind === 'alien') { g.color(0x8a9a8a); g.cyl(0, 0.9, 0, 0.18, 0.22, 0.75, 8, 1); g.sph(0, 1.25, 0, 0.26, 0.38, 0.2, 8, 5); g.color(0x9aaa9a); g.sph(0, 1.85, 0, 0.42, 0.52, 0.4, 10, 7); g.color(0x050505); for (const e of [-1, 1]) { g.push(e * 0.17, 1.85, 0.32, e * 0.4, 0, e * 0.5); g.sph(0, 0, 0, 0.14, 0.08, 0.06, 7, 4); g.pop(); }
+    g.color(0x8a9a8a); for (const sd of [-1, 1]) { g.push(sd * 0.28, 1.5, 0, 0, sd * s * 0.4, 0); g.cyl(0, -0.85, 0, 0.05, 0.06, 0.85, 5, 1); g.pop(); g.push(sd * 0.12, 0.9, 0, 0, -sd * s * 0.4, 0); g.cyl(0, -0.9, 0, 0.06, 0.08, 0.9, 5, 1); g.pop(); } }
+  else if (kind === 'tiger') { g.color(0xe8801a); g.sph(0, 0.95, 0, 0.5, 0.5, 1.2, 9, 6); g.sph(0, 1.25, 1.25, 0.38, 0.36, 0.4, 8, 6); g.color(0xf4f0e0); g.sph(0, 1.12, 1.55, 0.2, 0.15, 0.15, 6, 4); g.color(0x101010); for (let k = 0; k < 6; k++) g.box(0, 1.25, -0.9 + k * 0.36, 0.9, 0.1, 0.08); for (const e of [-0.13, 0.13]) g.sph(e, 1.38, 1.6, 0.05, 0.05, 0.03, 4, 3);
+    g.color(0xe8801a); for (const sd of [-1, 1]) g.sph(sd * 0.22, 1.6, 1.15, 0.1, 0.1, 0.06, 5, 3); for (const [lx, lz, ph] of [[-0.3, 0.8, 1], [0.3, 0.8, -1], [-0.3, -0.8, -1], [0.3, -0.8, 1]]) { g.push(lx, 0.9, lz, 0, s * ph * 0.45, 0); g.cyl(0, -0.9, 0, 0.12, 0.15, 0.9, 6, 1); g.pop(); }
+    g.push(0, 1.05, -1.15, 0, -0.9 + s * 0.15, 0); g.cyl(0, 0, 0, 0.08, 0.05, 1.1, 5, 1); g.pop(); }
+  return MON_MESH[key] = g.mesh();
+}
+let VINE_MESH = null;
+function vineMesh() { if (VINE_MESH) return VINE_MESH; const g = new Geo(); g.tile(DYN.t.white); for (let k = 0; k < 16; k++) { const x = -2.6 + k * 0.35, len = 3 + Math.sin(k * 7.1) * 1.1 + 1.2; g.color([0x2f6a22, 0x3f7a2a, 0x4a8a30][k % 3]); g.box(x, 5.2 - len / 2, Math.sin(k * 3.3) * 0.12, 0.07, len, 0.07); for (let q = 0; q < 4; q++) g.sph(x + Math.sin(k + q) * 0.15, 5 - q * len / 4, Math.cos(k * q) * 0.12, 0.22, 0.16, 0.08, 5, 3); }
+  g.color(0x2f5a22); g.box(0, 5.2, 0, 5.4, 0.4, 0.5); for (let k = 0; k < 5; k++) g.sph(-2.4 + k * 1.2, 5.3, 0, 0.8, 0.5, 0.6, 6, 3); return VINE_MESH = g.mesh(); }
+const MONSTERS = [];
+const _initCastZ = initCast;
+initCast = function () {
+  _initCastZ.apply(this, arguments);
+  const kinds = ['spider', 'ape', 'alien', 'tiger', 'monkey'];
+  for (const M of MAZES) { const rng = RNG(909 + M.i);
+    for (let k = 0; k < 18; k++) { const kind = k < 4 ? kinds[(M.i + k) % 5] : kinds[Math.floor(rng() * 5)], i = Math.floor(rng() * M.nx), j = Math.floor(rng() * M.nz), [x, z] = mzCen(M, i, j), d = MON_DEF[kind];
+      MONSTERS.push({ M, kind, d, x, z, y: groundY(x, z), yaw: rng() * TAU, hp: d.hp, st: 'lurk', ci: i, cj: j, ti: i, tj: j, home: [i, j], cool: 0, t: rng() * 9, m: m4(), dead: false, deadT: 0, seen: false }); }
+    for (const [x, z] of M.machetes) addItem('machete', x, z, { count: 1 }); }
+};
+// ---------- vines: cutting them, and their growing back ----------
+function cutVine(v) { v.cut = true; v.t = 0; v.col.off = true; SFX.play('whoosh'); for (let k = 0; k < 18; k++) fxEmit({ x: v.x + rand(-2, 2), y: v.y + rand(0.5, 4), z: v.z + rand(-2, 2), vx: rand(-2, 2), vy: rand(0, 3), vz: rand(-2, 2), life: 1, s0: 0.18, s1: 0.1, r: 60, g: 140, b: 50, a: 1, grav: 6 }); }
+function vineNear(range = 3.2) { let best = null, bd = range; for (const M of MAZES) { if (!inMaze(M, P.x, P.z, 6)) continue; for (const v of M.vines) { if (v.cut) continue; const d = Math.hypot(v.x - P.x, v.z - P.z); if (d < bd) { bd = d; best = v; } } } return best; }
+EXTRA_IA.push(add => {
+  if (P.veh || INSIDE) return; const v = vineNear(); if (!v) return;
+  if (inv.has('machete')) add('x', v.x, v.z, 3.4, 'Cortar las lianas con el machete', 'Cut the vines with the machete', () => { P.slapT = 0.25; cutVine(v); }, true, 1.2);
+  else add('x', v.x, v.z, 3.4, 'Necesitas un machete', 'You need a machete', () => toast('Las lianas son muy fuertes. Necesitas un machete. Hay uno en cada entrada de la selva.', 'The vines are very strong. You need a machete. There is one at every way into the jungle.'), true, 0.5);
+});
+const _meleeSwingZ = meleeSwing;
+meleeSwing = function (gd) {
+  const before = P.lastShot; _meleeSwingZ.apply(this, arguments); if (P.lastShot === before) return;
+  const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+  if (inv.pri === 'machete') { const v = vineNear(3.4); if (v) { const dx = v.x - P.x, dz = v.z - P.z, d = Math.hypot(dx, dz) || 1; if ((dx * fx + dz * fz) / d > 0 || d < 1.5) cutVine(v); } }
+  for (const m of MONSTERS) { if (m.dead) continue; const dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz); if (d < gd.range + m.d.r + 0.3 && (dx * fx + dz * fz) / (d || 1) > 0.2) { hurtMonster(m, gd.dmg, fx, fz); break; } }
+};
+// ---------- monster brains ----------
+function hurtMonster(m, dmg, dx, dz) {
+  if (m.dead) return; m.hp -= CHEAT.oneShot ? 99 : dmg; bleed(m.x, m.y + m.d.h * 0.6, m.z, 3); if (m.st === 'lurk') wakeMonster(m); m.flinch = 0.25;
+  if (m.hp <= 0) { m.dead = true; m.deadT = 0; m.st = 'dead'; bloodPool(m.x, m.z); const n = { spider: 12, ape: 15, alien: 25, tiger: 20, monkey: 4 }[m.kind]; addCoins(n); coinBurst(m.x, m.y + 1, m.z, Math.min(n, 10)); G.stats.monsters = (G.stats.monsters || 0) + 1; growl(m, 0.5); }
+}
+function growl(m, k = 1) { const f = { spider: 900, ape: 140, alien: 1400, tiger: 110, monkey: 700 }[m.kind]; SFX.tone(f, 0.35 * k, m.kind === 'alien' ? 'sine' : 'sawtooth', 0.12, f * (m.kind === 'alien' ? 2 : 0.6), 0.3 * k); }
+function wakeMonster(m) { m.st = 'chase'; growl(m); if (!m.seen) { m.seen = true; showSub('', m.d.cry[0], m.d.cry[1]); Speech.say(m.d.cry[0], 1); } }
+function mzStep(M, ci, cj, ti, tj) {   // the next cell on the way from (ci,cj) to (ti,tj), found by a search over the maze
+  if (ci === ti && cj === tj) return [ci, cj]; const k = (i, j) => i * 100 + j, prev = new Map([[k(ci, cj), -1]]), q = [[ci, cj]];
+  while (q.length) { const [i, j] = q.shift(); if (i === ti && j === tj) break; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!mzOpen(M, i, j, di, dj) || prev.has(k(i + di, j + dj))) continue; prev.set(k(i + di, j + dj), k(i, j)); q.push([i + di, j + dj]); } }
+  let c = k(ti, tj); if (!prev.has(c)) return [ci, cj]; while (prev.get(c) !== k(ci, cj) && prev.get(c) !== -1) c = prev.get(c); return [Math.floor(c / 100), c % 100];
+}
+function updateMonsters(dt) {
+  const px = P.x, pz = P.z, onFoot = !P.veh;
+  for (const m of MONSTERS) {
+    const M = m.M; if (Math.abs(M.cx - px) > 230 || Math.abs(M.cz - pz) > 200) continue; m.t += dt; const d = Math.hypot(m.x - px, m.z - pz);
+    if (m.dead) { m.deadT += dt; if (m.deadT > 120 && d > 60) { m.dead = false; m.hp = m.d.hp; m.st = 'lurk'; const [i, j] = m.home; [m.x, m.z] = mzCen(M, i, j); m.ci = m.ti = i; m.cj = m.tj = j; } }
+    else {
+      const pin = onFoot && inMaze(M, px, pz, 2);
+      if (m.st === 'lurk' && pin && d < (m.kind === 'monkey' ? 12 : 9)) wakeMonster(m);
+      if (m.st === 'chase' && (!pin || d > 40)) m.st = 'roam';
+      if (m.st === 'roam' && pin && d < 14) m.st = 'chase';
+      if (m.flee > 0) { m.flee -= dt; if (m.flee <= 0) m.st = 'roam'; }
+      let sp = m.st === 'lurk' ? 0 : m.st === 'roam' || m.flee > 0 ? m.d.sp * 0.45 : m.d.sp; if (m.flinch > 0) { m.flinch -= dt; sp *= 0.3; }
+      const [tx, tz] = mzCen(M, m.ti, m.tj), dx = tx - m.x, dz = tz - m.z, l = Math.hypot(dx, dz);
+      if (m.st === 'chase' && d < (m.d.ranged ? 9 : 2.2)) { m.yaw = lerpAngle(m.yaw, Math.atan2(px - m.x, pz - m.z), dt * 8); if (!m.d.ranged && d > m.d.r + 0.5) { m.x += (px - m.x) / d * sp * dt; m.z += (pz - m.z) / d * sp * dt; } sp = m.d.ranged ? 0 : sp; }
+      else if (l > 0.3 && sp > 0) { m.x += dx / l * Math.min(sp * dt, l); m.z += dz / l * Math.min(sp * dt, l); m.yaw = lerpAngle(m.yaw, Math.atan2(dx, dz), dt * 8); }
+      else if (sp > 0) { m.ci = m.ti; m.cj = m.tj; let n;
+        if (m.st === 'chase') { const [pi, pj] = mzCell(M, px, pz); n = mzStep(M, m.ci, m.cj, m.flee > 0 ? m.home[0] : pi, m.flee > 0 ? m.home[1] : pj); }
+        else { const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => mzOpen(M, m.ci, m.cj, a, b)); const o = opts[Math.floor(Math.random() * opts.length)] || [0, 0]; n = [m.ci + o[0], m.cj + o[1]]; }
+        m.ti = n[0]; m.tj = n[1]; }
+      m.cool -= dt;
+      if (m.st === 'chase' && m.cool <= 0 && onFoot && G.mode === 'play' && !G.ov) {
+        if (m.d.ranged && d < 16) { m.cool = 2.2; const y0 = m.y + 1.85; tracer(m.x, y0, m.z, px, P.y + 1.2, pz, [80, 255, 120]); SFX.play('zap'); if (Math.random() < 0.6) damagePlayer(m.d.dmg); }
+        else if (m.d.thief && d < 1.6) { m.cool = 3; const n = Math.min(G.coins, 5); G.coins -= n; m.flee = 8; m.st = 'chase'; SFX.play('bad'); toast(n ? `¡Un mono te roba ${n} monedas!` : '¡Un mono te tira del pelo!', n ? `A monkey steals ${n} coins!` : 'A monkey pulls your hair!'); }
+        else if (!m.d.ranged && !m.d.thief && d < m.d.r + 1.3) { m.cool = 1.3; growl(m, 0.6); knockPlayer(px - m.x, pz - m.z, 6, m.d.dmg); } }
+    }
+    m.y = groundY(m.x, m.z);
+    if (d < 110 && R.sphereVisible(m.x, m.y + 1, m.z, 3)) { const f = m.dead ? 0 : Math.floor(m.t * (m.d.sp > 5 ? 7 : 4)) % 2; m4trs(m.m, m.x, m.y + (m.dead ? 0.15 : 0), m.z, m.yaw, 0, m.dead ? Math.PI / 2 : 0, m.d.sc); R.draw(monMesh(m.kind, f), MAT.prop, m.m);
+      if (!m.dead) blobShadow(m.x, m.y, m.z, m.d.r * 1.6, m.d.r * 1.6); if (m.kind === 'alien' && !m.dead) sprite(true, 'glow', m.x, m.y + 1.85, m.z, 1.6, 120, 255, 140, 0.35); }
+  }
+}
+function updateVines(dt) {
+  for (const M of MAZES) { if (Math.abs(M.cx - P.x) > 200 || Math.abs(M.cz - P.z) > 180) continue; const vm = vineMesh();
+    for (const v of M.vines) {
+      if (v.cut) { v.t += dt; if (v.t > 40 && Math.hypot(v.x - P.x, v.z - P.z) > 9) { v.cut = false; v.grow = 0; v.col.off = false; } else continue; }
+      if (v.grow < 1) v.grow = Math.min(1, v.grow + dt * 0.5);
+      if (Math.hypot(v.x - P.x, v.z - P.z) > 90) continue; m4trs(v.m, v.x, v.y + 5.3 * (1 - v.grow), v.z, v.rot, 0, 0, 1, Math.max(0.05, v.grow), 1); R.draw(vm, MAT.prop, v.m);
+    } }
+}
+const _roomUpdateZ = roomUpdate;
+roomUpdate = function (dt) { _roomUpdateZ.apply(this, arguments); if (G.mode !== 'play') return; updateVines(dt); updateMonsters(dt); mazeMilitia(); };
+function mazeMilitia() {
+  for (const M of MAZES) { if (M.militia || Math.hypot(M.cx - P.x, M.cz - P.z) > 150) continue; M.militia = true;
+    for (let k = 0; k < 5; k++) { const [x, z] = mzCen(M, Math.floor(Math.random() * M.nx), Math.floor(Math.random() * M.nz)); spawnMilitia(2, x, z, 1, { hp: 8, free: false }); } }
+}
+// shots and blasts hit monsters too
+const _rayHitZ = rayHit;
+rayHit = function (ox, oy, oz, dx, dy, dz, range, skip) {
+  const h = _rayHitZ.apply(this, arguments); if (!MONSTERS.length) return h; const lim = h && h.t !== 'none' ? Math.hypot(h.x - ox, h.z - oz) : range; let best = null, bs = lim; const l = Math.hypot(dx, dz) || 1;
+  for (const m of MONSTERS) { if (m.dead || Math.abs(m.x - ox) > range || Math.abs(m.z - oz) > range) continue; const ax = m.x - ox, az = m.z - oz, s = (ax * dx + az * dz) / l; if (s <= 0 || s > bs) continue; const t = s / l, px = ox + dx * t, pz = oz + dz * t, py = oy + dy * t;
+    if (Math.hypot(m.x - px, m.z - pz) < m.d.r + 0.25 && py > m.y - 0.2 && py < m.y + m.d.h) { bs = s; best = { t: 'mon', o: m, x: px, y: py, z: pz }; } }
+  return best || h;
+};
+const _applyShotZ = applyShot;
+applyShot = function (h, dx, dz, dmg) { if (h && h.t === 'mon') { hurtMonster(h.o, dmg, dx, dz); return; } return _applyShotZ.apply(this, arguments); };
+const _explodeZ = explode;
+explode = function (x, y, z) { const r = _explodeZ.apply(this, arguments); for (const m of MONSTERS) if (!m.dead && Math.hypot(m.x - x, m.z - z) < 7) hurtMonster(m, 30, m.x - x, m.z - z); return r; };
+// on foot only: vehicles cannot drive into the jungle
+const _updateVehiclesZ = updateVehicles;
+updateVehicles = function (dt) {
+  _updateVehiclesZ.apply(this, arguments);
+  for (const v of VS) { if (v.def.kind === 'boat' || v.def.kind === 'heli' || v.def.kind === 'animal') continue; let inside = false; for (const M of MAZES) if (inMaze(M, v.x, v.z, 1.5)) { inside = true; break; }
+    if (!inside) { v._mzx = v.x; v._mzz = v.z; continue; } if (v._mzx !== undefined) { v.x = v._mzx; v.z = v._mzz; } v.v = 0; if (v === P.veh && !(G.mzT > G.time)) { G.mzT = G.time + 4; toast('En la selva solo se puede ir a pie.', 'You can only go into the jungle on foot.'); } }
+};
+// the aim helper also turns towards monsters
+const _aimAssistZ = aimAssist;
+aimAssist = function (ox, oy, oz, dx, dy, dz, range) {
+  const r = _aimAssistZ.apply(this, arguments); if (r) return r; let best = null, bd = 0.13;
+  for (const m of MONSTERS) { if (m.dead) continue; const vx = m.x - ox, vy = m.y + m.d.h * 0.55 - oy, vz = m.z - oz, l = Math.hypot(vx, vy, vz); if (l > range || l < 0.8) continue; const ang = Math.acos(clamp((vx * dx + vy * dy + vz * dz) / l, -1, 1)); if (ang < bd) { bd = ang; best = { dx: vx / l, dy: vy / l, dz: vz / l }; } }
+  return best;
+};
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -10793,7 +10978,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
