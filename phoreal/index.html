@@ -11284,6 +11284,112 @@ EXTRA_IA.push(add => {
   if (!HEAL_TEMPLES) HEAL_TEMPLES = LAND.filter(l => /Templo|Iglesia|Pagoda|Chùa|Santuario/.test(l.vi));
   for (const t of HEAL_TEMPLES) if (Math.abs(t.x - P.x) < 14 && Math.abs(t.z - P.z) < 14) add('x', t.x, t.z, 14, 'Rezar y descansar (' + qn()[0] + ')', 'Pray and rest (' + qn()[1] + ')', restHeal, !G.ov, -2);
 });
+// ===================== BUFFALO THAT SWIM AND SMASH, HOLES YOU CAN WALK THROUGH, BODIES THAT STAY =====================
+// A buffalo is amphibious: it swims (slowly) instead of sinking. Charging (○ held) it ploughs through anything: posts, trees, walls, whole
+// houses, leaving a hole on each side and showing the shop inside as you crash through. A grenade that blows a hole in a building opens it
+// half the time: walk through the hole and you are inside, among the damage and the casualties. The dead stay where they fall (the last 50).
+const SMASH = { houses: [], small: [], portals: [], bodies: [], said: false, cool: 0, next: null };
+// ---------- swimming ----------
+const _sinkVehicleAE = sinkVehicle;
+sinkVehicle = function (v, dt) {
+  if (v.def.kind !== 'animal') return _sinkVehicleAE.apply(this, arguments);
+  v.sinkT = 0; v.v = clamp(v.v, -2.5, 6.5); v.y = SEA - 0.95 + Math.sin(G.time * 2.2) * 0.05; v.pitch = 0; v.air = false;
+  if (!v.swim) { v.swim = true; splash(v.x, v.z); SFX.play('splash'); if (!G.flags.bufSwim) { G.flags.bufSwim = 1; toast('¡El búfalo nada! Es un animal anfibio.', 'The buffalo swims! It is an amphibious animal.'); } }
+  if (Math.random() < dt * (Math.abs(v.v) > 1 ? 14 : 4)) fxEmit({ x: v.x + rand(-1, 1), y: SEA + 0.05, z: v.z + rand(-1, 1), vy: 0.3, life: 1.2, s0: 0.6, s1: 1.8, r: 235, g: 248, b: 255, a: 0.55 });
+  return false;
+};
+// ---------- charging through things ----------
+function colsNear(x, z, r) { const out = new Set(); for (let i = Math.floor((x - r) / 16); i <= Math.floor((x + r) / 16); i++) for (let j = Math.floor((z - r) / 16); j <= Math.floor((z + r) / 16); j++) { const a = COL.map.get((i + 512) * 1024 + j + 512); if (a) for (const c of a) out.add(c); } return out; }
+function colTouch(c, x, z, r) { if (c.box) { const dx = x - c.x, dz = z - c.z, lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c, qx = clamp(lx, -c.hw, c.hw), qz = clamp(lz, -c.hd, c.hd); return Math.hypot(lx - qx, lz - qz) < r; } return Math.hypot(x - c.x, z - c.z) < r + c.rad; }
+function houseOf(c) { let b = null, bd = 1e9; for (const h of HOUSES) { const d = Math.hypot(h.x - c.x, h.z - c.z); if (d < bd && d < Math.max(c.hw, c.hd)) { bd = d; b = h; } } return b; }
+const _vehStepAE = vehStep;
+vehStep = function (v, thr, brk, st, dt) {
+  if (v === P.veh && v.def.kind === 'animal' && v.charging && Math.abs(v.v) > 3.5) smashAhead(v);
+  if (v === P.veh && v.def.kind === 'animal' && v.swim && !inWater(v.x, v.z)) v.swim = false;
+  return _vehStepAE.apply(this, arguments);
+};
+function smashAhead(v) {
+  const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), px = v.x + fx * 1.4, pz = v.z + fz * 1.4;
+  for (const c of colsNear(px, pz, 4)) { if (c.off || c.h < v.y + 0.3 || c.y0 > v.y + 1.6 || !colTouch(c, px, pz, 1.1)) continue;
+    if (c.box && c.hw >= 1.6 && c.hd >= 1.6 && c.h - Math.max(c.y0, v.y - 1) > 2.5) smashHouse(c, v, fx, fz);
+    else { c.off = true; SMASH.small.push({ c, t: G.time }); G.shake = Math.max(G.shake, 0.25); SFX.play('crash'); for (let k = 0; k < 10; k++) fxEmit({ x: c.x + rand(-0.5, 0.5), y: v.y + rand(0.2, 1.5), z: c.z + rand(-0.5, 0.5), vx: fx * rand(2, 6) + rand(-2, 2), vy: rand(2, 6), vz: fz * rand(2, 6) + rand(-2, 2), life: rand(0.6, 1.2), s0: 0.25, s1: 0.15, r: 120, g: 90, b: 60, a: 1, grav: 14 }); } }
+}
+function boxCross(c, x, z, dx, dz) {   // where a straight line through a turned box goes in and comes out
+  const ox = x - c.x, oz = z - c.z, lx = ox * c.c - oz * c.s, lz = ox * c.s + oz * c.c, ldx = dx * c.c - dz * c.s, ldz = dx * c.s + dz * c.c;
+  let t0 = -1e9, t1 = 1e9; for (const [o, d, e] of [[lx, ldx, c.hw], [lz, ldz, c.hd]]) { if (Math.abs(d) < 1e-6) { if (Math.abs(o) > e) return null; continue; } let a = (-e - o) / d, b = (e - o) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
+  if (t0 > t1) return null; const pt = t => { const qx = lx + ldx * t, qz = lz + ldz * t, ax = Math.abs(Math.abs(qx) - c.hw) < Math.abs(Math.abs(qz) - c.hd), nlx = ax ? Math.sign(qx) : 0, nlz = ax ? 0 : Math.sign(qz); return { x: x + dx * t, z: z + dz * t, nx: nlx * c.c + nlz * c.s, nz: -nlx * c.s + nlz * c.c }; };
+  return [pt(t0), pt(t1)];
+}
+function smashHouse(c, v, fx, fz) {
+  const h = houseOf(c), cols = [...colsNear(c.x, c.z, c.r + 2)].filter(o => !o.off && o.box && colTouch(o, c.x, c.z, Math.min(c.hw, c.hd)) && Math.hypot(o.x - c.x, o.z - c.z) < c.r);
+  if (!cols.includes(c)) cols.push(c); for (const o of cols) o.off = true;
+  const gy = groundY(v.x, v.z), ends = boxCross(c, v.x, v.z, fx, fz) || [{ x: v.x + fx * 1.4, z: v.z + fz * 1.4, nx: -fx, nz: -fz }, { x: c.x + fx * c.hd, z: c.z + fz * c.hd, nx: fx, nz: fz }];
+  for (const e of ends) { HOLES.push({ x: e.x + e.nx * 0.06, y: gy + 1.3, z: e.z + e.nz * 0.06, yaw: Math.atan2(e.nx, e.nz), s: 2.8 }); if (HOLES.length > 60) HOLES.shift(); if (h) addPortal(e.x + e.nx * 0.7, e.z + e.nz * 0.7, e.nx, e.nz, h); }
+  const rec = SMASH.houses.find(q => q.c === c) || { c, h, cols, m: m4(), mesh: null }; rec.cols = cols; rec.t = G.time; rec.y = gy; if (!SMASH.houses.includes(rec)) { SMASH.houses.push(rec); if (SMASH.houses.length > 24) SMASH.houses.shift(); }
+  G.shake = Math.max(G.shake, 0.7); SFX.play('crash'); SFX.play('glass'); SFX.play('moo'); addHeat(12);
+  const e = ends[0]; for (let k = 0; k < 40; k++) fxEmit({ x: e.x + rand(-1, 1), y: gy + rand(0.3, 2.5), z: e.z + rand(-1, 1), vx: fx * rand(2, 8) + rand(-3, 3), vy: rand(2, 7), vz: fz * rand(2, 8) + rand(-3, 3), life: rand(0.8, 1.6), s0: rand(0.2, 0.4), s1: 0.2, r: 200, g: 190, b: 175, a: 1, grav: 14 });
+  for (let k = 0; k < 14; k++) fxEmit({ x: e.x + rand(-1.5, 1.5), y: gy + rand(0, 2), z: e.z + rand(-1.5, 1.5), vy: rand(0.5, 2), life: rand(1.5, 3), s0: 1.5, s1: 4, r: 190, g: 180, b: 165, a: 0.6 });
+  if (!SMASH.said) { SMASH.said = true; toast('¡Pum! ¡El búfalo atraviesa la casa!', 'Crash! The buffalo goes right through the house!'); }
+}
+// what you see inside a house as you crash through it: a little shop, wrecked
+function gutsMesh(c, seed) {
+  const g = new Geo(), rng = RNG(seed), hw = c.hw - 0.3, hd = c.hd - 0.3, H = 2.9, T = DYN.t; g.tile(T.white);
+  const q2 = (a, b, cc, d, col) => { g.color(col); g.quad(a, b, cc, d); g.quad(d, cc, b, a); };
+  q2([-hw, 0.03, -hd], [hw, 0.03, -hd], [hw, 0.03, hd], [-hw, 0.03, hd], 0x8a7a68); q2([-hw, H, -hd], [hw, H, -hd], [hw, H, hd], [-hw, H, hd], 0xd8d0c0);
+  const wc = [0xf0e6d0, 0xe0f0ec, 0xf0d8e0, 0xfaf0d8][Math.floor(rng() * 4)];
+  q2([-hw, 0, -hd], [hw, 0, -hd], [hw, H, -hd], [-hw, H, -hd], wc); q2([-hw, 0, hd], [hw, 0, hd], [hw, H, hd], [-hw, H, hd], wc); q2([-hw, 0, -hd], [-hw, 0, hd], [-hw, H, hd], [-hw, H, -hd], wc); q2([hw, 0, -hd], [hw, 0, hd], [hw, H, hd], [hw, H, -hd], wc);
+  const goods = [0xf2c230, 0xe8322a, 0x3d7fd0, 0x2fa84a, 0xffffff, 0xd04a8a, 0xf27a1a];
+  for (const sd of [-1, 1]) { g.color(0x8a5a30); for (const y of [0.5, 1.2, 1.9]) g.box(0, y, sd * (hd - 0.3), hw * 1.6, 0.06, 0.5); for (let k = 0; k < 18; k++) { g.color(goods[Math.floor(rng() * goods.length)]); g.box(-hw * 0.75 + rng() * hw * 1.5, 0.62 + Math.floor(rng() * 3) * 0.7, sd * (hd - 0.3), 0.22, 0.24, 0.3); } }
+  g.color(0x6a4a2c); g.box(hw * 0.4, 0.5, 0, 0.6, 1.0, hd * 0.8); g.color(0xf4f4f0); g.box(-hw * 0.2, 2.6, 0, 0.5, 0.15, 0.5);
+  for (let k = 0; k < 26; k++) { g.color([0x9a9088, 0x7a7268, 0xc8c0b0, goods[k % goods.length]][Math.floor(rng() * 4)]); g.push(-hw + rng() * hw * 2, 0.1, -hd + rng() * hd * 2, rng() * TAU, rng() * 0.6, rng() * 0.6); g.box(0, 0, 0, 0.2 + rng() * 0.5, 0.12 + rng() * 0.25, 0.2 + rng() * 0.4); g.pop(); }
+  return g.mesh();
+}
+// ---------- grenade holes that open a way in ----------
+function addPortal(x, z, nx, nz, h) { if (SMASH.portals.some(p => Math.hypot(p.x - x, p.z - z) < 1.5)) return; SMASH.portals.push({ x, z, nx, nz, h }); if (SMASH.portals.length > 40) SMASH.portals.shift(); }
+const _wallHolesAE = wallHoles;
+wallHoles = function (x, y, z, r) {
+  const before = new Set(HOLES); _wallHolesAE.apply(this, arguments);
+  for (const o of HOLES) { if (before.has(o) || Math.random() >= 0.5) continue; const nx = Math.sin(o.yaw), nz = Math.cos(o.yaw), gy = groundY(o.x + nx, o.z + nz);
+    let h = null, bd = 1e9; for (const q of HOUSES) { const d = Math.hypot(q.x - o.x, q.z - o.z); if (d < bd && d < Math.max(q.w, q.d) * 0.75 + 1) { bd = d; h = q; } } if (!h) continue;
+    o.s = Math.max(o.s, 2.5); o.y = gy + 1.25; addPortal(o.x + nx * 0.7, o.z + nz * 0.7, nx, nz, h); }
+};
+function enterHole(p) { if (INSIDE || P.veh || G.ov) return; SMASH.next = { h: p.h, t: G.time }; SMASH.cool = G.time + 3; enterRoom(p.h); }
+EXTRA_IA.push(add => {
+  if (P.veh || INSIDE) return;
+  for (const p of SMASH.portals) if (Math.abs(p.x - P.x) < 3 && Math.abs(p.z - P.z) < 3) add('x', p.x, p.z, 2.4, 'Entrar por el agujero', 'Go in through the hole', () => enterHole(p), true, 1.5);
+});
+function damageRoom() {
+  const r = INSIDE, R0 = ROOMS[r.kind]; if (!R0) return; r.dmg = true; r.dead = r.dead || []; const rng = Math.random;
+  for (const p of r.people.slice()) { const a = p.a; if (rng() < 0.5) { tumble(a, rand(-3, 3), 2, rand(-3, 3), 1.1); a.rag.lie = 1e9; a.face = 3; r.people.splice(r.people.indexOf(p), 1); r.dead.push(p); bloodPool(a.x, a.z); } else { a.anim = 'squat'; a.face = 3; } }
+  r.rubble = []; for (let k = 0; k < 14; k++) r.rubble.push({ x: R0.cx + rand(-0.45, 0.45) * R0.W, z: R0.cz + rand(-0.45, 0.45) * R0.D, ry: rand(0, TAU), s: rand(0.6, 1.4), m: m4() });
+  for (let k = 0; k < 3; k++) SCORCH.push({ x: R0.cx + rand(-0.35, 0.35) * R0.W, z: R0.cz + rand(-0.35, 0.35) * R0.D, y: RY + 0.03, r: rand(1, 2), rot: rand(0, TAU) });
+  FIRES.push({ x: R0.cx + rand(-0.3, 0.3) * R0.W, y: RY, z: R0.cz - R0.D * 0.3, t: 12 });
+  toast('Entras por el agujero. ¡Qué desastre! Hay heridos.', 'You go in through the hole. What a mess! People are hurt.', 'danger'); scream(P.x, P.z, true);
+}
+let RUBBLE_MESH = null;
+function rubbleMesh() { if (RUBBLE_MESH) return RUBBLE_MESH; const g = new Geo(), rng = RNG(77); g.tile(DYN.t.white); for (let k = 0; k < 9; k++) { g.color([0x9a9088, 0x7a7268, 0xc8c0b0, 0x5a4a3a][k % 4]); g.push(rng() - 0.5, 0.1, rng() - 0.5, rng() * TAU, rng() * 0.5, rng() * 0.5); g.box(0, 0, 0, 0.3 + rng() * 0.5, 0.15 + rng() * 0.2, 0.3 + rng() * 0.4); g.pop(); } return RUBBLE_MESH = g.mesh(); }
+// ---------- the dead stay where they fall ----------
+const _hitPedAE = hitPed;
+hitPed = function (p, kind, fx, fz, power = 1) { if (kind === 'car' && power > 9 && p.state !== 'fly' && p.state !== 'dead' && G.mode === 'play') hurtPed(p, (power - 6) * 1.2, fx, fz, 'car'); return _hitPedAE.apply(this, arguments); };
+function keepBodies() {
+  for (let i = PEDS.length - 1; i >= 0; i--) { const p = PEDS[i]; if (p.state === 'dead' && p.deadT > 25 && !p.L && p.a.rag) { PEDS.splice(i, 1); SMASH.bodies.push(p.a); if (SMASH.bodies.length > 50) SMASH.bodies.shift(); } }
+}
+// ---------- every frame ----------
+const _roomUpdateAE = roomUpdate;
+roomUpdate = function (dt) {
+  _roomUpdateAE.apply(this, arguments); if (G.mode !== 'play') return;
+  keepBodies(); for (const a of SMASH.bodies) if (pdist(a.x, a.z) < 90 && R.sphereVisible(a.x, a.y + 0.4, a.z, 1.5)) { poseActor(a, dt); drawActor(a); }
+  // collisions come back once you have gone (the holes stay)
+  for (let i = SMASH.small.length - 1; i >= 0; i--) { const s = SMASH.small[i]; if (G.time - s.t > 8 && pdist(s.c.x, s.c.z) > 25) { s.c.off = false; SMASH.small.splice(i, 1); } }
+  for (const r of SMASH.houses) { const c = r.c, near = pdist(c.x, c.z) < c.r + 4;
+    if (r.cols.some(o => o.off) && G.time - r.t > 3 && !near) for (const o of r.cols) o.off = false;
+    if (pdist(c.x, c.z) < 40 && !INSIDE) { if (!r.mesh) r.mesh = gutsMesh(c, Math.floor(c.x * 7 + c.z * 13)); m4trs(r.m, c.x, r.y, c.z, Math.atan2(c.s, c.c)); R.draw(r.mesh, MAT.prop, r.m); } }
+  // walking into an open hole takes you inside
+  if (!P.veh && !INSIDE && G.time > SMASH.cool && P.speed > 0.5) for (const p of SMASH.portals) if (Math.hypot(p.x - P.x, p.z - P.z) < 0.8) { enterHole(p); break; }
+  if (INSIDE && SMASH.next && INSIDE.h === SMASH.next.h && !INSIDE.dmg) { SMASH.next = null; damageRoom(); }
+  if (SMASH.next && G.time - SMASH.next.t > 3) SMASH.next = null;
+  if (INSIDE && INSIDE.rubble) { const rm = rubbleMesh(); for (const q of INSIDE.rubble) { m4trs(q.m, q.x, RY, q.z, q.ry, 0, 0, q.s); R.draw(rm, MAT.prop, q.m); } }
+};
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -11359,7 +11465,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
