@@ -2410,7 +2410,7 @@ function buildChar(o) {
     // swimwear: bare body, a soft belly on fuller figures, and a bikini top
     const sag = SW.sag || 0, bu = SW.bust || 1, bel = 0;   // no belly bulge (it looked odd)
     g.color(fur); g.lathe([[0.168 * fat * hip, -0.06], [0.148 * fat, 0.08], [0.158 * fat, 0.2], [0.183 * Math.max(1, fat * 0.92), 0.3], [0.172, 0.385], [0.08, 0.46]], 12, 0, 0, 0, 1, 0.76);
-    if (SW.one) { g.color(SW.top); g.lathe([[0.173 * fat * hip, -0.066], [0.153 * fat, 0.08], [0.163 * fat, 0.2], [0.188 * Math.max(1, fat * 0.92), 0.3], [0.176, 0.35]], 12, 0, 0, 0, 1, 0.77); }
+    if (SW.one && false) { g.color(SW.top); g.lathe([[0.173 * fat * hip, -0.066], [0.153 * fat, 0.08], [0.163 * fat, 0.2], [0.188 * Math.max(1, fat * 0.92), 0.3], [0.176, 0.35]], 12, 0, 0, 0, 1, 0.77); }
     if (bel) g.sph(0, 0.05 - sag * 0.04, 0.045, 0.135 * fat * (1 + bel * 0.18), 0.12 + sag * 0.02, 0.115 * fat * (1 + bel * 0.3), 10, 6);
     g.color(SW.top); for (const s of [-1, 1]) { g.sph(s * 0.066 * Math.max(1, fat * 0.9), 0.265 - sag * 0.06, 0.088 * fat + 0.015, 0.07 * bu, 0.064 * bu * (1 + sag * 0.2), 0.06 * bu, 8, 6); g.box(s * 0.06, 0.355, 0.09 * fat, 0.014, 0.11, 0.012); }
     g.lathe([[0.168 * Math.max(1, fat * 0.95), 0.235 - sag * 0.05], [0.172 * Math.max(1, fat * 0.95), 0.265 - sag * 0.05]], 12, 0, 0, 0, 1, 0.8);
@@ -4525,16 +4525,17 @@ Object.assign(ARMY_MODELS, { heli: v => workVehicle(0.12, 0.12, 1.3, -1.0, 0.95,
 }) });
 Object.assign(PROPS, { rotor: { r: 0, m: 0, make: g => { g.color(0x2a2c26); for (const a of [0, Math.PI / 2]) { g.push(0, 0, 0, a); g.box(0, 0, 0, 0.3, 0.05, 11); g.pop(); } } } });
 function heliDrive(v, dt) {
-  const d = v.def, fwd = Math.abs(IN.ky) > 0 ? IN.ky : -IN.jy, st = Math.abs(IN.kx) > 0 ? IN.kx : IN.jx, up = IN.held.x ? 1 : IN.held.sq ? -1 : 0, gy = groundY(v.x, v.z);
+  const d = v.def, keyb = Math.abs(IN.ky) > 0 || Math.abs(IN.kx) > 0, fwd = keyb ? IN.ky : -IN.jy, st = keyb ? IN.kx : IN.jx, up = IN.held.x ? 1 : IN.held.tri ? -1 : 0, gy = groundY(v.x, v.z);
   v.spin = (v.spin || 0) + dt * (v.rpm = Math.min(1, (v.rpm || 0) + dt * 1.2)) * 30;
   const flying = v.rpm > 0.6 && v.hp > 0;
   if (v.vx === undefined) { v.vx = 0; v.vz = 0; v.vy = 0; }
   if (flying) {
     v.vy += (up * 9 - v.vy * 1.4) * dt; if (v.y - gy < 0.3 && up <= 0) v.vy = Math.max(v.vy, 0);
-    v.yaw -= st * d.turn * dt; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), airborne = v.y - gy > 0.6;
-    if (airborne) { v.vx += fx * fwd * d.acc * dt; v.vz += fz * fwd * d.acc * dt; }
+    const airborne = v.y - gy > 0.6;
+    if (keyb) { v.yaw -= st * d.turn * dt; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); if (airborne) { v.vx += fx * fwd * d.acc * dt; v.vz += fz * fwd * d.acc * dt; } }
+    else { const cf = camFwd(), cr = camRight(); if (airborne) { v.yaw = lerpAngle(v.yaw, cam.yaw + Math.PI, dt * 1.4); v.vx += (cf.x * fwd + cr.x * st) * d.acc * dt; v.vz += (cf.z * fwd + cr.z * st) * d.acc * dt; } }
     const sp = Math.hypot(v.vx, v.vz); if (sp > d.top) { v.vx *= d.top / sp; v.vz *= d.top / sp; }
-    const drag = airborne ? (Math.abs(fwd) > 0.1 ? 0.3 : 0.9) : 4; v.vx -= v.vx * Math.min(1, drag * dt); v.vz -= v.vz * Math.min(1, drag * dt);
+    const drag = airborne ? (Math.abs(fwd) > 0.1 || (!keyb && Math.abs(st) > 0.1) ? 0.3 : 0.9) : 4; v.vx -= v.vx * Math.min(1, drag * dt); v.vz -= v.vz * Math.min(1, drag * dt);
   } else { v.vy -= 12 * dt; v.vx *= 1 - Math.min(1, dt * 2); v.vz *= 1 - Math.min(1, dt * 2); }
   v.x = clamp(v.x + v.vx * dt, WORLD.x0 + 5, WORLD.x1 - 5); v.z = clamp(v.z + v.vz * dt, WORLD.z0 + 5, WORLD.z1 - 5); v.y = Math.min(420, v.y + v.vy * dt);
   // buildings and trees only stop you down low
@@ -4548,11 +4549,11 @@ function heliDrive(v, dt) {
     if (eb < 80 && !v.missile && v.hp > 0) { const cx = (WORLD.x0 + WORLD.x1) / 2 - 800, cz = (WORLD.z0 + WORLD.z1) / 2, dx = cx - v.x, dz = cz - v.z, l = Math.hypot(dx, dz) || 1, mx = v.x + dx / l * 380, mz = v.z + dz / l * 380; v.missile = { x: mx, z: mz, y: groundY(mx, mz) + 2 }; SFX.play('whoosh'); toast('¡Un misil! ¡Te han disparado!', "A missile! They've fired at you!", 'danger'); } }
   // shot down: once you hit the ground the screen goes black and you are back on a road; the helicopter goes back to its pad
   if (v.downT !== undefined && G.time - v.downT > 3.2) { v.downT = undefined; fadeOut(); setTimeout(() => { if (P.veh === v) exitVehicle(); safeRespawn('¡Te han derribado! Por suerte estás vivo.', 'You were shot down! Lucky to be alive.'); v.x = v.home.x; v.z = v.home.z; v.y = groundY(v.x, v.z); v.yaw = v.home.yaw; v.hp = v.def.hp; v.vx = v.vz = v.vy = 0; fadeIn(); }, 500); }
-  v.pitch += ((v.y - g2 > 0.6 ? -fwd * 0.22 : 0) - v.pitch) * Math.min(1, dt * 4); v.lean += ((v.y - g2 > 0.6 ? -st * 0.2 : 0) - v.lean) * Math.min(1, dt * 4); v.v = Math.hypot(v.vx, v.vz);
+  { const lf = (v.vx * Math.sin(v.yaw) + v.vz * Math.cos(v.yaw)) / d.top, ls = (v.vx * Math.cos(v.yaw) - v.vz * Math.sin(v.yaw)) / d.top; v.pitch += ((v.y - g2 > 0.6 ? -lf * 0.3 : 0) - v.pitch) * Math.min(1, dt * 4); v.lean += ((v.y - g2 > 0.6 ? -ls * 0.3 : 0) - v.lean) * Math.min(1, dt * 4); } v.v = Math.hypot(v.vx, v.vz);
   P.x = v.x; P.z = v.z; P.y = v.y; P.yaw = v.yaw; P.speed = v.v; const a = P.actor; a.anim = 'drive'; a.vis = true; seatActor(a, v, dt);
   SFX.engine(v.hp > 0 && !G.paused ? 'big' : null, 0.4 + v.rpm * 0.4 + Math.abs(up) * 0.2);
   if (v.y - g2 < 6 && v.rpm > 0.5 && Math.random() < dt * 20) puff(v.x + rand(-4, 4), g2 + 0.2, v.z + rand(-4, 4), 1, [200, 190, 170], 1.2);
-  if (!G.flags.tipHeli) { G.flags.tipHeli = 1; toast(lastInput === 'key' ? 'Helicóptero: J para subir, H para bajar, W S para ir adelante y atrás, A D para girar.' : 'Helicóptero: ✕ para subir, □ para bajar, el joystick para volar.', lastInput === 'key' ? 'Helicopter: J to climb, H to descend, W S to fly forward and back, A D to turn.' : 'Helicopter: ✕ to climb, □ to descend, the stick to fly.'); }
+  if (!G.flags.tipHeli) { G.flags.tipHeli = 1; toast(lastInput === 'key' ? 'Helicóptero: J para subir, U para bajar, W S para ir adelante y atrás, A D para girar.' : 'Helicóptero: ✕ para subir, △ para bajar, el joystick para volar. En el suelo, △ para bajar del helicóptero.', lastInput === 'key' ? 'Helicopter: J to climb, U to descend, W S to fly forward and back, A D to turn.' : 'Helicopter: ✕ to climb, △ to descend, the stick to fly forward, back, left and right (it turns to where you look). On the ground, △ gets out.'); }
 }
 function updateMissiles(dt) {
   for (const v of VS) { const m = v.missile; if (!m) continue; const dx = v.x - m.x, dy = v.y + 1.5 - m.y, dz = v.z - m.z, l = Math.hypot(dx, dy, dz) || 1, sp = 85 * dt;
@@ -9954,6 +9955,119 @@ updateHUD = function (dt) {
   if (P.scope) $('#cross').hidden = true;
 };
 
+// ===================== HELICOPTER: GETTING OUT IN THE AIR, CRASHING, FALLING =====================
+// ✕ climbs, △ descends (and gets you out once you are on the ground). □ in the air jumps out: you fall and get hurt
+// when you land, and the empty helicopter spins down, crashes and explodes. It is back on its pad a while later.
+const heliUp = v => v && v.def.kind === 'heli' && v.y - groundY(v.x, v.z) > 1.2;
+function heliBail(v) {
+  const c = Math.cos(v.yaw), s = Math.sin(v.yaw), w = v.def.wid / 2 + 0.9;
+  P.veh = null; P.mode = null; P.aim = false; P.x = v.x + c * w; P.z = v.z - s * w; P.y = v.y + 0.3; P.vy = 1.5; P.air = true; P.flapped = true; P.yaw = v.yaw; P.fallY = P.y;
+  P.actor.roll = P.actor.pitch = 0; P.actor.vis = true; SFX.engine(null); SFX.play('whoosh');
+  v.crash = { spin: (Math.random() < 0.5 ? -1 : 1) * 0.6 }; v.cvy = v.vy || 0; v.vx = v.vx || 0; v.vz = v.vz || 0; v.v = 0;
+  toast('¡Saltas del helicóptero! ¡Se va a estrellar!', 'You jumped out of the helicopter! It is going to crash!', 'danger');
+}
+function heliCrashes(dt) {
+  for (const v of VS) {
+    if (v.wreckT !== undefined && G.time - v.wreckT > 45 && v !== P.veh) { v.wreckT = undefined; const h = v.home || v; v.x = h.x; v.z = h.z; v.yaw = h.yaw || 0; v.y = groundY(v.x, v.z); v.hp = v.def.hp; v.blown = false; v.vx = v.vz = v.vy = 0; v.rpm = 0; }
+    const k = v.crash; if (!k || v === P.veh) { if (k) v.crash = null; continue; }
+    k.spin = Math.min(5, Math.abs(k.spin) + dt * 1.6) * Math.sign(k.spin); v.yaw += k.spin * dt; v.lean = Math.sin(G.time * 3) * 0.25; v.pitch = 0.25;
+    v.cvy = Math.max(-28, v.cvy - 9 * dt); v.vx -= v.vx * Math.min(1, dt * 0.4); v.vz -= v.vz * Math.min(1, dt * 0.4);
+    v.x = clamp(v.x + v.vx * dt, WORLD.x0 + 5, WORLD.x1 - 5); v.z = clamp(v.z + v.vz * dt, WORLD.z0 + 5, WORLD.z1 - 5); v.y += v.cvy * dt; v.rpm = Math.max(0.3, (v.rpm || 1) - dt * 0.1);
+    if (Math.random() < dt * 25) fxEmit({ x: v.x + rand(-0.5, 0.5), y: v.y + 2, z: v.z + rand(-0.5, 0.5), vx: rand(-0.4, 0.4), vy: rand(0.5, 1.5), vz: rand(-0.4, 0.4), life: 2.2, s0: 0.8, s1: 3, r: 50, g: 48, b: 46, a: 0.7 });
+    const gy = groundY(v.x, v.z), wet = inWater(v.x, v.z) && v.y < SEA + 0.5;
+    if (v.y <= gy || wet || solidAt(v.x, v.z, v.y + 0.5)) {
+      v.crash = null; v.y = wet ? SEA : Math.max(gy, v.y); v.hp = 0; v.blown = true; v.wreckT = G.time; v.vx = v.vz = 0; v.rpm = 0;
+      explode(v.x, v.y + 1.2, v.z, 1.8, true); G.shake = Math.max(G.shake, pdist(v.x, v.z) < 60 ? 0.5 : 0.1);
+      if (!wet) for (let i = 0; i < 4; i++) FIRES.push({ x: v.x + rand(-2.5, 2.5), y: v.y, z: v.z + rand(-2.5, 2.5), t: rand(8, 14) });
+    }
+  }
+}
+const _exitVehicleH = exitVehicle;
+exitVehicle = function () { const v = P.veh; if (heliUp(v)) { heliBail(v); return; } return _exitVehicleH(); };
+const _actionTriH = actionTri;
+actionTri = function () { if (heliUp(P.veh)) return; return _actionTriH(); };   // in the air △ is "descend" (held)
+const _actionSqH = actionSq;
+actionSq = function () { const v = P.veh; if (v && v.def.kind === 'heli' && v.y - groundY(v.x, v.z) > 3) { heliBail(v); return; } return _actionSqH(); };
+// falling hurts: a short drop is fine, a long one hurts a lot (and from very high up it knocks you out)
+const _updatePlayerH = updatePlayer;
+updatePlayer = function (dt) {
+  const vy0 = P.vy, air0 = P.air, veh0 = P.veh; _updatePlayerH(dt);
+  if (air0 && !P.air && !P.veh && !veh0 && !P.swim && vy0 < -13 && G.mode === 'play') {
+    const n = Math.round((-vy0 - 13) * 7); SFX.play('thud'); G.shake = Math.max(G.shake, 0.4); feathers(P.x, P.y + 0.6, P.z, 6); P.stun = Math.max(P.stun, Math.min(2.5, n / 30));
+    toast('¡Ay! Te has caído desde muy alto.', 'Ouch! You fell from high up.', 'danger'); damagePlayer(n);
+  }
+};
+const _updateVehiclesH = updateVehicles;
+updateVehicles = function (dt) { _updateVehiclesH(dt); if (G.mode === 'play') heliCrashes(dt); };
+
+// ===================== PEOPLE IN THE COUNTRYSIDE =====================
+// About four times as many people live outside the city now: three at every farm and shrine, and more along the roads.
+// Every other one has a small job for you (a star over their head): take something to a place nearby, or pick things up.
+const COUNTRY = [];
+const C_NAMES = ['Don Pedro', 'Doña Carmen', 'Lucas', 'Marta', 'Don Felipe', 'Rosa', 'Pablo', 'Elena', 'Don Andrés', 'Sofía', 'Javier', 'Doña Teresa', 'Diego', 'Lola', 'Manuel', 'Paula', 'Don Ernesto', 'Nuria', 'Hugo', 'Alba', 'Doña Isabel', 'Mateo', 'Clara', 'Don Gregorio'];
+const C_KINDS = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p8', 'p9', 'o0', 'o1', 'o3', 'o5'];
+const C_ANIMS = ['idle', 'idle', 'hips', 'squat', 'idle', 'talk'];
+const C_CHAT = [
+  ['¡Hola! Vivo aquí, en el campo. Es muy tranquilo.', 'Hi! I live here in the countryside. It is very quiet.'],
+  ['Hace mucho calor hoy, ¿verdad?', 'It is very hot today, isn\'t it?'],
+  ['Mi casa está cerca. Tengo una vaca y tres gallinas.', 'My house is near here. I have a cow and three hens.'],
+  ['¿Vas a la ciudad? Está lejos, al este.', 'Are you going to the city? It is far, to the east.'],
+  ['Cuidado con la policía en la carretera.', 'Watch out for the police on the road.'],
+  ['Me gusta mucho el campo. En la ciudad hay mucho ruido.', 'I really like the countryside. The city is very noisy.'],
+  ['Estoy esperando el autobús. Siempre llega tarde.', 'I am waiting for the bus. It is always late.'],
+  ['Mañana voy al mercado a vender mis tomates.', 'Tomorrow I am going to the market to sell my tomatoes.']
+];
+// [cargo, title vi, title en, ask vi, ask en, obj vi, obj en, thanks vi, thanks en]
+const C_DELIVER = [
+  ['can', 'Llevar la leche', 'Take the milk', 'Mi hermana vive en {p}. Necesita leche para sus hijos.', 'My sister lives at {pe}. She needs milk for her children.', 'Lleva la leche a {p}.', 'Take the milk to {pe}.', '¡Gracias! Mi hermana está muy contenta.', 'Thank you! My sister is very happy.'],
+  ['crate', 'Llevar la fruta', 'Take the fruit', 'Tengo mangos y plátanos para mi amigo en {p}. ¿Me ayudas?', 'I have mangoes and bananas for my friend at {pe}. Will you help me?', 'Lleva la fruta a {p}.', 'Take the fruit to {pe}.', '¡Muy bien! La fruta llega fresca.', 'Very good! The fruit got there fresh.'],
+  ['sack', 'Llevar el arroz', 'Take the rice', 'Este saco de arroz es para la familia de {p}. Pesa mucho.', 'This sack of rice is for the family at {pe}. It is very heavy.', 'Lleva el arroz a {p}.', 'Take the rice to {pe}.', 'Gracias. Esta noche cenan arroz.', 'Thanks. Tonight they have rice for dinner.'],
+  ['flower', 'Llevar las flores', 'Take the flowers', 'Hoy es el cumpleaños de mi abuela. Vive en {p}.', 'Today is my grandma\'s birthday. She lives at {pe}.', 'Lleva las flores a {p}.', 'Take the flowers to {pe}.', '¡Qué bonito! Mi abuela está muy feliz.', 'How lovely! My grandma is very happy.'],
+  [null, 'Llevar una carta', 'Take a letter', 'Tengo una carta para mi novio. Trabaja en {p}.', 'I have a letter for my boyfriend. He works at {pe}.', 'Lleva la carta a {p}.', 'Take the letter to {pe}.', '¡Gracias! Ya tiene mi carta.', 'Thank you! He has my letter now.'],
+  ['fish', 'Llevar el pescado', 'Take the fish', 'Tengo pescado fresco para el restaurante de {p}. ¡Rápido!', 'I have fresh fish for the restaurant at {pe}. Quickly!', 'Lleva el pescado a {p}.', 'Take the fish to {pe}.', 'Muy bien. El pescado todavía está fresco.', 'Very good. The fish is still fresh.']
+];
+const C_COLLECT = [
+  ['onion', 'Las cebollas', 'The onions', 'El viento ha tirado mis cebollas por el campo. Recoge seis, por favor.', 'The wind blew my onions all over the field. Pick up six, please.', 'Recoge seis cebollas cerca de aquí.', 'Pick up six onions near here.', '¡Gracias! Ahora puedo hacer la sopa.', 'Thank you! Now I can make the soup.'],
+  ['card', 'Las cartas perdidas', 'The lost letters', 'Soy el cartero. Se me han caído las cartas. ¿Me ayudas a buscarlas?', 'I am the postman. I dropped the letters. Will you help me find them?', 'Recoge seis cartas cerca de aquí.', 'Pick up six letters near here.', 'Muy bien. Ahora puedo trabajar.', 'Very good. Now I can work.']
+];
+function countrySpots() {
+  const rng = RNG(9191), out = [], far = (x, z, d) => out.every(o => Math.hypot(o.x - x, o.z - z) > d);
+  const okAt = (x, z) => !inWater(x, z) && Math.hypot(x - TOWN.x, z - TOWN.z) > TOWN.r + 30 && !inFarm(x, z, 30) && x > WORLD.x0 + 60 && x < WORLD.x1 - 60 && z > WORLD.z0 + 60 && z < WORLD.z1 - 60;
+  for (const q of HAMLETS) for (let k = 0; k < 3; k++) { const a = q.yaw + k * 2.1 + rng(), x = q.x + Math.sin(a) * (6 + rng() * 6), z = q.z + Math.cos(a) * (6 + rng() * 6); if (okAt(x, z)) out.push({ x, z, yaw: rng() * TAU, at: q.kind === 'shrine' ? 'el santuario' : 'la granja' }); }
+  for (let t = 0; t < 9000 && out.length < 3 * HAMLETS.length + 150; t++) {
+    const x = WORLD.x0 + rng() * (WORLD.x1 - WORLD.x0), z = WORLD.z0 + rng() * (WORLD.z1 - WORLD.z0); if (!okAt(x, z)) continue;
+    const nr = nearestRoad(x, z, 120); if (!nr) continue; const o = { x: 0, z: 0, yaw: 0 }; edgePos(nr.e, nr.s, nr.e.w / 2 + 2.2 + rng() * 2, o);
+    if (!okAt(o.x, o.z) || !far(o.x, o.z, 70)) continue; out.push({ x: o.x, z: o.z, yaw: o.yaw + (rng() < 0.5 ? Math.PI / 2 : -Math.PI / 2), at: 'la carretera' });
+  }
+  return out;
+}
+// a named place 120 to 500 m away to take things to (a farm, a village, a beach), for the delivery jobs
+function countryDest(x, z, i) {
+  const c = LAND.filter(l => { const d = Math.hypot(l.x - x, l.z - z); return d > 120 && d < 520 && !inWater(l.x, l.z); });
+  if (c.length) { const l = c[i % c.length], f = freeSpot(l.x, l.z, 0.6); return { x: f.x, z: f.z, vi: l.vi.toLowerCase().startsWith('la ') || l.vi.toLowerCase().startsWith('el ') ? l.vi.charAt(0).toLowerCase() + l.vi.slice(1) : l.vi, en: l.en }; }
+  const a = i * 2.4, f = freeSpot(x + Math.sin(a) * 200, z + Math.cos(a) * 200, 0.6); return { x: f.x, z: f.z, vi: 'la casa de mi amigo', en: 'my friend\'s house' };
+}
+function countryCast() {
+  if (!COUNTRY.length) {
+    const spots = countrySpots();
+    spots.forEach((s, i) => {
+      const id = 'cp' + i, kind = C_KINDS[i % C_KINDS.length], name = C_NAMES[(i * 7) % C_NAMES.length], f = freeSpot(s.x, s.z, 0.5);
+      const c = { id, kind, name, x: f.x, z: f.z, yaw: s.yaw, anim: C_ANIMS[i % C_ANIMS.length], chat: [C_CHAT[i % C_CHAT.length], C_CHAT[(i + 3) % C_CHAT.length]] };
+      if (i % 2 === 0) {
+        if ((i / 2) % 4 === 3) { const T = C_COLLECT[(i / 2) % C_COLLECT.length], pts = []; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.4, r = 14 + (k % 3) * 9; const q = freeSpot(f.x + Math.sin(a) * r, f.z + Math.cos(a) * r, 0.6); pts.push([q.x, q.z]); }
+          c.job = { _fix: true, id: 'cj' + i, npc: id, t: 'collect', time: 90, mesh: T[0], pay: 30, pts, title: [T[1], T[2]], offer: [[name, T[3], T[4]]], obj: [T[5], T[6]], win: [name, T[7], T[8]] }; }
+        else { const T = C_DELIVER[(i / 2) % C_DELIVER.length], d = countryDest(f.x, f.z, i), fill = (s2, w) => s2.replace('{p}', d.vi).replace('{pe}', d.en);
+          const dist = Math.hypot(d.x - f.x, d.z - f.z); c.job = { _fix: true, id: 'cj' + i, npc: id, t: 'deliver', time: Math.round(60 + dist / 4), cargo: T[0] || undefined, pay: Math.round(25 + dist / 15), stops: [[d.x, d.z]], title: [T[1], T[2]], offer: [[name, fill(T[3]), fill(T[4])]], obj: [fill(T[5]), fill(T[6])], win: [name, T[7], T[8]] }; }
+        JOBS.push(c.job);
+      }
+      COUNTRY.push(c);
+    });
+  }
+  for (const c of COUNTRY) { if (NPCS[c.id]) continue; const n = addNPC(c.id, c.kind, c.name, { x: c.x, z: c.z, yaw: c.yaw }, c.anim); n.en = c.name; n.chat = c.id; CHAT[c.id] = c.chat.map(l => [c.name, l[0], l[1]]); if (c.job) n.job = true; }
+}
+const _initCastC = initCast;
+initCast = function () { _initCastC.apply(this, arguments); countryCast(); };
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -10029,7 +10143,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
