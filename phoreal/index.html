@@ -1,5 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Phở Real · Español</title>
+<title>Warlord · Español</title>
+<link rel="apple-touch-icon" href="../apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Warlord"><meta name="application-name" content="Warlord">
 <meta name="theme-color" content="#0d171b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Patrick+Hand&subset=vietnamese&display=swap">
@@ -292,7 +293,7 @@ body.editing #full{z-index:21}
 </div>
 <div id="menu" hidden>
   <div class="place">Puerto Nube · Verano</div>
-  <h1>PHỞ REAL</h1>
+  <h1>WARLORD</h1>
   <p class="tag">Conquista las cinco zonas, ayuda a la gente y aprende español. <span class="en" style="display:block">Take over the five areas, help people, and learn Spanish (A1) on the way. Online with up to 10 players.</span></p>
   <div class="mbtns">
     <button class="btn pri" id="mPlay" data-en="New game" data-vi="Chơi từ đầu">New game</button>
@@ -305,7 +306,7 @@ body.editing #full{z-index:21}
 </div>
 <div id="rotate" hidden>Gira el teléfono para jugar · Turn your phone sideways to play</div>
 <div id="ov" hidden></div>
-<div id="boot"><b>PHỞ REAL</b><div>Construyendo Puerto Nube…</div><div class="small" style="color:#b4a88e">Building the town of Puerto Nube…</div></div>
+<div id="boot"><b>WARLORD</b><div>Construyendo Puerto Nube…</div><div class="small" style="color:#b4a88e">Building the town of Puerto Nube…</div></div>
 <button class="ctl pb" id="gear" data-id="gear" aria-label="Settings" title="Settings · Cài đặt">⚙</button>
 <button class="ctl pb" id="full" data-id="full" aria-label="Fullscreen" title="Fullscreen · Toàn màn hình" hidden>⛶</button>
 <script src="../ghost-month/peerjs.min.js"></script>
@@ -7317,7 +7318,7 @@ function dialog(lines, done) {
 function dlgBack() { if (!dlgState || !dlgState.i) return; Speech.stop(); dlgState.i--; dlgState.show(); }
 function dlgNext() { if (!dlgState) return; dlgState.i++; if (dlgState.i >= dlgState.lines.length) { const d = dlgState.done; dlgState = null; G.dcam = null; closeOv(); Speech.stop(); speakerTalks(''); d && d(); } else dlgState.show(); }
 function story(lines, btnEn, btnVi, done) {
-  openOv(`<div class="card story"><div class="eyebrow">Phở Real · ${L('Chapter', 'Chương')} ${G.ch || 1}</div>${lines.map(([v, e], i) => `<p data-i="${i}">${glossHTML(v)}</p><p class="en">${esc(e)}</p>`).join('')}<div class="row"><button class="btn pri" id="stNext">${L(btnEn, btnVi)}</button><button class="btn sm say-all" id="stRe">🔊 ${L('Hear it again', 'Nghe lại')}</button>${transBtn()}</div></div>`);
+  openOv(`<div class="card story"><div class="eyebrow">Warlord · ${L('Chapter', 'Chương')} ${G.ch || 1}</div>${lines.map(([v, e], i) => `<p data-i="${i}">${glossHTML(v)}</p><p class="en">${esc(e)}</p>`).join('')}<div class="row"><button class="btn pri" id="stNext">${L(btnEn, btnVi)}</button><button class="btn sm say-all" id="stRe">🔊 ${L('Hear it again', 'Nghe lại')}</button>${transBtn()}</div></div>`);
   ov.dataset.lock = '1';
   const read = () => Speech.sayList(lines.map(l => l[0]), i => ov.querySelectorAll('p[data-i]').forEach(p => p.classList.toggle('hl', +p.dataset.i === i)), 3);
   read(); $('#stRe').onclick = read; wireTrans(ov); $('#stNext').onclick = () => { Speech.stop(); closeOv(); done && done(); };
@@ -7524,7 +7525,7 @@ function settingsAnywhere() {
 const backToPause = () => { G.ov = 0; openPause(); };
 function openPause() {
   if (G.mode !== 'play' || G.ov) return;
-  openOv(`<div class="card"><div class="eyebrow">${L('Paused', 'Pausa')}</div><h2>Phở Real · ${L('Chapter', 'Chương')} ${G.ch || 1}</h2><div class="row col">
+  openOv(`<div class="card"><div class="eyebrow">${L('Paused', 'Pausa')}</div><h2>Warlord · ${L('Chapter', 'Chương')} ${G.ch || 1}</h2><div class="row col">
   <button class="btn pri" data-a="resume">${L('Resume', 'Tiếp tục')}</button><button class="btn" data-a="settings">${L('Settings', 'Ajustes')}</button>
   <button class="btn" data-a="layout">${L('Move and resize buttons', 'Sửa vị trí và cỡ nút')}</button><button class="btn" data-a="help">${L('Controls', 'Cách chơi')}</button><button class="btn" data-a="tut">${L('Controls tutorial', 'Hướng dẫn điều khiển')}</button>
   ${JOB.cur ? `<button class="btn" data-a="quit">${L('Give up this job', 'Bỏ việc này')}</button>` : ''}<button class="btn" data-a="menu">${L('Main menu', 'Màn hình chính')}</button></div></div>`);
@@ -9128,7 +9129,7 @@ const NET = {
     r.m = m; r.tx = m.x; r.ty = m.y; r.tz = m.z; r.tyaw = m.yaw; r.an = m.an; r.rd = m.rd; r.spd = Math.abs(m.vs || 0);
     if (!r.live) { r.x = m.x; r.y = m.y; r.z = m.z; r.live = true; }
     const dn = !!m.dn; r.down = dn;
-    if (m.cl !== r.cl || !r.actor) { r.cl = m.cl; r.actor = newActor(CAST[m.cl] ? m.cl : 'bin', r.x, r.z, r.yaw); }
+    if (m.cl !== r.cl || !r.actor) { r.cl = m.cl; r.actor = newActor(lookKind(CAST[m.cl] ? m.cl : 'bin', r.pid), r.x, r.z, r.yaw); }
     r.veh = !!m.vt; r.vt = m.vt; r.vv = m.vv; r.vtgt = m; r.tr = (r.tr || []).concat(m.tr || []);
   },
   updateRemote(dt) {
@@ -11872,12 +11873,44 @@ EXTRA_IA.push(add => {
   for (const tp of LS_TEMPLES) if (Math.abs(tp.x - P.x) < 14 && Math.abs(tp.z - P.z) < 14) add('x', tp.x, tp.z, 14, `Aprender: religiones (${lessonCount('rel')}/${LESSONS_ES.rel.length})`, `Learn: religions (${lessonCount('rel')}/${LESSONS_ES.rel.length})`, () => openLessons('rel'), !G.ov, -2.4);
 });
 
+// ===================== EVERY PLAYER'S CHICKEN LOOKS A LITTLE DIFFERENT =====================
+// Online, each player gets their own T-shirt colour (and trousers and collar to match) from their place in the room:
+// the host keeps the red stripes, the next player is blue, and so on. Outfits with their own colours (the poncho,
+// the Soup-Bot uniform) only change the trousers' colour band at the collar.
+const LOOKS = [
+  { shirt: 0xf2f2ee, stripe: 0xd8402a, pants: 0x35507a, en: 'red stripes' },
+  { shirt: 0x3d7fd0, stripe: 0xf2f2ee, pants: 0x24262a, en: 'blue' },
+  { shirt: 0x3f9a4a, pants: 0x5a4a3a, collar: 0xf2c230, en: 'green' },
+  { shirt: 0xf2c230, stripe: 0x24262a, pants: 0x35507a, en: 'yellow' },
+  { shirt: 0x7a4ab0, pants: 0x2a2a34, collar: 0xf4f4f0, en: 'purple' },
+  { shirt: 0xff7a1a, stripe: 0xf4f4f0, pants: 0x3a4a2a, en: 'orange' },
+  { shirt: 0xe86aa0, pants: 0x35507a, shorts: true, en: 'pink' },
+  { shirt: 0x24262a, stripe: 0xd8402a, pants: 0x6a5a3a, en: 'black' },
+  { shirt: 0x2aa0a0, pants: 0x6a6258, collar: 0x24262a, en: 'teal' },
+  { shirt: 0x8a5a2a, stripe: 0xf2c230, pants: 0x24262a, shorts: true, en: 'brown' }
+];
+function lookKind(k, pid) {
+  const i = ((pid | 0) % LOOKS.length + LOOKS.length) % LOOKS.length, b = CAST[k];
+  if (!i || !b || b.stripe !== 0xd8402a) { if (!i || !b) return k; }
+  const key = k + '@' + i;
+  if (!CAST[key]) {
+    const L0 = LOOKS[i], o = Object.assign({}, b);
+    if (b.stripe === 0xd8402a) { o.shirt = L0.shirt; o.pants = L0.pants; if (L0.stripe) o.stripe = L0.stripe; else delete o.stripe; if (L0.collar) o.collar = L0.collar; if (L0.shorts) o.shorts = true; if (b.hatC === 0xd8402a) o.hatC = L0.stripe || L0.shirt; }
+    else o.collar = L0.shirt;
+    CAST[key] = o;
+  }
+  return key;
+}
+const myLookPid = () => NET.on ? NET.id : 0;
+setClothes = function () { P.actor = newActor(lookKind(inv.clothes, myLookPid()), P.x, P.z, P.yaw); P.lookPid = myLookPid(); };
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
   requestAnimationFrame(frame); const real = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t;
   const play = G.mode === 'play', live = play && (!G.paused || NET.on), dt = live ? real : 0, wdt = play ? dt : real;
   G.adt = real; G.tick = (G.tick || 0) + 1;
+  if (play && P.actor && P.lookPid !== myLookPid()) setClothes();
   // behind a full card (letters, questions, settings) the picture is frozen: nothing to animate, and phones stay cool
   if (!NET.on && G.ov && ov.className !== 'dialog' && !document.body.classList.contains('editing') && (G.redraw = (G.redraw || 0) - 1) < 0) { updateHUD(real); tutUpdate(real); return; }
   if (live) {
@@ -11913,7 +11946,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && G.m
 // ===================== BOOT =====================
 function boot() {
   saveSettings(); Speech.init(); applyLayout();
-  if (NOGL) { $('#boot').innerHTML = '<b>PHỞ REAL</b><div>Este navegador no puede mostrar gráficos 3D (WebGL 2).</div><div class="small" style="color:#b4a88e">This browser cannot show 3D graphics (WebGL 2). Try a newer phone, or Chrome, Safari, Edge or Firefox on a computer.</div>'; return; }
+  if (NOGL) { $('#boot').innerHTML = '<b>WARLORD</b><div>Este navegador no puede mostrar gráficos 3D (WebGL 2).</div><div class="small" style="color:#b4a88e">This browser cannot show 3D graphics (WebGL 2). Try a newer phone, or Chrome, Safari, Edge or Firefox on a computer.</div>'; return; }
   R.init(); buildArt(); setTOD('morning', true);
   buildRoadGraph(); buildRoadDist(); buildTown(); buildWorks(); buildWest(); buildRegions(); buildBay(); buildPhotoPlaces(); buildNewLands(); buildBase(); buildHamlets(); buildRooms(); buildChamMaze(); buildAlleys(); buildArmoury(); scatterJumps(); placeMachines(); placeHunting(); placeLoot(); dressFields(); buildTerrain(); buildWater(); buildBackdrop(); buildRoads(); buildBridges(); buildBumps(); flushWorld(); buildScene();
   initProps(ADSPOTS.map(([x, z]) => { const nr = nearestRoad(x, z, 40); let yaw = 0; if (nr) { edgePos(nr.e, nr.s, 0, _ep); yaw = Math.atan2(_ep.x - x, _ep.z - z); } return { k: 'ad', x, z, yaw, on: false }; }).concat(poolSpawns()));
@@ -11947,7 +11980,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { lookKind, LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
