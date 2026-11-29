@@ -286,6 +286,7 @@ body.editing #full{z-index:21}
   <button class="ctl pb x" data-id="x" aria-label="Cross">✕</button>
   <button class="ctl pb sys" data-id="inv" aria-label="Bag" data-en="Bag" data-vi="Túi">Bag</button>
   <button class="ctl pb sys" data-id="pause" aria-label="Pause">II</button>
+  <button class="ctl pb sys" data-id="map" aria-label="Map" data-en="Map" data-vi="Bản đồ">Mapa</button>
   <div class="ctl" id="compassWrap" data-id="compass" hidden><canvas id="compass" width="220" height="220"></canvas></div>
 </div>
 <div id="menu" hidden>
@@ -1179,11 +1180,11 @@ const settings = Object.assign({ voice: true, rate: 0.9, ui: 'en', trans: true, 
 settings.ui = 'en';
 function saveSettings() { store.set('settings', settings); applyUI(); }
 
-const BASE = { joy: 130, tri: 62, sq: 62, o: 62, x: 62, inv: 50, pause: 44, gear: 44, full: 44, compass: 96 };
+const BASE = { joy: 130, tri: 62, sq: 62, o: 62, x: 62, inv: 50, map: 50, pause: 44, gear: 44, full: 44, compass: 96 };
 const DEF_LAYOUT = {
   joy: { ax: 'l', x: 115, ay: 'b', y: 110, s: 1 }, tri: { ax: 'r', x: 118, ay: 'b', y: 182, s: 1 },
   sq: { ax: 'r', x: 186, ay: 'b', y: 116, s: 1 }, o: { ax: 'r', x: 50, ay: 'b', y: 116, s: 1 },
-  x: { ax: 'r', x: 118, ay: 'b', y: 50, s: 1 }, inv: { ax: 'r', x: 42, ay: 't', y: 168, s: 1 },
+  x: { ax: 'r', x: 118, ay: 'b', y: 50, s: 1 }, inv: { ax: 'r', x: 42, ay: 't', y: 168, s: 1 }, map: { ax: 'r', x: 42, ay: 't', y: 216, s: 1 },
   pause: { ax: 'l', x: 34, ay: 't', y: 32, s: 1 }, gear: { ax: 'l', x: 86, ay: 't', y: 32, s: 1 }, full: { ax: 'l', x: 34, ay: 't', y: 84, s: 1 }, compass: { ax: 'r', x: 70, ay: 't', y: 68, s: 1 }
 };
 let layout = Object.assign(JSON.parse(JSON.stringify(DEF_LAYOUT)), store.get('layout', {}));
@@ -6946,6 +6947,7 @@ function press(id) {
   if (G.mode !== 'play') return;
   if (id === 'pause') { openPause(); return; }
   if (id === 'inv') { openInventory(); return; }
+  if (id === 'map') { openBigMap(); return; }
   if (id === 'x' && $('#sgClose') && !ov.hidden) { $('#sgClose').click(); return; }
   if (G.paused) return;
   SFX.init(); IAC.tick = -1;
@@ -7085,7 +7087,7 @@ document.querySelectorAll('#ctrls .pb').forEach(b => {
 // Keyboard: W and S walk, A and D turn you and the camera with you (Shift runs); no mouse is needed.
 // The four action keys sit where the buttons sit on a PlayStation pad: U = △ (top), H = □ (left), J = ✕ (bottom), K = ○ (right).
 // Hold Space and press U / H / J / K for the swipes: up, left, down, right. G = clockwise circle, B = anticlockwise.
-const KEYMAP = { u: 'tri', h: 'sq', j: 'x', k: 'o' };
+const KEYMAP = { u: 'tri', h: 'sq', j: 'x', k: 'o', m: 'map' };
 const KEYGEST = { g: 'cw', b: 'ccw' };
 const SPACEGEST = { u: 'up', h: 'left', j: 'down', k: 'right' };
 let spaceUsed = false;
@@ -7112,7 +7114,7 @@ addEventListener('blur', () => { IN.keys = {}; keyAxes(); for (const k in IN.hel
 function applyLayout() {
   document.querySelectorAll('[data-id]').forEach(el => {
     const id = el.dataset.id, L = layout[id]; if (!L) return; const size = BASE[id] * L.s, off = L.x - size / 2, voff = L.y - size / 2;
-    el.style.width = size + 'px'; el.style.height = id === 'inv' || id === 'pause' ? size * 0.8 + 'px' : size + 'px';
+    el.style.width = size + 'px'; el.style.height = id === 'inv' || id === 'map' || id === 'pause' ? size * 0.8 + 'px' : size + 'px';
     el.style.left = el.style.right = el.style.top = el.style.bottom = 'auto';
     if (L.ax === 'r') el.style.right = `calc(${off}px + env(safe-area-inset-right,0px))`; else el.style.left = `calc(${off}px + env(safe-area-inset-left,0px))`;
     if (L.ay === 'b') el.style.bottom = `calc(${voff}px + env(safe-area-inset-bottom,0px))`; else el.style.top = `calc(${voff}px + env(safe-area-inset-top,0px))`;
@@ -7154,7 +7156,7 @@ function openInventory() {
   const tabs = [['map', 'El mapa', 'Map'], ['q', 'Misiones', 'Objective'], ['w', 'Cosas útiles', 'Things to use'], ['o', 'Objetos', 'Objects'], ['c', 'Ropa', 'Clothes'], ['l', 'Cartas', 'Letters'], ['k', 'Tarjetas', 'Word cards']];
   const render = () => {
     let body = '';
-    if (invTab === 'map') body = `<canvas id="mapc" width="640" height="640"></canvas><div class="row" style="justify-content:center"><button class="btn sm" id="mapZ">${mapAll ? L('Show the town', 'Ver el pueblo') : L('Show everywhere', 'Ver todo')}</button></div><p class="small" style="text-align:center">Amarillo: tú · Estrella grande: misión · Estrella pequeña: trabajo · Taza: té helado · Punto azul: tarjeta · Círculos: los cinco grupos · Cuadrado azul: casa segura <span class="en">Yellow: you · Big star: objective · Small stars: side jobs · Cup: iced tea · Blue dots: word cards</span></p>`;
+    if (invTab === 'map') body = `<canvas id="mapc" width="640" height="640"></canvas><div class="row" style="justify-content:center"><button class="btn sm" id="mapZ">${mapAll ? L('Show the town', 'Ver el pueblo') : L('Show everywhere', 'Ver todo')}</button><button class="btn sm pri" id="mapFull">${L('Full screen map', 'Mapa grande')}</button></div><p class="small" style="text-align:center">Amarillo: tú · Estrella grande: misión · Estrella pequeña: trabajo · Taza: té helado · Punto azul: tarjeta · Círculos: los cinco grupos · Cuadrado azul: casa segura <span class="en">Yellow: you · Big star: objective · Small stars: side jobs · Cup: iced tea · Blue dots: word cards</span></p>`;
     else if (invTab === 'q') {
       // the main objective, and the side job if there is one
       const j = JOB.cur; JOB.cur = null; const so = objective(); JOB.cur = j; const jo = j ? jobObjective() : null;
@@ -7189,17 +7191,17 @@ function openInventory() {
     });
     ov.querySelectorAll('[data-l]').forEach(b => b.onclick = () => showLetter(b.dataset.l, () => openInventory(), false));
     ov.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { ov.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('eq', x === b)); Speech.say(CARDS[b.dataset.w][0], 4); });
-    if (invTab === 'map') { drawMap(); $('#mapZ').onclick = () => { mapAll = !mapAll; render(); }; }
+    if (invTab === 'map') { drawMap(); $('#mapZ').onclick = () => { mapAll = !mapAll; render(); }; $('#mapFull').onclick = () => { closeOv(); openBigMap(); }; }
     ov.querySelectorAll('[data-say]').forEach(b => b.onclick = () => Speech.say(b.dataset.say, 2));
   };
   render();
 }
 // the town fills the map; "everywhere" shows the whole world out to the mountains in the west
-let mapAll = false;
+let mapAll = false, MAPV = null;
 function drawMap() {
-  const c = $('#mapc').getContext('2d'), S = 640, W = WORLD, k = mapAll ? S / (W.x1 - W.x0 + 20) : S / 860, cx = mapAll ? W.x0 - 10 : -420, cz = mapAll ? (W.z0 + W.z1) / 2 - S / 2 / k : -430, X = x => (x - cx) * k, Z = z => (z - cz) * k;
+  const V = MAPV, all = V ? true : mapAll, c = V ? V.c : $('#mapc').getContext('2d'), S = V ? Math.max(V.w, V.h) : 640, W = WORLD, k = V ? V.k : mapAll ? S / (W.x1 - W.x0 + 20) : S / 860, cx = V ? V.cx : mapAll ? W.x0 - 10 : -420, cz = V ? V.cz : mapAll ? (W.z0 + W.z1) / 2 - S / 2 / k : -430, X = x => (x - cx) * k, Z = z => (z - cz) * k;
   c.fillStyle = '#6f9a58'; c.fillRect(0, 0, S, S);
-  if (mapAll) {
+  if (all) {
     // mountains to the north, south and west, the lake and the waterfall cliff
     const zN = x => { const q = sstep(-360, -560, x); return -412 - 238 * q; }, zS = x => { const q = sstep(-360, -560, x); return 392 + 198 * q; };
     c.fillStyle = 'rgba(70,90,60,.8)'; c.beginPath(); c.moveTo(0, 0); for (let x = W.x0; x <= W.x1; x += 20) c.lineTo(X(x), Z(zN(x))); c.lineTo(S, 0); c.fill();
@@ -7212,22 +7214,22 @@ function drawMap() {
   // sea, river, hills
   c.fillStyle = '#3f8fa8'; c.beginPath(); c.moveTo(S, 0); for (let z = W.z0 - 60; z <= W.z1 + 60; z += 10) c.lineTo(X(coastX(z) - 16), Z(z)); c.lineTo(S, S); c.fill();
   c.strokeStyle = '#3f8fa8'; c.lineWidth = 38 * k; c.lineJoin = c.lineCap = 'round'; c.beginPath(); RIVER.forEach((p, i) => i ? c.lineTo(X(p[0]), Z(p[1])) : c.moveTo(X(p[0]), Z(p[1]))); c.stroke();
-  c.fillStyle = 'rgba(60,90,50,.55)'; c.beginPath(); c.arc(X(HILL.x), Z(HILL.z), 100 * k, 0, TAU); c.fill(); if (!mapAll) { c.fillRect(0, 0, X(-392), S); c.fillRect(0, 0, S, Z(-412)); c.fillRect(0, Z(392), X(coastX(400) - 16), S); }
+  c.fillStyle = 'rgba(60,90,50,.55)'; c.beginPath(); c.arc(X(HILL.x), Z(HILL.z), 100 * k, 0, TAU); c.fill(); if (!all) { c.fillRect(0, 0, X(-392), S); c.fillRect(0, 0, S, Z(-412)); c.fillRect(0, Z(392), X(coastX(400) - 16), S); }
   c.fillStyle = 'rgba(190,210,120,.6)'; c.fillRect(X(-350), Z(-238), 220 * k, 176 * k);
   for (const b of BLOCKS) { c.fillStyle = '#c9b89a'; c.fillRect(X(b.x0), Z(b.z0), (b.x1 - b.x0) * k, (b.z1 - b.z0) * k); }
   for (const e of EDGES) { c.strokeStyle = e.kind === 'dirt' ? '#b08a5c' : e.kind === 'bridge' ? '#c8322a' : '#f1e6cc'; c.lineWidth = Math.max(2.5, e.w * k); c.beginPath(); e.pts.forEach((p, i) => i ? c.lineTo(X(p[0]), Z(p[1])) : c.moveTo(X(p[0]), Z(p[1]))); c.stroke(); }
-  c.font = mapAll ? '700 11px sans-serif' : '700 13px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3;
-  for (const l of LAND) { if (mapAll && l.x > -400 && l.vi !== 'Mercado') continue; if (!mapAll && l.x < -440) continue; c.strokeStyle = 'rgba(14,22,24,.75)'; c.strokeText(l.vi, X(l.x), Z(l.z) - 6); c.fillStyle = '#fff6d8'; c.fillText(l.vi, X(l.x), Z(l.z) - 6); }
+  c.font = V ? '700 12px sans-serif' : all ? '700 11px sans-serif' : '700 13px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3;
+  for (const l of LAND) { if (V ? (k < 0.55 && l.x > -400 && l.vi !== 'Mercado') : mapAll && l.x > -400 && l.vi !== 'Mercado') continue; if (!V && !mapAll && l.x < -440) continue; if (V) { const tw = c.measureText(l.vi).width / 2 + 2, lx = X(l.x), ly = Z(l.z) - 6; if (lx < -tw || ly < -10 || lx > V.w + tw || ly > V.h + 14) continue; if ((V.lab = V.lab || []).some(r => Math.abs(r[0] - lx) < r[2] + tw && Math.abs(r[1] - ly) < 14)) continue; V.lab.push([lx, ly, tw]); } c.strokeStyle = 'rgba(14,22,24,.75)'; c.strokeText(l.vi, X(l.x), Z(l.z) - 6); c.fillStyle = '#fff6d8'; c.fillText(l.vi, X(l.x), Z(l.z) - 6); }
   for (const t of TEA) { c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(X(t.x), Z(t.z), 4.5, 0, Math.PI); c.fill(); c.fillRect(X(t.x) - 4.5, Z(t.z) - 2.5, 9, 2.5); }
   const got = G.flags.cards || {}; for (const cd of PK.cards) if (!got[cd.i]) { c.fillStyle = '#5ad8ff'; c.beginPath(); c.arc(X(cd.x), Z(cd.z), 3, 0, TAU); c.fill(); }
   if (G.cub && G.flags.cub && P.veh !== G.cub) { c.fillStyle = '#4a9a8a'; c.strokeStyle = '#0e1618'; c.lineWidth = 1.5; c.beginPath(); c.arc(X(G.cub.x), Z(G.cub.z), 5, 0, TAU); c.fill(); c.stroke(); }
   if (G.chase && COP) { c.fillStyle = '#e5483b'; c.beginPath(); c.arc(X(COP.x), Z(COP.z), 6, 0, TAU); c.fill(); }
-  if (mapAll) { c.strokeStyle = 'rgba(14,22,24,.75)'; c.strokeText('Casco viejo', X(0), Z(-10) - 6); c.fillStyle = '#fff6d8'; c.fillText('Casco viejo', X(0), Z(-10) - 6); }
-  if (!JOB.cur && !storyBusy()) for (const j of JOBS) { const n = NPCS[j.npc]; if (n && n.on && (!j.need || j.need())) star(c, X(n.a.x), Z(n.a.z), mapAll ? 4.5 : 6, jobDone(j.id) ? '#bfae7a' : '#ffd23a'); }
+  if (all) { c.strokeStyle = 'rgba(14,22,24,.75)'; c.strokeText('Casco viejo', X(0), Z(-10) - 6); c.fillStyle = '#fff6d8'; c.fillText('Casco viejo', X(0), Z(-10) - 6); }
+  if (!JOB.cur && !storyBusy()) for (const j of JOBS) { const n = NPCS[j.npc]; if (n && n.on && (!j.need || j.need())) star(c, X(n.a.x), Z(n.a.z), all ? 4.5 : 6, jobDone(j.id) ? '#bfae7a' : '#ffd23a'); }
   drawWarMap(c, X, Z, k);
   const o = objective(); star(c, X(o.t.x), Z(o.t.z), 11, '#c9a24a');
   c.save(); c.translate(X(P.x), Z(P.z)); c.rotate(Math.PI - P.yaw); c.beginPath(); c.moveTo(0, -11); c.lineTo(7.5, 8); c.lineTo(-7.5, 8); c.closePath(); c.fillStyle = '#f2c230'; c.fill(); c.strokeStyle = '#1b140a'; c.lineWidth = 1.5; c.stroke(); c.restore();
-  c.fillStyle = '#f1e6cc'; c.font = '700 16px sans-serif'; c.fillText('N ↑', S - 30, 22);
+  c.fillStyle = '#f1e6cc'; c.font = '700 16px sans-serif'; if (!V) c.fillText('N ↑', S - 30, 22);
 }
 function star(c, x, y, r, col) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#1b140a'; c.lineWidth = 1.5; c.stroke(); }
 
@@ -11182,19 +11184,19 @@ updateCamera = function (dt) {
 };
 const _drawMapAB = drawMap;
 drawMap = function () {
-  if (!inTun()) { _drawMapAB.apply(this, arguments); const c = $('#mapc').getContext('2d'), S = 640, W = WORLD, k = mapAll ? S / (W.x1 - W.x0 + 20) : S / 860, cx = mapAll ? W.x0 - 10 : -420, cz = mapAll ? (W.z0 + W.z1) / 2 - S / 2 / k : -430;
+  if (!inTun()) { _drawMapAB.apply(this, arguments); const V = MAPV, c = V ? V.c : $('#mapc').getContext('2d'), S = V ? Math.max(V.w, V.h) : 640, W = WORLD, k = V ? V.k : mapAll ? S / (W.x1 - W.x0 + 20) : S / 860, cx = V ? V.cx : mapAll ? W.x0 - 10 : -420, cz = V ? V.cz : mapAll ? (W.z0 + W.z1) / 2 - S / 2 / k : -430;
     c.lineWidth = 1.5; for (const n of TUN_NODES) { if (n.cav || n.hall) continue; const x = (n.hx - cx) * k, z = (n.hz - cz) * k; if (x < 0 || z < 0 || x > S || z > S) continue; c.fillStyle = '#5a3a1a'; c.strokeStyle = '#f2c230'; c.fillRect(x - 3.5, z - 3.5, 7, 7); c.strokeRect(x - 3.5, z - 3.5, 7, 7); } return; }
-  const c = $('#mapc').getContext('2d'), S = 640, k = S / TUN.nx, oy = (S - TUN.nz * k) / 2;
+  const V = MAPV, c = V ? V.c : $('#mapc').getContext('2d'), S = V ? Math.max(V.w, V.h) : 640, k = V ? V.k * TUN.c : S / TUN.nx, ox = V ? (TUN.x0 - V.cx) * V.k : 0, oy = V ? (TUN.z0 - V.cz) * V.k : (S - TUN.nz * k) / 2;
   c.fillStyle = '#160f09'; c.fillRect(0, 0, S, S);
-  for (let j = 0; j < TUN.nz; j++) for (let i = 0; i < TUN.nx; i++) { const q = j * TUN.nx + i, v = TUN.g[q]; if (!v || !TUN.seen[q]) continue; c.fillStyle = v === 2 ? '#d8bc88' : '#a07c50'; c.fillRect(i * k, oy + j * k, k + 0.6, k + 0.6); }
-  c.strokeStyle = '#e5483b'; c.lineWidth = 2; for (const t of TUN_TRAPS) if (t.seen || t.st === 'sprung') { const x = (t.x - TUN.x0) / TUN.c * k, z = oy + (t.z - TUN.z0) / TUN.c * k; c.beginPath(); c.moveTo(x - 3, z - 3); c.lineTo(x + 3, z + 3); c.moveTo(x + 3, z - 3); c.lineTo(x - 3, z + 3); c.stroke(); }
+  for (let j = 0; j < TUN.nz; j++) for (let i = 0; i < TUN.nx; i++) { const q = j * TUN.nx + i, v = TUN.g[q]; if (!v || !TUN.seen[q]) continue; c.fillStyle = v === 2 ? '#d8bc88' : '#a07c50'; c.fillRect(ox + i * k, oy + j * k, k + 0.6, k + 0.6); }
+  c.strokeStyle = '#e5483b'; c.lineWidth = 2; for (const t of TUN_TRAPS) if (t.seen || t.st === 'sprung') { const x = ox + (t.x - TUN.x0) / TUN.c * k, z = oy + (t.z - TUN.z0) / TUN.c * k; c.beginPath(); c.moveTo(x - 3, z - 3); c.lineTo(x + 3, z + 3); c.moveTo(x + 3, z - 3); c.lineTo(x - 3, z + 3); c.stroke(); }
   c.font = '700 10px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3;
-  for (const n of TUN_NODES) { const x = (n.i + 0.5) * k, z = oy + (n.j + 0.5) * k, seen = TUN.seen[n.j * TUN.nx + n.i];
+  for (const n of TUN_NODES) { const x = ox + (n.i + 0.5) * k, z = oy + (n.j + 0.5) * k, seen = TUN.seen[n.j * TUN.nx + n.i];
     if (!n.cav) { c.fillStyle = seen ? '#ffd23a' : '#6a5a48'; c.beginPath(); c.arc(x, z, seen ? 4 : 2.5, 0, TAU); c.fill(); }
     if (seen) { c.strokeStyle = 'rgba(14,10,6,.85)'; c.strokeText(n.vi, x, z - 7); c.fillStyle = n.cav ? '#ffb070' : '#fff6d8'; c.fillText(n.vi, x, z - 7); } }
-  c.save(); c.translate((P.x - TUN.x0) / TUN.c * k, oy + (P.z - TUN.z0) / TUN.c * k); c.rotate(Math.PI - P.yaw); c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 6); c.lineTo(-6, 6); c.closePath(); c.fillStyle = '#f2c230'; c.fill(); c.strokeStyle = '#1b140a'; c.lineWidth = 1.5; c.stroke(); c.restore();
-  c.textAlign = 'left'; c.font = '700 18px sans-serif'; c.fillStyle = '#f1e6cc'; c.fillText('Los túneles', 14, 26); c.font = '12px sans-serif'; c.fillStyle = '#c8b898'; c.fillText(L('Tunnels: you only see the parts you have walked', 'Solo ves las partes que has recorrido'), 14, 44);
-  c.textAlign = 'right'; c.font = '700 16px sans-serif'; c.fillStyle = '#f1e6cc'; c.fillText('N ↑', S - 14, 26);
+  c.save(); c.translate(ox + (P.x - TUN.x0) / TUN.c * k, oy + (P.z - TUN.z0) / TUN.c * k); c.rotate(Math.PI - P.yaw); c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 6); c.lineTo(-6, 6); c.closePath(); c.fillStyle = '#f2c230'; c.fill(); c.strokeStyle = '#1b140a'; c.lineWidth = 1.5; c.stroke(); c.restore();
+  if (!V) { c.textAlign = 'left'; c.font = '700 18px sans-serif'; c.fillStyle = '#f1e6cc'; c.fillText('Los túneles', 14, 26); c.font = '12px sans-serif'; c.fillStyle = '#c8b898'; c.fillText(L('Tunnels: you only see the parts you have walked', 'Solo ves las partes que has recorrido'), 14, 44);
+  c.textAlign = 'right'; c.font = '700 16px sans-serif'; c.fillStyle = '#f1e6cc'; c.fillText('N ↑', S - 14, 26); }
 };
 // up in the world, the tunnels belong to the area above them (and a cave hall to its mountain). Patrols never spawn down here.
 const _zoneOfAB = zoneOf;
@@ -11390,6 +11392,68 @@ roomUpdate = function (dt) {
   if (SMASH.next && G.time - SMASH.next.t > 3) SMASH.next = null;
   if (INSIDE && INSIDE.rubble) { const rm = rubbleMesh(); for (const q of INSIDE.rubble) { m4trs(q.m, q.x, RY, q.z, q.ry, 0, 0, q.s); R.draw(rm, MAT.prop, q.m); } }
 };
+// ===================== THE BIG MAP: FULL SCREEN, PINCH OR BUTTONS TO ZOOM, DRAG TO MOVE =====================
+document.head.insertAdjacentHTML('beforeend', `<style>
+#ov.bigmap{padding:0;background:#16231f;display:block;touch-action:none}
+#bigmap{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#ov.bigmap .bmB{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:max(10px,env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;z-index:2}
+#ov.bigmap .bmB .btn{min-width:52px;min-height:46px;font-size:20px;padding:4px 10px}
+#ov.bigmap .bmB .btn.t{font-size:13px}
+#ov.bigmap .bmL{background:rgba(10,16,14,.6);padding:4px 8px;border-radius:8px;position:absolute;left:max(10px,env(safe-area-inset-left,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));right:auto;max-width:calc(100% - 110px);font-size:12px;line-height:1.35;color:#f1e6cc;text-shadow:0 1px 2px #000;pointer-events:none;z-index:2}
+body:has(#ov.bigmap:not([hidden])) [data-id]{visibility:hidden}
+</style>`);
+const BM = { x: 0, z: 0, k: 1.2, ptr: new Map(), raf: 0, tun: false };
+function bmBounds() { return BM.tun ? { x0: TUN.x0, x1: TUN.x1, z0: TUN.z0, z1: TUN.z1 } : { x0: WORLD.x0, x1: WORLD.x1, z0: WORLD.z0, z1: WORLD.z1 }; }
+function bmFit(w, h) { const b = bmBounds(); return Math.min(w / (b.x1 - b.x0), h / (b.z1 - b.z0)); }
+function bmClamp(w, h) {
+  const b = bmBounds(); BM.k = Math.max(bmFit(w, h) * 0.9, Math.min(BM.tun ? 14 : 5, BM.k));
+  BM.x = Math.max(b.x0, Math.min(b.x1, BM.x)); BM.z = Math.max(b.z0, Math.min(b.z1, BM.z));
+}
+function bmDraw() {
+  BM.raf = 0; const cv = $('#bigmap'); if (!cv) return;
+  const r = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+  bmClamp(w, h); const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0);
+  MAPV = { c, w, h, k: BM.k, cx: BM.x - w / 2 / BM.k, cz: BM.z - h / 2 / BM.k };
+  try { drawMap(); } catch (e) { console.error(e); } finally { MAPV = null; c.setTransform(1, 0, 0, 1, 0, 0); }
+}
+function bmRedraw() { if (!BM.raf) BM.raf = requestAnimationFrame(bmDraw); }
+// zoom by f, keeping the spot under the screen point (sx, sy) still
+function bmZoom(f, sx, sy) {
+  const cv = $('#bigmap'); if (!cv) return; const w = cv.clientWidth, h = cv.clientHeight; if (sx == null) { sx = w / 2; sy = h / 2; }
+  const wx = BM.x + (sx - w / 2) / BM.k, wz = BM.z + (sy - h / 2) / BM.k; BM.k *= f; bmClamp(w, h);
+  BM.x = wx - (sx - w / 2) / BM.k; BM.z = wz - (sy - h / 2) / BM.k; bmRedraw();
+}
+function bmMe() { BM.x = P.x; BM.z = P.z; bmRedraw(); }
+function bmAll() { const cv = $('#bigmap'), b = bmBounds(); BM.x = (b.x0 + b.x1) / 2; BM.z = (b.z0 + b.z1) / 2; BM.k = bmFit(cv.clientWidth, cv.clientHeight); bmRedraw(); }
+function openBigMap() {
+  if (!ov.hidden && ov.classList.contains('bigmap')) { closeOv(); return; }
+  BM.tun = inTun(); BM.x = P.x; BM.z = P.z; BM.k = BM.tun ? 4 : 1.2; BM.ptr.clear();
+  openOv(`<canvas id="bigmap"></canvas>
+  <div class="bmB"><button class="btn" id="bmX" aria-label="Close">✕</button><button class="btn" id="bmIn" aria-label="Zoom in">+</button><button class="btn" id="bmOut" aria-label="Zoom out">−</button><button class="btn t" id="bmMe">${L('Me', 'Yo')}</button><button class="btn t" id="bmAll">${L('All', 'Todo')}</button></div>
+  <div class="bmL">${BM.tun ? '<b>N ↑</b> · ' + L('Tunnels: you only see the parts you have walked.', 'Túneles: solo ves lo que has recorrido.') : '<b>N ↑</b> · ' + L('Arrow: you · Big star: objective · Small stars: jobs · Cup: iced tea · Blue dots: word cards · Brown squares: tunnel hatches', 'Flecha: tú · Estrella grande: misión · Estrellas: trabajos · Taza: té · Puntos azules: tarjetas · Cuadrados marrones: túneles')}</div>`, 'bigmap');
+  const cv = $('#bigmap');
+  $('#bmX').onclick = () => closeOv(); $('#bmIn').onclick = () => bmZoom(1.6); $('#bmOut').onclick = () => bmZoom(1 / 1.6);
+  $('#bmMe').onclick = bmMe; $('#bmAll').onclick = bmAll;
+  const pts = () => [...BM.ptr.values()];
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) { } BM.ptr.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); });
+  cv.addEventListener('pointermove', e => {
+    const q = BM.ptr.get(e.pointerId); if (!q) return; e.preventDefault();
+    const before = pts(), nx = e.offsetX, ny = e.offsetY;
+    if (before.length === 1) { BM.x -= (nx - q.x) / BM.k; BM.z -= (ny - q.y) / BM.k; q.x = nx; q.y = ny; bmRedraw(); return; }
+    if (before.length >= 2) {
+      const [a, b] = before, d0 = Math.hypot(a.x - b.x, a.y - b.y), m0x = (a.x + b.x) / 2, m0y = (a.y + b.y) / 2;
+      q.x = nx; q.y = ny; const d1 = Math.hypot(a.x - b.x, a.y - b.y), m1x = (a.x + b.x) / 2, m1y = (a.y + b.y) / 2;
+      BM.x -= (m1x - m0x) / BM.k; BM.z -= (m1y - m0y) / BM.k; if (d0 > 8) bmZoom(d1 / d0, m1x, m1y); else bmRedraw();
+    }
+  });
+  const up = e => { BM.ptr.delete(e.pointerId); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); bmZoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
+  cv.addEventListener('dblclick', e => bmZoom(2, e.offsetX, e.offsetY));
+  bmDraw(); setTimeout(bmDraw, 60);
+}
+addEventListener('resize', () => { if ($('#bigmap')) bmRedraw(); });
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -11465,7 +11529,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
