@@ -10506,6 +10506,157 @@ buildHamlets = function () { _buildHamletsI.apply(this, arguments); buildIslands
 const _regionLifeI = regionLife;
 regionLife = function (dt) { _regionLifeI.apply(this, arguments); if (G.mode !== 'play') return; const night = ENV.cur && ENV.cur.night ? ENV.cur.night[0] : 0.5;
   for (const l of ISLE_LIGHTS) { if (pdist(l.x, l.z) > 900) continue; const a = G.time * 1.2; sprite(true, 'glow', l.x, l.y, l.z, 6, 255, 240, 170, 0.5 + 0.4 * night); sprite(true, 'glow', l.x + Math.sin(a) * 8, l.y, l.z + Math.cos(a) * 8, 7, 255, 240, 170, 0.25 + 0.4 * night); } };
+// ===================== SHOPS: EVERY ONE DIFFERENT, A JOB IN EACH, AND YOU CAN SHOOT INSIDE =====================
+// Each shop door now leads into its own shop, built from the shop's address: what it sells, its size, its colours,
+// where the counter is, its shelves and its furniture. The shopkeeper has a job for you, and the customers can be shot.
+const SHOP_SPACE = { cx: 1400, cz: 1170, y: RY };
+DECKS.push({ x0: SHOP_SPACE.cx - 15, x1: SHOP_SPACE.cx + 15, z0: SHOP_SPACE.cz - 12, z1: SHOP_SPACE.cz + 12, y: RY });
+const SHOP_TYPES = {
+  pharm: { vi: 'La farmacia', en: 'Pharmacy', walls: [0xf4f4f0, 0xe0f0ec, 0xeaf4fa], sign: 0x2fa84a, floor: 'concrete', fl: 0xe8e8e4, goods: [0xffffff, 0x3d7fd0, 0x2fa84a, 0xe8322a, 0xf2c230], cargo: 'crate',
+    job: ['Llevar las medicinas', 'Take the medicine', 'Un cliente está enfermo. Vive en {p}. ¿Le llevas estas medicinas?', 'A customer is ill. He lives at {pe}. Will you take him this medicine?', 'Lleva las medicinas a {p}.', 'Take the medicine to {pe}.', '¡Gracias! Ya se siente mejor.', 'Thanks! He already feels better.'],
+    talk: [['Tome esta pastilla dos veces al día.', 'Take this tablet twice a day.'], ['¿Le duele la cabeza?', 'Do you have a headache?'], ['Necesito algo para la tos.', 'I need something for a cough.']] },
+  clothes: { vi: 'La tienda de ropa', en: 'Clothes shop', walls: [0xf0d8e0, 0xfaf0e0, 0x2a2a30], sign: 0xd04a8a, floor: 'planks', fl: 0xc8a070, goods: [0xd04a8a, 0x3d7fd0, 0xf2c230, 0xffffff, 0x24262a, 0x7a5ad0], cargo: null,
+    job: ['Llevar el vestido', 'Take the dress', 'Una señora compró este vestido para una boda. Vive en {p}.', 'A lady bought this dress for a wedding. She lives at {pe}.', 'Lleva el vestido a {p}.', 'Take the dress to {pe}.', '¡Qué bonito! Me queda perfecto.', 'How pretty! It fits me perfectly.'],
+    talk: [['¿Tiene esta camisa en azul?', 'Do you have this shirt in blue?'], ['Esta falda es muy cara.', 'This skirt is very expensive.'], ['¿Me pruebo estos pantalones?', 'Shall I try on these trousers?']] },
+  phones: { vi: 'La tienda de móviles', en: 'Phone shop', walls: [0xffffff, 0xe8f0ff, 0x30343c], sign: 0x2f6fdf, floor: 'concrete', fl: 0xd8dce0, goods: [0x24262a, 0x3a3c40, 0xd8dce0, 0xd04a4a], cargo: null,
+    job: ['Llevar el móvil', 'Take the phone', 'Arreglé este móvil. Es de un chico que vive en {p}.', 'I fixed this phone. It belongs to a boy who lives at {pe}.', 'Lleva el móvil a {p}.', 'Take the phone to {pe}.', '¡Mi móvil! ¡Funciona otra vez!', 'My phone! It works again!'],
+    talk: [['Mi móvil no tiene batería.', 'My phone has no battery.'], ['¿Cuánto cuesta este teléfono?', 'How much is this phone?'], ['Se me rompió la pantalla.', 'My screen broke.']] },
+  noodle: { vi: 'El restaurante de fideos', en: 'Noodle shop', walls: [0xf2d070, 0xe8e0c8, 0xd8f0d0], sign: 0xc8322a, floor: 'stone', fl: 0xb8b0a0, goods: [0xffffff, 0xc8322a, 0x3fae4a, 0xf2c230], cargo: 'can',
+    job: ['Llevar la sopa', 'Take the soup', '¡Un pedido! Dos sopas para {p}. ¡Rápido, que se enfría!', 'An order! Two soups for {pe}. Quick, before it gets cold!', 'Lleva la sopa a {p}.', 'Take the soup to {pe}.', '¡Qué rica! Todavía está caliente.', 'Delicious! It is still hot.'],
+    talk: [['¡Una sopa de fideos, por favor!', 'A bowl of noodle soup, please!'], ['Está muy rica, pero pica mucho.', 'It is delicious but very spicy.'], ['¿Me pasas los palillos?', 'Can you pass me the chopsticks?']] },
+  hardware: { vi: 'La ferretería', en: 'Hardware shop', walls: [0xc8c4bc, 0xd8c8a0, 0x8a9aa0], sign: 0xf27a1a, floor: 'concrete', fl: 0x9a9690, goods: [0x8a8f96, 0xf27a1a, 0x3d7fd0, 0xf2c230, 0x24262a], cargo: 'crate',
+    job: ['Llevar las herramientas', 'Take the tools', 'Un albañil necesita estas herramientas. Trabaja en {p}.', 'A builder needs these tools. He works at {pe}.', 'Lleva las herramientas a {p}.', 'Take the tools to {pe}.', '¡Por fin! Ya puedo trabajar.', 'At last! Now I can work.'],
+    talk: [['Necesito un martillo y clavos.', 'I need a hammer and nails.'], ['¿Tiene pintura blanca?', 'Do you have white paint?'], ['Esta llave es muy pequeña.', 'This spanner is too small.']] },
+  fruit: { vi: 'La frutería', en: 'Fruit shop', walls: [0xe8f4d8, 0xfaf0d0, 0xf0e0c8], sign: 0x3fae4a, floor: 'stone', fl: 0xa8a090, goods: [0xf2c230, 0xf27a1a, 0x3fae4a, 0xc8322a, 0x7a3a8a], cargo: 'crate',
+    job: ['Llevar la fruta', 'Take the fruit', 'Este cesto de mangos es para un hotel en {p}.', 'This basket of mangoes is for a hotel at {pe}.', 'Lleva la fruta a {p}.', 'Take the fruit to {pe}.', '¡Qué mangos tan buenos!', 'What good mangoes!'],
+    talk: [['¿Están maduros los mangos?', 'Are the mangoes ripe?'], ['Un kilo de plátanos, por favor.', 'A kilo of bananas, please.'], ['La fruta del dragón es mi favorita.', 'Dragon fruit is my favourite.']] },
+  gold: { vi: 'La joyería', en: 'Gold shop', walls: [0x8a1a1a, 0xa82a2a, 0x2a1a14], sign: 0xf2c230, floor: 'stone', fl: 0xe8d8c0, goods: [0xf2c230, 0xffe080, 0xd8b030], cargo: null,
+    job: ['Llevar el anillo', 'Take the ring', 'Este anillo de oro es para una novia. La boda es en {p}.', 'This gold ring is for a bride. The wedding is at {pe}.', 'Lleva el anillo a {p}.', 'Take the ring to {pe}.', '¡El anillo! Ya podemos casarnos.', 'The ring! Now we can get married.'],
+    talk: [['El oro hoy está muy caro.', 'Gold is very expensive today.'], ['Quiero una pulsera para mi madre.', 'I want a bracelet for my mother.'], ['¿Este collar es de oro de verdad?', 'Is this necklace real gold?']] },
+  tailor: { vi: 'La sastrería', en: 'Tailor', walls: [0xe0d8f0, 0xf0e8d8, 0xd8e8e0], sign: 0x7a5ad0, floor: 'planks', fl: 0xa07850, goods: [0xc8322a, 0x3d7fd0, 0xf2c230, 0x3fae4a, 0xf4f4f0, 0x7a5ad0], cargo: null,
+    job: ['Llevar el traje', 'Take the suit', 'Hice este traje para un profesor. Vive en {p}.', 'I made this suit for a teacher. He lives at {pe}.', 'Lleva el traje a {p}.', 'Take the suit to {pe}.', 'Gracias. El traje es perfecto.', 'Thanks. The suit is perfect.'],
+    talk: [['Necesito un áo dài para el Tết.', 'I need an áo dài for Tết.'], ['¿Para cuándo está mi camisa?', 'When will my shirt be ready?'], ['Esta tela es de seda.', 'This cloth is silk.']] },
+  bakery: { vi: 'La panadería', en: 'Bakery', walls: [0xfaf0d8, 0xf0e0c0, 0xe8d0b0], sign: 0xd88a2a, floor: 'planks', fl: 0xb08858, goods: [0xd8a050, 0xc88a40, 0xe8c080], cargo: 'sack',
+    job: ['Llevar el pan', 'Take the bread', 'La escuela de {p} quiere veinte bocadillos.', 'The school at {pe} wants twenty sandwiches.', 'Lleva el pan a {p}.', 'Take the bread to {pe}.', '¡Pan recién hecho! Los niños están contentos.', 'Fresh bread! The children are happy.'],
+    talk: [['Un bocadillo con huevo, por favor.', 'An egg sandwich, please.'], ['El pan sale caliente a las seis.', 'The bread comes out hot at six.'], ['¿Tiene pan sin picante?', 'Do you have bread without chilli?']] },
+  bikes: { vi: 'El taller de bicis', en: 'Bike workshop', walls: [0x9aa0a8, 0xc8c0a8, 0x5a6068], sign: 0x24262a, floor: 'concrete', fl: 0x6a6866, goods: [0x24262a, 0x8a8f96, 0xc8322a, 0x3d7fd0], cargo: 'crate',
+    job: ['Llevar la rueda', 'Take the wheel', 'Un cliente tiene una rueda pinchada en {p}. Llévale esta rueda.', 'A customer has a flat tyre at {pe}. Take him this wheel.', 'Lleva la rueda a {p}.', 'Take the wheel to {pe}.', '¡Gracias! Ya puedo ir a casa.', 'Thanks! Now I can go home.'],
+    talk: [['Mi bici hace un ruido raro.', 'My bike makes a strange noise.'], ['Hay que cambiar la cadena.', 'The chain needs changing.'], ['¿Me infla las ruedas?', 'Can you pump up my tyres?']] },
+  books: { vi: 'La librería', en: 'Bookshop', walls: [0xe8e0d0, 0xd0d8c8, 0x5a3a2a], sign: 0x2a5a8a, floor: 'planks', fl: 0x8a6440, goods: [0xc8322a, 0x3d7fd0, 0x3fae4a, 0xf2c230, 0xf4f4f0, 0x24262a, 0x8a4a2a], cargo: 'sack',
+    job: ['Llevar los libros', 'Take the books', 'La biblioteca de {p} pidió estos libros.', 'The library at {pe} ordered these books.', 'Lleva los libros a {p}.', 'Take the books to {pe}.', '¡Libros nuevos! Gracias.', 'New books! Thank you.'],
+    talk: [['Busco un diccionario de español.', 'I am looking for a Spanish dictionary.'], ['Este libro es muy interesante.', 'This book is very interesting.'], ['¿Tiene cuentos para niños?', 'Do you have stories for children?']] },
+  tea: { vi: 'La tetería', en: 'Tea house', walls: [0xd8e8c8, 0xe8d8b8, 0x3a5a3a], sign: 0x3a7a3a, floor: 'planks', fl: 0x9a7048, goods: [0x3a7a3a, 0xd8b890, 0xf4f4f0, 0x8a4a2a], cargo: 'can',
+    job: ['Llevar el té', 'Take the tea', 'Mi abuelo quiere su té verde. Está en {p}.', 'My grandad wants his green tea. He is at {pe}.', 'Lleva el té a {p}.', 'Take the tea to {pe}.', 'Ah, mi té favorito. Gracias.', 'Ah, my favourite tea. Thanks.'],
+    talk: [['El té verde está muy caliente.', 'The green tea is very hot.'], ['Aquí la gente juega al ajedrez.', 'People play chess here.'], ['Otra tetera, por favor.', 'Another pot of tea, please.']] }
+};
+const SHOP_KINDS = Object.keys(SHOP_TYPES), SHOP_CACHE = new Map();
+let SHOP_ON = null;
+function shopSeed(h) { return (Math.floor(h.x * 73.1) * 31 + Math.floor(h.z * 41.7) * 17) >>> 0; }
+function buildShop(h) {
+  const key = houseKey(h); if (SHOP_CACHE.has(key)) return SHOP_CACHE.get(key);
+  const rng = RNG(shopSeed(h)), rp = a => a[Math.floor(rng() * a.length)], rr = (a, b) => a + rng() * (b - a), type = rp(SHOP_KINDS), S = SHOP_TYPES[type], T = ATL.t;
+  const W = 13 + Math.floor(rng() * 4) * 1.5, D = 9.5 + Math.floor(rng() * 3) * 1.2, cx = SHOP_SPACE.cx, cz = SHOP_SPACE.cz, y = SHOP_SPACE.y, hw = W / 2, hd = D / 2, g = new Geo(), cols = [], lamps = [];
+  const wall = rp(S.walls), wall2 = rp([0x8a6a4a, 0x3a3a40, 0xc8c0b0, wall]), sign = S.sign, goods = S.goods, box = (x, yy, z, w, hh, d, c = null, tile = 'white') => { g.tile(T[tile] || T.white); if (c !== null) g.color(c); g.box(x, yy, z, w, hh, d); };
+  const solid = (x, z, a, b, top = y + 2.5) => cols.push(addBox(x, z, a, b, 0, top, y - 1));
+  // floor, walls (a tall back wall, low walls at the sides and front so the camera can see in), skirting, sign
+  box(cx, y - 0.2, cz, W + 1, 0.4, D + 1, S.fl, S.floor); if (rng() < 0.5) { g.tile(T.white); for (let i = 0; i < W; i += 2) for (let j = 0; j < D; j += 2) if ((i + j) % 4 === 0) { g.color(rp([0xd8d0c0, 0x9a9088, 0xf0ece4])); g.box(cx - hw + i + 1, y + 0.005, cz - hd + j + 1, 2, 0.01, 2); } }
+  box(cx, y + 1.7, cz - hd, W, 3.4, 0.25, wall, 'wall'); box(cx, y + 0.35, cz - hd + 0.14, W, 0.7, 0.05, wall2);
+  for (const sd of [-1, 1]) { box(cx + sd * hw, y + 0.8, cz, 0.25, 1.6, D, wall, 'wall'); box(cx + sd * (hw / 2 + 0.7), y + 0.5, cz + hd, hw - 1.4, 1.0, 0.25, wall, 'wall'); }
+  box(cx, y + 2.9, cz - hd + 0.16, W * 0.5, 0.7, 0.06, sign); box(cx, y + 2.9, cz - hd + 0.2, W * 0.42, 0.18, 0.04, 0xffffff);
+  solid(cx, cz - hd, hw, 0.2, y + 4); for (const sd of [-1, 1]) { solid(cx + sd * hw, cz, 0.2, hd); solid(cx + sd * (hw / 2 + 0.7), cz + hd, hw / 2 - 0.7, 0.2); }
+  for (let k = 0; k < 3; k++) { const sd = rng() < 0.5 ? -1 : 1; g.tile(T.poster || T.white).color(rp([0xffffff, 0xffe0c0, 0xd0e8ff])); g.box(cx + sd * (hw - 0.15), y + 1.0, cz + rr(-hd + 1, hd - 2), 0.04, 0.9, 0.7); }
+  // the counter: along the back, or down one side; the shopkeeper stands behind it
+  const cv = rp(['back', 'back', 'left', 'right']); let keeper;
+  if (cv === 'back') { const ox = rr(-hw / 3, hw / 3), cw = W * 0.45; box(cx + ox, y + 0.55, cz - hd + 2.3, cw, 1.1, 0.8, rp([0x8a5a30, 0xf4f4f0, 0x3a3a40, 0xb08850]), 'planks'); box(cx + ox, y + 1.12, cz - hd + 2.3, cw + 0.2, 0.06, 0.9, 0xd8d0c0); solid(cx + ox, cz - hd + 2.3, cw / 2, 0.4, y + 1.1); keeper = { x: cx + ox, z: cz - hd + 1.45, yaw: 0 }; }
+  else { const sd = cv === 'left' ? -1 : 1, dz = rr(-1, 0.5), cd = D * 0.5; box(cx + sd * (hw - 2.3), y + 0.55, cz + dz, 0.8, 1.1, cd, rp([0x8a5a30, 0xf4f4f0, 0x3a3a40]), 'planks'); box(cx + sd * (hw - 2.3), y + 1.12, cz + dz, 0.9, 0.06, cd + 0.2, 0xd8d0c0); solid(cx + sd * (hw - 2.3), cz + dz, 0.4, cd / 2, y + 1.1); keeper = { x: cx + sd * (hw - 1.45), z: cz + dz, yaw: -sd * Math.PI / 2 }; }
+  box(keeper.x + (cv === 'back' ? 0.8 : 0), y + 1.3, keeper.z + (cv === 'back' ? 1.1 : 0), 0.4, 0.3, 0.3, 0x24262a);   // the till
+  // shelves along the back wall and the sides that are free
+  const shelf = (x, z, w, rot) => { const ax = rot ? 0.5 : w, az = rot ? w : 0.5; box(x, y + 1.1, z, ax, 2.2, az, rp([0x8a6a4a, 0xd8d4cc, 0x5a5a60]), 'planks');
+    for (let s = 0; s < 4; s++) { const sy = y + 0.25 + s * 0.52, n = Math.floor(w / 0.4); for (let i = 0; i < n; i++) { if (rng() < 0.15) continue; const t = -w / 2 + 0.2 + i * (w / n), c = rp(goods), gx = rot ? x - rot * 0.3 : x + t, gz = rot ? z + t : z + 0.3;
+      if (type === 'fruit') { g.tile(T.white).color(c); g.sph(gx, sy + 0.14, gz, 0.15, 0.13, 0.15, 6, 4); } else if (type === 'books') box(gx, sy + 0.2, gz, rot ? 0.3 : 0.12, 0.38 + rng() * 0.08, rot ? 0.12 : 0.3, c);
+      else if (type === 'bikes' || type === 'noodle' || type === 'tea' || type === 'hardware' && rng() < 0.5) { g.tile(T.white).color(c); g.cyl(gx, sy, gz, 0.13, 0.13, 0.3, 7, 1); } else box(gx, sy + 0.12, gz, 0.26, 0.22 + rng() * 0.12, 0.22, c); } }
+    solid(x, z, ax / 2, az / 2, y + 2.2); };
+  for (let x = -hw + 1.5; x < hw - 1.4; x += 3) if (cv !== 'back' || Math.abs(cx + x - keeper.x) > W * 0.25) shelf(cx + x + 0.7, cz - hd + 0.55, 2.6, 0); else if (rng() < 0.6) shelf(cx + x + 0.7, cz - hd + 0.4, 2.6, 0);
+  for (const sd of [-1, 1]) if (!(cv === 'left' && sd < 0) && !(cv === 'right' && sd > 0)) for (let z = -hd + 2; z < hd - 2.5; z += 3) shelf(cx + sd * (hw - 0.45), cz + z + 1.2, 2.6, sd);
+  // furniture in the middle, kept clear of the door path
+  const spots = []; for (let i = -1; i <= 1; i += 2) for (let j = 0; j < 2; j++) spots.push([cx + i * rr(2.4, hw - 3.4), cz - hd + 4 + j * rr(2.2, 3.2)]); if (W > 15) spots.push([cx, cz - 0.5]);
+  for (const [x, z] of spots) { if (Math.hypot(x - keeper.x, z - keeper.z) < 2.4) continue;
+    if (type === 'noodle' || type === 'tea') { box(x, y + 0.42, z, 1.2, 0.06, 0.8, rp([0xc8322a, 0x8a5a30, 0x3d7fd0]), 'planks'); box(x, y + 0.2, z, 0.12, 0.4, 0.12, 0x5a5a5a); for (const [a, b] of [[-0.85, 0], [0.85, 0], [0, 0.6]]) { g.tile(T.white).color(rp([0xc8322a, 0x3d7fd0, 0x3fae4a])); g.cyl(x + a, y, z + b, 0.18, 0.18, 0.28, 8, 1); } g.color(0xf4f4f0); g.cyl(x - 0.2, y + 0.45, z, 0.16, 0.12, 0.1, 8, 1); solid(x, z, 0.6, 0.4, y + 0.5); }
+    else if (type === 'clothes' || type === 'tailor') { box(x, y + 1.6, z, 1.8, 0.05, 0.05, 0x8a8f96, 'metal'); for (const s of [-0.85, 0.85]) box(x + s, y + 0.8, z, 0.05, 1.6, 0.05, 0x8a8f96, 'metal'); for (let k = 0; k < 7; k++) box(x - 0.75 + k * 0.25, y + 1.15, z, 0.08, 0.85, 0.55, rp(goods)); solid(x, z, 0.9, 0.3, y + 1.7);
+      if (rng() < 0.5) { g.tile(T.white).color(0xe8e0d0); g.cyl(x, y, z + 1.3, 0.18, 0.18, 0.1, 8, 1); g.color(rp(goods)); g.cyl(x, y + 0.1, z + 1.3, 0.25, 0.32, 0.9, 8, 1); g.color(0xe8e0d0); g.sph(x, y + 1.25, z + 1.3, 0.14, 0.17, 0.14, 7, 5); } }
+    else if (type === 'fruit') { box(x, y + 0.35, z, 1.4, 0.7, 0.9, 0x9a7040, 'crate'); const c = rp(goods); g.tile(T.white).color(c); for (let k = 0; k < 10; k++) g.sph(x - 0.5 + (k % 5) * 0.25, y + 0.8, z - 0.2 + Math.floor(k / 5) * 0.4, 0.15, 0.13, 0.15, 6, 4); solid(x, z, 0.7, 0.45, y + 0.9); }
+    else if (type === 'bikes') { for (const s of [-0.55, 0.55]) { g.tile(T.tyre || T.white).color(0x24262a); g.push(x + s, y + 0.35, z, 0, 0, Math.PI / 2); g.cyl(0, -0.04, 0, 0.35, 0.35, 0.08, 12, 1); g.pop(); } box(x, y + 0.55, z, 1.1, 0.06, 0.06, rp(goods), 'metal'); box(x - 0.1, y + 0.72, z, 0.06, 0.4, 0.06, 0x24262a); solid(x, z, 0.8, 0.2, y + 0.9); }
+    else if (type === 'books' || type === 'hardware') shelf(x, z, 2.2, 0);
+    else { box(x, y + 0.45, z, 1.6, 0.9, 0.7, rp([0xf4f4f0, 0x24262a, 0x8a5a30]), 'planks'); box(x, y + 0.98, z, 1.6, 0.16, 0.7, 0xbfe0f0, 'glass'); for (let k = 0; k < 5; k++) box(x - 0.6 + k * 0.3, y + 0.94, z, 0.18, type === 'phones' ? 0.02 : 0.06, 0.12, rp(goods)); solid(x, z, 0.8, 0.35, y + 1.05); } }
+  if (type === 'noodle') { g.tile(T.metal).color(0xc8c8c8); g.cyl(keeper.x + (cv === 'back' ? -1 : 0), y + 1.15, keeper.z + (cv === 'back' ? 1.1 : 0.9), 0.4, 0.4, 0.6, 10, 1); }
+  // lamps, and a fan
+  const lampC = rp([0xf2c230, 0xf4f4f0, 0xc8322a, 0x3fae4a]); for (let k = 0; k < 3; k++) { const lx = cx - W / 3 + k * W / 3, lz = cz + rr(-1.5, 0.5); box(lx, y + 3.4, lz, 0.03, 1.0, 0.03, 0x24262a); g.tile(T.white).color(lampC); g.cyl(lx, y + 2.6, lz, 0.45, 0.12, 0.35, 10, 1); lamps.push([lx, y + 2.5, lz]); }
+  if (type === 'gold' || type === 'tea' || rng() < 0.3) for (let k = 0; k < 4; k++) { g.tile(T.white).color(0xd8221c); g.sph(cx - hw + 1 + k * (W - 2) / 3, y + 3.1, cz - hd + 0.6, 0.28, 0.36, 0.28, 8, 5); }
+  // the people: the shopkeeper and a few customers
+  const kinds = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 'p0', 'p4', 'p8'], cust = [], ncust = 1 + Math.floor(rng() * 4);
+  for (let k = 0; k < 12 && cust.length < ncust; k++) { const x = cx + rr(-hw + 1.5, hw - 1.5), z = cz + rr(-hd + 3, hd - 1.8); if (Math.abs(x - cx) < 1.2 && z > cz + hd - 3) continue; if (Math.hypot(x - keeper.x, z - keeper.z) < 1.6 || spots.some(s => Math.hypot(s[0] - x, s[1] - z) < 1.3)) continue; cust.push({ x, z, kind: rp(kinds), line: rp(S.talk) }); }
+  for (const c of cols) c.off = true;
+  const shop = { key, type, S, W, D, mesh: g.mesh(), cols, lamps, keeper, keeperKind: rp(kinds), keeperName: rp(C_NAMES), cust, glow: lampC };
+  SHOP_CACHE.set(key, shop); return shop;
+}
+function shopJob(shop, h) {
+  const id = 'shk_' + shop.key, S = shop.S; if (NPCS[id]) return id;
+  const n = addNPC(id, shop.keeperKind, shop.keeperName, { x: shop.keeper.x, z: shop.keeper.z, yaw: shop.keeper.yaw }, 'idle'); n.en = shop.keeperName; n.job = true; n.chat = id;
+  CHAT[id] = [[shop.keeperName, '¡Hola! Bienvenido. Esto es ' + S.vi.toLowerCase() + '.', 'Welcome to the ' + S.en.toLowerCase() + '!']];
+  const d = countryDest(h.x, h.z, shopSeed(h) % 7), J = S.job, fill = s => s.replace('{p}', d.vi).replace('{pe}', d.en), dist = Math.hypot(d.x - h.x, d.z - h.z);
+  JOBS.push({ id: 'sj_' + shop.key, npc: id, t: 'deliver', time: Math.round(70 + dist / 4), cargo: S.cargo || undefined, pay: Math.round(30 + dist / 14), stops: [[d.x, d.z]], title: [J[0], J[1]], offer: [[shop.keeperName, fill(J[2]), fill(J[3])]], obj: [fill(J[4]), fill(J[5])], win: [shop.keeperName, J[6], J[7]] });
+  return id;
+}
+function enterShop(h) {
+  if (INSIDE || P.veh) return; const o = doorOf(h), shop = buildShop(h); fadeOut(); SFX.play('pick');
+  setTimeout(() => {
+    if (SHOP_ON) { for (const c of SHOP_ON.cols) c.off = true; const k = NPCS['shk_' + SHOP_ON.key]; if (k) k.on = false; }
+    SHOP_ON = shop; for (const c of shop.cols) c.off = false;
+    const cx = SHOP_SPACE.cx, cz = SHOP_SPACE.cz; ROOMS.shop2 = { cx, cz, W: shop.W, D: shop.D, door: { x: cx, z: cz + shop.D / 2 - 1.2 } };
+    INSIDE = { h, kind: 'shop2', back: o, people: [], dead: [], shop };
+    P.x = cx; P.z = cz + shop.D / 2 - 2; P.y = RY; P.yaw = Math.PI; cam.yaw = 0;
+    for (const c of shop.cust) { const a = newActor(c.kind, c.x, c.z, Math.random() * TAU); a.y = RY; a.anim = pick(['idle', 'talk', 'hips']); INSIDE.people.push({ a, line: c.line, id: 'shopc', hp: 3 }); }
+    const id = shopJob(shop, h), k = NPCS[id]; k.on = true; k.a.rag = null; k.a.x = shop.keeper.x; k.a.z = shop.keeper.z; k.a.y = RY; k.a.yaw = shop.keeper.yaw; k.home = null;
+    if (Math.random() < 0.4) addLoot(cx + shop.W / 2 - 2, cz - shop.D / 2 + 2.6, { exact: true });
+    toast(shop.S.vi, shop.S.en + (jobDone('sj_' + shop.key) ? '' : ' · ' + shop.keeperName + ' has a job for you')); fadeIn();
+    // a weapon left lying in the shop, like in the houses
+    setTimeout(() => { if (!INSIDE || INSIDE.h !== h) return; const taken = (G.flags.houseW || {})[houseKey(h)] || 0; if (Date.now() - taken < 600000) return; const kk = houseWeapon(h); INSIDE.wItem = addItem(kk, cx - shop.W / 2 + 1.6, cz + shop.D / 2 - 2, { count: AMMO_PACK[kk] || 1, house: houseKey(h) }); }, 120);
+  }, 450);
+}
+const _enterRoomX = enterRoom;
+enterRoom = function (h) { if (h.shop) return enterShop(h); return _enterRoomX.apply(this, arguments); };
+const _leaveRoomX = leaveRoom;
+leaveRoom = function () {
+  const r = INSIDE; _leaveRoomX.apply(this, arguments);
+  if (r && r.shop) setTimeout(() => { for (const c of r.shop.cols) c.off = true; const k = NPCS['shk_' + r.shop.key]; if (k) { k.on = false; const o = r.back; k.a.x = o.x; k.a.z = o.z; k.a.y = groundY(o.x, o.z); } SHOP_ON = null; }, 420);
+};
+const _IDM = m4();
+const _roomUpdateX = roomUpdate;
+roomUpdate = function (dt) {
+  _roomUpdateX.apply(this, arguments); if (!INSIDE) return;
+  for (const p of INSIDE.dead || []) { poseActor(p.a, dt); drawActor(p.a); }
+  for (const p of INSIDE.people) if (p.flee > 0) { p.flee -= dt; p.a.anim = 'squat'; p.a.face = 3; }
+  const s = INSIDE.shop; if (!s) return; R.draw(s.mesh, MAT.atl, _IDM);
+  for (const l of s.lamps) sprite(true, 'glow', l[0], l[1], l[2], 2.2, 255, 230, 170, 0.5);
+};
+// ---------- shooting people inside: the rays also look for the people in the room ----------
+const _rayHitX = rayHit;
+rayHit = function (ox, oy, oz, dx, dy, dz, range, skip) {
+  const h = _rayHitX.apply(this, arguments); if (!INSIDE || Math.abs(oy - RY) > 20) return h;
+  const lim = h && h.t && h.x !== undefined ? Math.hypot(h.x - ox, h.z - oz) : range; let best = null, bs = lim;
+  for (const p of INSIDE.people) { const a = p.a, ax = a.x - ox, az = a.z - oz, s = ax * dx + az * dz, l = Math.hypot(dx, dz) || 1; if (s <= 0 || s / l > bs) continue; const t = s / (l * l), px = ox + dx * t, pz = oz + dz * t, py = oy + dy * t;
+    if (Math.hypot(a.x - px, a.z - pz) < 0.45 && py > a.y && py < a.y + 1.9) { bs = s / l; best = { t: 'room', o: p, x: px, y: py, z: pz }; } }
+  return best || h;
+};
+const _applyShotX = applyShot;
+applyShot = function (h, dx, dz, dmg) {
+  if (!h || h.t !== 'room') return _applyShotX.apply(this, arguments);
+  const p = h.o, a = p.a; p.hp -= CHEAT.oneShot ? 99 : dmg; bleed(a.x, a.y + 1.1, a.z, 3); addHeat(8);
+  for (const q of INSIDE.people) if (q !== p) { q.flee = 6; }
+  if (p.hp <= 0) { const l = Math.hypot(dx, dz) || 1; tumble(a, dx / l * 4, 3, dz / l * 4, 1.2); a.rag.lie = 1e9; a.face = 3; INSIDE.people.splice(INSIDE.people.indexOf(p), 1); INSIDE.dead.push(p); scream(a.x, a.z, true); bloodPool(a.x, a.z); G.stats.kills = (G.stats.kills || 0) + 1; addHeat(35); if (Math.random() < 0.5) dropLoot(a.x, a.z, false); }
+  else { a.face = 3; scream(a.x, a.z); }
+};
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -10581,7 +10732,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
