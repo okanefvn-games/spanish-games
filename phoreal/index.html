@@ -15681,6 +15681,108 @@ questUpdate = function (dt) {
 const _startGame8 = startGame;
 startGame = function (cont) { _startGame8(cont); const f = G.flags.story; if (f && f.m === 9 && f.s % 1) f.s = Math.floor(f.s); M9.key = ''; };
 
+// ===================== ONLINE SAVE =====================
+// Your saved game kept online (Firebase Firestore, used through its plain web address, no extra library).
+// One 8-letter save code holds the Spanish and the Vietnamese game side by side: fields es_* and vi_*.
+// The code is kept on this phone (not per language), so both versions of the game share it.
+const CLOUD_CFG = { apiKey: '', projectId: '' };   // filled in from the Firebase project settings
+const CLOUD_G = STV ? 'vi' : 'es';
+const CLOUD = {
+  on: () => !!(CLOUD_CFG.apiKey && CLOUD_CFG.projectId),
+  get code() { try { return localStorage.getItem('warlord_cloud_code') || ''; } catch (e) { return ''; } },
+  set code(v) { try { if (v) localStorage.setItem('warlord_cloud_code', v); else localStorage.removeItem('warlord_cloud_code'); } catch (e) { } },
+  url(code) { return `https://firestore.googleapis.com/v1/projects/${CLOUD_CFG.projectId}/databases/(default)/documents/saves/${code}?key=${encodeURIComponent(CLOUD_CFG.apiKey)}`; },
+  timer: 0, last: 0, busy: false, dirty: false
+};
+const CLOUD_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function cloudNewCode() { const a = new Uint32Array(8); crypto.getRandomValues(a); return [...a].map(n => CLOUD_ABC[n % CLOUD_ABC.length]).join(''); }
+function cloudClean(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); }
+function cloudPack() { return JSON.stringify({ save: store.get('save', null), stash: store.get('stash', null) }); }
+function cloudLocalT() { return store.get('cloudT', 0); }
+// read the online copy: null when it is not there, false when the internet failed
+async function cloudFetch(code) {
+  try {
+    const r = await fetch(CLOUD.url(code)); if (r.status === 404) return null; if (!r.ok) return false;
+    const f = (await r.json()).fields || {}, d = f[CLOUD_G + '_data'], t = f[CLOUD_G + '_t'];
+    return { any: true, data: d ? JSON.parse(d.stringValue) : null, t: t ? +t.integerValue : 0 };
+  } catch (e) { return false; }
+}
+async function cloudPush(code) {
+  const t = Date.now(), body = { fields: { [CLOUD_G + '_data']: { stringValue: cloudPack() }, [CLOUD_G + '_t']: { integerValue: String(t) } } };
+  const u = CLOUD.url(code) + `&updateMask.fieldPaths=${CLOUD_G}_data&updateMask.fieldPaths=${CLOUD_G}_t`;
+  try { const r = await fetch(u, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) return false; store.set('cloudT', t); CLOUD.dirty = false; store.set('cloudDirty', 0); CLOUD.last = Date.now(); return true; } catch (e) { return false; }
+}
+function cloudApply(d, t) {
+  if (d.save) store.set('save', d.save); else store.del('save');
+  if (d.stash) store.set('stash', d.stash);
+  store.set('cloudT', t); CLOUD.dirty = false; store.set('cloudDirty', 0);
+  if (G.mode === 'menu') $('#mContinue').hidden = !store.get('save', null);
+}
+// after any save, send it online a few seconds later (at most every 20 seconds)
+function cloudSoon() {
+  if (!CLOUD.on() || !CLOUD.code) return; CLOUD.dirty = true; store.set('cloudDirty', 1);
+  clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(cloudFlush, Math.max(4000, 20000 - (Date.now() - CLOUD.last)));
+}
+async function cloudFlush() {
+  if (!CLOUD.dirty || CLOUD.busy || !CLOUD.code) return; CLOUD.busy = true; const ok = await cloudPush(CLOUD.code); CLOUD.busy = false;
+  if (!ok) { clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(cloudFlush, 60000); }
+}
+{ const sg = saveGame; saveGame = function () { sg.apply(this, arguments); if (G.mode === 'play' && (!NET.on || NET.host)) cloudSoon(); }; }
+{ const ss = stashSet; stashSet = function (s) { ss(s); cloudSoon(); }; }
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && CLOUD.dirty) { clearTimeout(CLOUD.timer); cloudFlush(); } });
+// at the menu: if another phone saved later than this one, take that save
+async function cloudCheck(quiet) {
+  if (!CLOUD.on() || !CLOUD.code) return; const r = await cloudFetch(CLOUD.code); if (!r || !r.data) return;
+  if (r.t <= cloudLocalT()) return;
+  if (store.get('cloudDirty', 0) && store.get('save', null)) { if (!quiet) cloudCard(r); return; }
+  cloudApply(r.data, r.t); toast(ST('Tu partida en línea está aquí.', 'Đã tải ván chơi trực tuyến của bạn.'), 'Loaded your newer online save.');
+}
+function cloudCard(newer) {
+  const code = CLOUD.code;
+  const head = `<div class="eyebrow">${L('Online save', 'Partida guardada en línea')}</div>`;
+  let body;
+  if (!CLOUD.on()) body = `<p class="en">${L('Online saving is not switched on yet.', 'Todavía no se puede guardar en línea.')}</p><div class="row"><button class="btn pri" id="clX">${L('Back', 'Volver')}</button></div>`;
+  else if (newer) body = `<p class="en">${L('This phone and the online copy both have progress. Which one do you want to keep?', 'Este teléfono y la copia en línea tienen partidas distintas. ¿Cuál quieres?')}</p>
+    <div class="row"><button class="btn pri" id="clTake">${L('Use the online save', 'Usar la partida en línea')}</button><button class="btn" id="clKeep">${L('Keep this phone\'s save', 'Quedarme con la de este teléfono')}</button></div>`;
+  else if (code) body = `<p class="en">${L('Your save code. Type it on another phone to play the same game there. Your game is sent online by itself whenever it saves.', 'Tu código. Escríbelo en otro teléfono para jugar la misma partida.')}</p>
+    <p style="font-size:2em;letter-spacing:.18em;font-weight:700;text-align:center;user-select:all" id="clCode">${code}</p><p class="small" id="clMsg"></p>
+    <div class="row"><button class="btn pri" id="clX">${L('Done', 'Listo')}</button><button class="btn" id="clUp">${L('Send it online now', 'Enviar ahora')}</button><button class="btn" id="clDown">${L('Load the online save', 'Cargar la partida en línea')}</button><button class="btn sm" id="clOff">${L('Stop on this phone', 'Parar en este teléfono')}</button></div>`;
+  else body = `<p class="en">${L('Keep your game online so you can carry on from another phone. Anyone with the code can load the save, so keep it to yourselves.', 'Guarda tu partida en línea para seguir en otro teléfono.')}</p><p class="small" id="clMsg"></p>
+    <div class="row"><button class="btn pri" id="clNew">${L('Make a save code', 'Crear un código')}</button><button class="btn" id="clX">${L('Back', 'Volver')}</button></div>
+    <p class="en" style="margin-top:12px">${L('Already have a code from another phone?', '¿Ya tienes un código?')}</p>
+    <div class="row"><input id="clIn" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD2345" style="font-size:1.3em;letter-spacing:.15em;width:9em;text-transform:uppercase"><button class="btn" id="clLoad">${L('Load', 'Cargar')}</button></div>`;
+  openOv(`<div class="card">${head}${body}</div>`);
+  const msg = (t) => { const m = $('#clMsg'); if (m) m.textContent = t; }, back = () => { closeOv(true); if (G.mode === 'menu') showMenu(); };
+  const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
+  on('clX', back);
+  on('clTake', () => { cloudApply(newer.data, newer.t); back(); });
+  on('clKeep', async () => { await cloudPush(CLOUD.code); back(); });
+  on('clNew', async () => {
+    msg(L('Making your code…', 'Creando el código…'));
+    for (let k = 0; k < 4; k++) { const c = cloudNewCode(), r = await cloudFetch(c); if (r === false) break; if (r) continue; if (await cloudPush(c)) { CLOUD.code = c; cloudCard(); return; } break; }
+    msg(L('Could not reach the online save. Check the internet and try again.', 'No hay conexión. Mira tu internet.'));
+  });
+  on('clLoad', async () => {
+    const c = cloudClean($('#clIn').value); if (c.length !== 8) { msg(L('A save code has 8 letters and numbers.', 'El código tiene 8 letras y números.')); return; }
+    msg(L('Looking…', 'Buscando…')); const r = await cloudFetch(c);
+    if (r === false) { msg(L('Could not reach the online save. Check the internet and try again.', 'No hay conexión. Mira tu internet.')); return; }
+    if (!r) { msg(L('There is no save with that code.', 'No hay ninguna partida con ese código.')); return; }
+    CLOUD.code = c;
+    if (r.data) cloudApply(r.data, r.t); else await cloudPush(c);   // that code has no game in this language yet: start it from this phone
+    cloudCard(); msg(r.data ? L('Loaded. Tap "Continue saved game".', 'Cargada.') : L('Linked. This phone\'s game is now saved there.', 'Listo.'));
+  });
+  on('clUp', async () => { msg(L('Sending…', 'Enviando…')); msg(await cloudPush(CLOUD.code) ? L('Sent.', 'Enviada.') : L('Could not reach the online save. Check the internet and try again.', 'No hay conexión. Mira tu internet.')); });
+  on('clDown', async () => {
+    msg(L('Looking…', 'Buscando…')); const r = await cloudFetch(CLOUD.code);
+    if (!r || !r.data) { msg(r === false ? L('Could not reach the online save. Check the internet and try again.', 'No hay conexión. Mira tu internet.') : L('Nothing saved online for this game yet.', 'Todavía no hay nada.')); return; }
+    if (G.mode === 'play') { msg(L('Go back to the main menu first, then load.', 'Vuelve al menú primero.')); return; }
+    cloudApply(r.data, r.t); msg(L('Loaded. Tap "Continue saved game".', 'Cargada.'));
+  });
+  on('clOff', () => { CLOUD.code = ''; cloudCard(); });
+}
+{ const mc = $('#mContinue'); if (mc) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'mCloud'; b.dataset.en = 'Online save'; b.dataset.vi = ST('Partida en línea', 'Lưu trực tuyến'); b.textContent = 'Online save'; b.hidden = !CLOUD.on(); mc.after(b); b.onclick = () => cloudCard(); } }
+{ const sm = showMenu; showMenu = function () { sm.apply(this, arguments); const b = $('#mCloud'); if (b) b.hidden = !CLOUD.on(); cloudCheck(); }; }
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -15759,7 +15861,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { STORY8: { M9, m9Bus, riseTaken, captureArea: (...a) => captureArea(...a) }, STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { CLOUDM: { CLOUD, CLOUD_CFG, cloudCard, cloudCheck, toMenu: () => toMenu(), showMenu: () => showMenu() }, STORY8: { M9, m9Bus, riseTaken, captureArea: (...a) => captureArea(...a) }, STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
