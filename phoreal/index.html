@@ -10287,7 +10287,7 @@ MTEMPLES.forEach(([x, z, dx, dz], i) => { const fx = x - dx * 12, fz = z - dz * 
   TEMPLES2.push({ id: 'mt' + i, x: qx, z: qz, rot: Math.atan2(-dx, -dz), fact: TEMPLE_FACTS[4 + i], kind: 'mountain' }); });
 LAKES2.filter(L => L.isl).forEach((L, i) => TEMPLES2.push({ id: 'lt' + i, x: L.x, z: L.z, rot: i * 1.3, fact: TEMPLE_FACTS[i], kind: 'island' }));
 // the halls inside the mountains, far off the map and high up (like the rooms of the houses)
-for (let i = 0; i < MOUTHS.length; i++) { const through = i < 6, H = { i, x: 1200 + (i % 4) * 70, z: -1850 + Math.floor(i / 4) * 90, y: 420, W: 46, D: 34, falls: through ? WFALLS[i] : null, cave: CAVES[i], temple: through && i % 2 === 0 ? TEMPLE_FACTS[9 + i / 2] : null };
+for (let i = 0; i < MOUTHS.length; i++) { const through = i < 6, H = { i, x: 1200 + (i % 4) * 70, z: 1400 + Math.floor(i / 4) * 90, y: 420, W: 46, D: 34, falls: through ? WFALLS[i] : null, cave: CAVES[i], temple: through && i % 2 === 0 ? TEMPLE_FACTS[9 + i / 2] : null };
   HALLS.push(H); if (H.temple) TEMPLES2.push({ id: 'ct' + i, x: H.x, z: H.z - H.D / 2 + 5, rot: 0, fact: H.temple, kind: 'cave', y: H.y, inHall: true }); }
 
 // ---------- building it all ----------
@@ -10949,6 +10949,262 @@ const _buildHamletsAA = buildHamlets;
 buildHamlets = function () { _buildHamletsAA.apply(this, arguments); buildVillages2(); };
 const _initCastAA = initCast;
 initCast = function () { _initCastAA.apply(this, arguments); for (const v of VILLAGES2) for (let k = 0; k < 5; k++) { const f = freeSpot(v.x + rand(-12, 12), v.z + rand(-12, 12), 0.5); addAnimal(k % 4 === 3 ? 'duck' : 'chicken', f.x, f.z, 8); } };
+// ===================== THE TUNNELS: A WHOLE MAP UNDER THE GROUND, FULL OF TRAPS =====================
+// Like the tunnels of Củ Chi and Vịnh Mốc: a maze of earth corridors under the whole country. Hatches lead down from every military base,
+// temple, market village, the town market, some shops and farms, and ladders go down from the cave halls. The tunnel level is a small copy
+// of the map (1 m down here is about 14 m up there), far off in a corner of the world and high up, like the cave halls.
+// The corridors are full of traps: punji pits, tripwire grenades and snake baskets. Crouch to see them, then disarm them with ✕.
+const TUN = { x0: 1092, z0: -1990, y: 500, c: 3, nx: 118, nz: 88, k: 0.07, was: false };
+TUN.x1 = TUN.x0 + TUN.nx * TUN.c; TUN.z1 = TUN.z0 + TUN.nz * TUN.c;
+TUN.g = new Uint8Array(TUN.nx * TUN.nz); TUN.seen = new Uint8Array(TUN.nx * TUN.nz);
+const TUN_NODES = [], TUN_TRAPS = [], TUN_LAMPS = [], TUN_BOARDS = [], TUN_SPOTS = [];
+const tunAt = (i, j) => i < 0 || j < 0 || i >= TUN.nx || j >= TUN.nz ? 0 : TUN.g[j * TUN.nx + i];
+const tunSet = (i, j, v) => { if (i > 0 && j > 0 && i < TUN.nx - 1 && j < TUN.nz - 1 && TUN.g[j * TUN.nx + i] < v) TUN.g[j * TUN.nx + i] = v; };
+const tunCX = i => TUN.x0 + (i + 0.5) * TUN.c, tunCZ = j => TUN.z0 + (j + 0.5) * TUN.c;
+const tunI = x => Math.floor((x - TUN.x0) / TUN.c), tunJ = z => Math.floor((z - TUN.z0) / TUN.c);
+const inTun = () => G.mode === 'play' && P.x > TUN.x0 && P.x < TUN.x1 && P.z > TUN.z0 && P.z < TUN.z1 && P.y > TUN.y - 20;
+const TUN_FACTS = {
+  cuchi: ['Củ Chi', 'Los túneles de Củ Chi están cerca de Saigón. Tienen más de doscientos kilómetros. La gente vivía, comía y dormía bajo la tierra.', 'The Củ Chi tunnels are near Saigon. They are more than 200 kilometres long. People lived, ate and slept under the ground.'],
+  vinhmoc: ['Vịnh Mốc', 'En Vịnh Mốc, en el norte, muchas familias vivían en túneles bajo el pueblo. ¡Allí nacieron diecisiete bebés!', 'In Vịnh Mốc, in the north, many families lived in tunnels under the village. Seventeen babies were born there!'],
+  traps: ['Las trampas', 'Hay muchas trampas: la trampa de pinchos de bambú, el cable con granada y la cesta de serpientes. Camina despacio.', 'There are many traps: the bamboo spike pit (punji), the tripwire grenade and the snake basket. Walk slowly.'],
+  rats: ['Las ratas de túnel', 'Los soldados americanos que entraban en los túneles se llamaban «ratas de túnel». Era un trabajo muy peligroso.', 'The American soldiers who went into the tunnels were called "tunnel rats". It was a very dangerous job.'],
+  air: ['El aire', 'El aire entra por agujeros pequeños. Los agujeros están escondidos en hormigueros de termitas.', 'Air comes in through small holes. The holes are hidden in termite mounds.'],
+  floors: ['Tres pisos', 'Los túneles tienen hasta tres pisos. El piso más profundo está a unos diez metros bajo la tierra.', 'The tunnels have up to three levels. The deepest level is about ten metres under the ground.'],
+  today: ['Hoy', 'Hoy, los túneles de Củ Chi son un museo. Los turistas pueden entrar y gatear por un túnel pequeño.', 'Today the Củ Chi tunnels are a museum. Tourists can go in and crawl through a small tunnel.'],
+  kitchen: ['La cocina Hoàng Cầm', 'Esta es la cocina Hoàng Cầm. El humo sale lejos, por muchos tubos pequeños. Así nadie ve el humo desde arriba.', 'This is a Hoàng Cầm kitchen. The smoke goes far away through many small pipes. That way nobody up above can see the smoke.'],
+  hospital: ['El hospital', 'Este es el hospital. Hay poca luz y poco aire. Los médicos operan con lámparas de aceite. Puedes descansar en una cama.', 'This is the hospital. There is little light and little air. The doctors operate by oil lamps. You can rest on a bed.'],
+  meeting: ['La sala de reuniones', 'Esta es la sala de reuniones. Aquí los jefes hablan y hacen planes.', 'This is the meeting room. Here the leaders talk and make plans.'],
+  sleep: ['El dormitorio', 'Aquí duermen. Usan hamacas para no tocar el suelo mojado.', 'They sleep here. They use hammocks so they do not touch the wet floor.'],
+  store: ['El almacén', 'Aquí guardan el arroz, el agua y las armas.', 'Here they keep the rice, the water and the weapons.'],
+  well: ['El pozo', 'Hay pozos dentro de los túneles. Así tienen agua limpia. Puedes beber agua.', 'There are wells inside the tunnels. That way they have clean water. You can drink some water.']
+};
+const TUN_ROOMS = ['kitchen', 'hospital', 'meeting', 'sleep', 'store', 'well'];
+const TUN_ROOM_NAMES = { kitchen: ['La cocina', 'Kitchen'], hospital: ['El hospital', 'Hospital'], meeting: ['La sala de reuniones', 'Meeting room'], sleep: ['El dormitorio', 'Sleeping room'], store: ['El almacén', 'Storeroom'], well: ['El pozo', 'Well'] };
+
+// ---------- planning the network ----------
+function tunSurfaceNodes(rng) {
+  const out = [], add = (x, z, vi, en, o = {}) => out.push(Object.assign({ x, z, vi, en }, o)), spot = (x, z) => freeSpot(x, z, 1.1);
+  BASES.forEach((B, i) => { const f = spot(B.x + 30, B.z + 40); add(f.x, f.z, i ? BASE_SPOTS[i - 1][2] : 'La base militar', i ? BASE_SPOTS[i - 1][3] : 'Army base', { kind: 'base' }); });
+  for (const t of TEMPLES2) { if (t.inHall) continue; const f = spot(t.x + Math.cos(t.rot) * 7 + Math.sin(t.rot) * 7, t.z - Math.sin(t.rot) * 7 + Math.cos(t.rot) * 7); add(f.x, f.z, t.kind === 'island' ? 'El templo del lago' : 'El templo de la montaña', t.kind === 'island' ? 'Lake temple' : 'Mountain temple', { kind: 'temple' }); }
+  for (const H of HALLS) add(H.cave.x, H.cave.z, H.falls ? 'La cueva de la cascada' : 'La cueva', H.falls ? 'Waterfall cave' : 'Cave', { kind: 'hall', hall: H });
+  for (const v of VILLAGES2) { const f = spot(v.x + 11, v.z - 11); add(f.x, f.z, v.vi, v.en, { kind: 'village' }); }
+  { const f = spot(-30, -30); add(f.x, f.z, 'El mercado', 'Market', { kind: 'market' }); }
+  const shops = HOUSES.filter(h => h.shop).map(h => [rng(), h]).sort((a, b) => a[0] - b[0]).map(q => q[1]), took = [];
+  for (const h of shops) { if (took.length >= 10 || took.some(q => Math.hypot(q.x - h.x, q.z - h.z) < 260)) continue; took.push(h);
+    const o = doorOf(h), dl = Math.hypot(o.x - h.x, o.z - h.z) || 1, ux = (o.x - h.x) / dl, uz = (o.z - h.z) / dl, f = spot(o.x + ux * 2.2 + uz * 2.4, o.z + uz * 2.2 - ux * 2.4);
+    const S = SHOP_TYPES[SHOP_KINDS[Math.floor(RNG(shopSeed(h))() * SHOP_KINDS.length)]]; add(f.x, f.z, S ? S.vi : 'La tienda', S ? S.en : 'Shop', { kind: 'shop' }); }
+  HAMLETS.forEach((q, i) => { if (i % 4) return; const f = spot(q.x + 7, q.z + 7); add(f.x, f.z, 'La aldea', 'Hamlet', { kind: 'farm' }); });
+  return out;
+}
+function tunPlan() {
+  const rng = RNG(4207), nx = TUN.nx, nz = TUN.nz, cheb = (a, b) => Math.max(Math.abs(a.i - b.i), Math.abs(a.j - b.j));
+  const nodes = tunSurfaceNodes(rng);
+  for (const n of nodes) { let i = clamp(Math.floor((n.x - WORLD.x0) * TUN.k / TUN.c), 3, nx - 4), j = clamp(Math.floor((n.z - WORLD.z0) * TUN.k / TUN.c), 3, nz - 4);
+    // keep the ladders apart: look for the nearest free cell
+    search: for (let r = 0; r < 12; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const a = clamp(i + di, 3, nx - 4), b = clamp(j + dj, 3, nz - 4); if (TUN_NODES.every(q => cheb(q, { i: a, j: b }) >= 4)) { i = a; j = b; break search; } }
+    n.i = i; n.j = j; n.r = 1; TUN_NODES.push(n); }
+  // the big rooms: kitchens, hospitals, meeting rooms...
+  for (let t = 0, k = 0; t < 600 && k < 14; t++) { const c = { i: 6 + Math.floor(rng() * (nx - 12)), j: 6 + Math.floor(rng() * (nz - 12)) }; if (TUN_NODES.some(q => cheb(q, c) < (q.cav ? 10 : 7))) continue;
+    const kind = TUN_ROOMS[k % TUN_ROOMS.length]; Object.assign(c, { cav: kind, r: 2, rw: kind === 'meeting' || kind === 'hospital' ? 3 : 2, vi: TUN_ROOM_NAMES[kind][0], en: TUN_ROOM_NAMES[kind][1] }); TUN_NODES.push(c); k++; }
+  for (const n of TUN_NODES) { const rw = n.rw || n.r; for (let di = -rw; di <= rw; di++) for (let dj = -n.r; dj <= n.r; dj++) tunSet(n.i + di, n.j + dj, 2); }
+  // corridors: a spanning tree plus extra loops, each one winding
+  const line = (i0, j0, i1, j1) => { let i = i0, j = j0; tunSet(i, j, 1); while (i !== i1) { i += Math.sign(i1 - i); tunSet(i, j, 1); } while (j !== j1) { j += Math.sign(j1 - j); tunSet(i, j, 1); } };
+  const path = (a, b, depth) => { const d = Math.hypot(a.i - b.i, a.j - b.j);
+    if (d > 11 && depth < 5) { const px = -(b.j - a.j) / d, pz = (b.i - a.i) / d, s = (rng() - 0.5) * d * 0.8, w = { i: clamp(Math.round((a.i + b.i) / 2 + px * s), 2, nx - 3), j: clamp(Math.round((a.j + b.j) / 2 + pz * s), 2, nz - 3) }; path(a, w, depth + 1); path(w, b, depth + 1); return; }
+    if (rng() < 0.5) { const m = Math.round(a.i + (b.i - a.i) * rng()); line(a.i, a.j, m, a.j); line(m, a.j, m, b.j); line(m, b.j, b.i, b.j); }
+    else { const m = Math.round(a.j + (b.j - a.j) * rng()); line(a.i, a.j, a.i, m); line(a.i, m, b.i, m); line(b.i, m, b.i, b.j); } };
+  const N = TUN_NODES.length, inT = new Uint8Array(N), E = new Set(), key = (a, b) => a < b ? a + ',' + b : b + ',' + a; inT[0] = 1;
+  for (let c = 1; c < N; c++) { let bd = 1e9, ba = 0, bb = 0; for (let a = 0; a < N; a++) if (inT[a]) for (let b = 0; b < N; b++) if (!inT[b]) { const d = Math.hypot(TUN_NODES[a].i - TUN_NODES[b].i, TUN_NODES[a].j - TUN_NODES[b].j); if (d < bd) { bd = d; ba = a; bb = b; } } inT[bb] = 1; E.add(key(ba, bb)); path(TUN_NODES[ba], TUN_NODES[bb], 0); }
+  TUN_NODES.forEach((a, ai) => { const near = TUN_NODES.map((b, bi) => [Math.hypot(a.i - b.i, a.j - b.j), bi]).filter(q => q[1] !== ai).sort((p, q) => p[0] - q[0]).slice(0, 4);
+    for (const [, bi] of near) if (!E.has(key(ai, bi)) && rng() < 0.65) { E.add(key(ai, bi)); path(a, TUN_NODES[bi], 0); } });
+  for (let q = 0; q < 14; q++) { const a = TUN_NODES[Math.floor(rng() * N)], b = TUN_NODES[Math.floor(rng() * N)]; if (a !== b && Math.hypot(a.i - b.i, a.j - b.j) > 25) path(a, b, 0); }   // a few long galleries across the map
+  // dead ends with a little treasure (or a nasty surprise)
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (let t = 0, n = 0; t < 1500 && n < 80; t++) { const i = 2 + Math.floor(rng() * (nx - 4)), j = 2 + Math.floor(rng() * (nz - 4)); if (tunAt(i, j) !== 1) continue; const [di, dj] = dirs[Math.floor(rng() * 4)], L = 4 + Math.floor(rng() * 9); let ok = true;
+    for (let s = 1; s <= L + 1 && ok; s++) { const a = i + di * s, b = j + dj * s; if (a < 2 || b < 2 || a > nx - 3 || b > nz - 3) ok = false; else for (let q = -1; q <= 1; q++) if (tunAt(a + dj * q, b + di * q)) ok = false; }
+    if (!ok) continue; for (let s = 1; s <= L; s++) tunSet(i + di * s, j + dj * s, 1); TUN_SPOTS.push({ i: i + di * L, j: j + dj * L, dead: true, chest: rng() < 0.6 }); n++; }
+  // traps along the corridors, never right by a ladder or a room
+  const cells = []; for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) if (tunAt(i, j) === 1 && TUN_NODES.every(q => cheb(q, { i, j }) > (q.rw || q.r) + 2)) cells.push([rng(), i, j]);
+  cells.sort((a, b) => a[0] - b[0]);
+  for (const [, i, j] of cells) { if (TUN_TRAPS.length >= 260) break; if (TUN_TRAPS.some(t => Math.abs(t.i - i) + Math.abs(t.j - j) < 4)) continue;
+    const ex = tunAt(i - 1, j) && tunAt(i + 1, j) && !tunAt(i, j - 1) && !tunAt(i, j + 1), ez = tunAt(i, j - 1) && tunAt(i, j + 1) && !tunAt(i - 1, j) && !tunAt(i + 1, j), r = rng(), x = tunCX(i), z = tunCZ(j);
+    let kind = r < 0.45 ? 'pit' : r < 0.75 ? 'wire' : 'snake'; if (kind === 'wire' && !ex && !ez) kind = 'pit';
+    const t = { i, j, kind, x, z, st: 'armed', t: 0, seen: false, m: m4(), ry: 0 };
+    if (kind === 'wire') { t.ry = ex ? Math.PI / 2 : 0; t.ax = ex ? x : x - 1.5; t.bx = ex ? x : x + 1.5; t.az = ex ? z - 1.5 : z; t.bz = ex ? z + 1.5 : z; }
+    if (kind === 'snake') { const w = dirs.find(([a, b]) => !tunAt(i + a, j + b)) || [1, 0]; t.x += w[0] * 1.05; t.z += w[1] * 1.05; }
+    TUN_TRAPS.push(t); }
+}
+
+// ---------- building it ----------
+function tunLadder(g, x, y, z, h) { const T = ATL.t; g.tile(T.bamboo).color(0xffffff); for (const s of [-0.28, 0.28]) g.cyl(x + s, y, z, 0.05, 0.05, h, 5, 0); g.tile(T.planks).color(0x9a7048); for (let k = 0.3; k < h; k += 0.38) g.box(x, y + k, z, 0.62, 0.05, 0.07); }
+function tunBuild() {
+  tunPlan(); const T = ATL.t, Y = TUN.y, c = TUN.c, nx = TUN.nx, nz = TUN.nz, rng = RNG(991), open = (i, j) => tunAt(i, j) > 0;
+  DECKS.push({ x0: TUN.x0, x1: TUN.x1, z0: TUN.z0, z1: TUN.z1, y: Y });
+  const isWall = (i, j) => { if (open(i, j)) return false; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (open(i + a, j + b)) return true; return false; };
+  for (let j = 0; j < nz; j++) {
+    // walls of packed earth, merged into long runs
+    for (let i = 0; i < nx;) { if (!isWall(i, j)) { i++; continue; } const s = i; while (i < nx && isWall(i, j) && i - s < 12) i++; const x = TUN.x0 + (s + i) / 2 * c, z = tunCZ(j), w = (i - s) * c;
+      const g = wg('atl', x, z); g.tile(T.stone).color([0x6a4a2e, 0x60442a, 0x704e30, 0x5c4028][Math.floor(rng() * 4)]); g.box(x, Y + 1.5, z, w, 3.6, c); addBox(x, z, w / 2, c / 2, 0, Y + 4, Y - 2); }
+    // floor and roof, also merged
+    for (let i = 0; i < nx;) { if (!open(i, j)) { i++; continue; } const s = i; while (i < nx && open(i, j) && i - s < 12) i++; const x = TUN.x0 + (s + i) / 2 * c, z = tunCZ(j), w = (i - s) * c, g = wg('atl', x, z);
+      g.tile(T.concrete).color(0x5a4430); g.box(x, Y - 0.15, z, w, 0.3, c); g.tile(T.stone).color(0x3e2c1c); g.box(x, Y + 3.25, z, w, 0.3, c); }
+  }
+  // lumps of earth on the walls, beams and posts, oil lamps
+  for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { if (!open(i, j)) continue; const x = tunCX(i), z = tunCZ(j), g = wg('atl', x, z);
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!open(i + a, j + b) && rng() < 0.45) { g.tile(T.stone).color(0x6e4c30); g.sph(x + a * 1.5, Y + 0.5 + rng() * 2.2, z + b * 1.5, 0.35 + rng() * 0.3, 0.4 + rng() * 0.4, 0.35 + rng() * 0.3, 6, 4); }
+    if (tunAt(i, j) === 1 && (i * 7 + j * 13) % 4 === 0) { const alongX = open(i - 1, j) || open(i + 1, j); g.tile(T.planks).color(0x7a5434);
+      if (alongX && !open(i, j - 1) && !open(i, j + 1)) { g.box(x, Y + 2.98, z, 0.22, 0.2, c); for (const s of [-1, 1]) g.box(x, Y + 1.5, z + s * 1.36, 0.16, 3, 0.16); }
+      else if (!alongX) { g.box(x, Y + 2.98, z, c, 0.2, 0.22); for (const s of [-1, 1]) g.box(x + s * 1.36, Y + 1.5, z, 0.16, 3, 0.16); } }
+    if ((i * 11 + j * 5) % 9 === 0) { const w = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => !open(i + a, j + b)); if (w) { const lx = x + w[0] * 1.3, lz = z + w[1] * 1.3; g.tile(T.metal).color(0x3a3028); g.box(lx, Y + 1.9, lz, 0.18, 0.1, 0.18); g.tile(T.white).color(0xffd890); g.sph(lx, Y + 2.05, lz, 0.07, 0.1, 0.07, 5, 3); TUN_LAMPS.push({ x: lx, y: Y + 2.1, z: lz }); } } }
+  // ladders up to the hatches (and down from the cave halls)
+  for (const n of TUN_NODES) { if (n.cav) continue; const x = tunCX(n.i), z = tunCZ(n.j), g = wg('atl', x, z); n.lx = x; n.lz = z;
+    tunLadder(g, x, Y, z, 3.1); g.tile(T.planks).color(0xb08a58); g.box(x, Y + 3.08, z, 1.3, 0.06, 1.3); addCircle(x, z, 0.35, Y + 3, Y - 1);
+    if (n.hall) { const H = n.hall, hx = H.x - 10, hz = H.z + H.D / 2 - 4, h = wg('atl', hx, hz); n.hx = hx; n.hz = hz; n.hy = H.y;
+      h.tile(T.dark).color(0x050302); h.box(hx, H.y + 0.03, hz, 1.6, 0.04, 1.6); h.tile(T.planks).color(0x7a5434); for (const [a, b] of [[0, -0.85], [0, 0.85]]) h.box(hx + a, H.y + 0.08, hz + b, 1.8, 0.16, 0.12); tunLadder(h, hx, H.y - 0.5, hz, 1.6); }
+    else { n.hx = n.x; n.hz = n.z; const y = groundY(n.x, n.z), h = wg('det', n.x, n.z);
+      h.tile(T.planks).color(0x6a4c2c); h.box(n.x, y + 0.05, n.z, 1.7, 0.1, 1.7); h.color(0x8a6a40); h.box(n.x, y + 0.13, n.z, 1.4, 0.06, 1.4); h.tile(T.thatch).color(0x6a8a3a); for (let k = 0; k < 5; k++) h.sph(n.x + rng() * 1.2 - 0.6, y + 0.17, n.z + rng() * 1.2 - 0.6, 0.25, 0.06, 0.2, 5, 3);
+      h.tile(T.metal).color(0x504840); h.box(n.x + 0.5, y + 0.2, n.z, 0.06, 0.06, 0.3);
+      h.tile(T.bamboo).color(0xffffff); h.cyl(n.x + 1.1, y, n.z - 1.1, 0.04, 0.04, 1.9, 5, 0); h.tile(T.white).color(0xc8322a); h.box(n.x + 1.1, y + 1.7, n.z - 0.85, 0.02, 0.3, 0.45); } }
+  // the big rooms
+  for (const n of TUN_NODES) { if (!n.cav) continue; const x = tunCX(n.i), z = tunCZ(n.j), g = wg('atl', x, z), W = ((n.rw || n.r) * 2 + 1) * c, D = (n.r * 2 + 1) * c, k = n.cav; n.x = x; n.z = z;
+    g.tile(T.planks).color(0x6a4a2c); for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(x + s * (W / 2 - 0.5), Y + 1.5, z + q * (D / 2 - 0.5), 0.25, 3, 0.25); g.box(x, Y + 3.0, z, W, 0.22, 0.3); g.box(x, Y + 3.0, z, 0.3, 0.22, D);
+    TUN_LAMPS.push({ x: x - W / 4, y: Y + 2.4, z, big: 1 }, { x: x + W / 4, y: Y + 2.4, z, big: 1 }); g.tile(T.metal).color(0x3a3028); for (const s of [-1, 1]) g.box(x + s * W / 4, Y + 2.7, z, 0.06, 0.6, 0.06);
+    // a board with a fact on the wall
+    const bx = x - W / 2 + 0.6, bz = z - D / 2 + 1.2; g.tile(T.planks).color(0x8a6a44); g.box(bx, Y + 1.5, bz, 0.08, 1.0, 1.5); g.tile(T.white).color(0xe8dcc0); g.box(bx + 0.06, Y + 1.5, bz, 0.02, 0.8, 1.3);
+    TUN_BOARDS.push({ x: bx + 0.8, z: bz, f: k });
+    if (k === 'kitchen') { g.tile(T.stone).color(0x5a5450); g.box(x + 1, Y + 0.4, z - 1.6, 2.4, 0.8, 1.0); g.tile(T.white).color(0x222222); for (const s of [-0.6, 0.6]) g.cyl(x + 1 + s, Y + 0.8, z - 1.6, 0.32, 0.28, 0.35, 8, 1); g.tile(T.metal).color(0x4a4038); g.cyl(x + 2.1, Y + 0.8, z - 2.0, 0.08, 0.08, 2.4, 5, 0); n.smoke = { x: x + 1, y: Y + 1.2, z: z - 1.6 }; addBox(x + 1, z - 1.6, 1.2, 0.5, 0, Y + 1); }
+    if (k === 'hospital') { n.beds = []; for (let b = 0; b < 3; b++) { const ex = x - 3 + b * 3, ez = z + D / 2 - 1.6; g.tile(T.planks).color(0x8a6a44); g.box(ex, Y + 0.25, ez, 1.0, 0.5, 2.0); g.tile(T.white).color(0xe8e8e0); g.box(ex, Y + 0.55, ez, 0.9, 0.1, 1.9); g.box(ex, Y + 0.66, ez + 0.75, 0.6, 0.12, 0.3); addBox(ex, ez, 0.5, 1.0, 0, Y + 0.6); n.beds.push({ x: ex, z: ez - 1.4 }); }
+      g.tile(T.white).color(0xf4f4f0); g.box(x + W / 2 - 0.5, Y + 2.0, z, 0.05, 0.9, 0.9); g.color(0xd8282a); g.box(x + W / 2 - 0.52, Y + 2.0, z, 0.03, 0.62, 0.18); g.box(x + W / 2 - 0.52, Y + 2.0, z, 0.03, 0.18, 0.62); }
+    if (k === 'meeting') { g.tile(T.planks).color(0x8a5a30); g.box(x, Y + 0.75, z, 5, 0.1, 1.2); for (const s of [-2.2, 2.2]) for (const q of [-0.45, 0.45]) g.box(x + s, Y + 0.37, z + q, 0.1, 0.75, 0.1); g.color(0x6a4a2c); for (const q of [-1, 1]) g.box(x, Y + 0.4, z + q * 1.1, 4.6, 0.08, 0.35);
+      addBox(x, z, 2.5, 0.6, 0, Y + 0.8); g.tile(T.white).color(0xd8c8a0); g.box(x, Y + 1.7, z - D / 2 + 0.6, 2.4, 1.4, 0.05); g.color(0x5a8a4a); g.box(x - 0.3, Y + 1.7, z - D / 2 + 0.64, 1.2, 0.9, 0.02); g.color(0x3d7fd0); g.box(x + 0.6, Y + 1.6, z - D / 2 + 0.64, 0.4, 1.1, 0.02); }
+    if (k === 'sleep') for (let b = 0; b < 3; b++) { const hz = z - 2 + b * 2; g.tile(T.bamboo).color(0xffffff); for (const s of [-1.6, 1.6]) g.cyl(x + s, Y, hz, 0.06, 0.06, 1.6, 5, 0); g.tile(T.tarpOrange || T.white).color([0x3a6a3a, 0x8a3a2a, 0x3a4a7a][b]); g.push(x, Y + 1.0, hz, 0, 0, 0); g.box(-0.8, 0.12, 0, 1.6, 0.04, 0.8); g.box(0.8, 0.12, 0, 1.6, 0.04, 0.8); g.box(0, 0, 0, 0.8, 0.04, 0.8); g.pop(); }
+    if (k === 'store') { g.tile(T.crate).color(0xffffff); for (let b = 0; b < 6; b++) { const cx = x - 2.5 + (b % 3) * 1.1, cz = z + D / 2 - 1 - Math.floor(b / 3) * 1.0; g.box(cx, Y + 0.4, cz, 0.9, 0.8, 0.8); addBox(cx, cz, 0.45, 0.4, 0, Y + 0.8); }
+      g.tile(T.white).color(0xd8ccb0); for (let b = 0; b < 7; b++) g.sph(x + 1.5 + (b % 4) * 0.6, Y + 0.3 + Math.floor(b / 4) * 0.45, z + D / 2 - 1.2, 0.32, 0.3, 0.26, 7, 4); n.loot = { x: x + 1.5, z: z - 1.5 }; }
+    if (k === 'well') { g.tile(T.stone).color(0x7a7268); g.cyl(x + 1.5, Y, z, 1.0, 1.0, 0.8, 12, 0); g.color(0x3a3530); g.cyl(x + 1.5, Y + 0.78, z, 1.02, 1.02, 0.06, 12, 1); addCircle(x + 1.5, z, 1.0, Y + 0.9);
+      g.tile(T.white).color(0x2a5a6a); g.cyl(x + 1.5, Y + 0.6, z, 0.8, 0.8, 0.02, 12, 1); g.tile(T.planks).color(0x6a4a2c); g.cyl(x + 2.6, Y, z + 0.6, 0.18, 0.15, 0.35, 8, 1); n.wellAt = { x: x + 0.3, z }; }
+    if (k !== 'store') chest(x + W / 2 - 1.2, z + D / 2 - 1.0, 40 + Math.floor(rng() * 40), Math.PI); }
+  // facts on the walls by some ladders, chests at dead ends
+  const gen = ['cuchi', 'vinhmoc', 'traps', 'rats', 'air', 'floors', 'today']; let gi = 0;
+  for (const n of TUN_NODES) { if (n.cav || gi >= gen.length || (n.kind !== 'base' && n.kind !== 'market' && n.kind !== 'village' && n.kind !== 'temple')) continue; if (rng() < 0.35 && n.kind !== 'market') continue;
+    const w = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => !open(n.i + a * 2, n.j + b * 2)); if (!w) continue; const bx = n.lx + w[0] * 3.9, bz = n.lz + w[1] * 3.9, g = wg('atl', bx, bz);
+    g.tile(T.planks).color(0x8a6a44); g.box(bx, Y + 1.5, bz, w[0] ? 0.08 : 1.5, 1.0, w[0] ? 1.5 : 0.08); g.tile(T.white).color(0xe8dcc0); g.box(bx - w[0] * 0.06, Y + 1.5, bz - w[1] * 0.06, w[0] ? 0.02 : 1.3, 0.8, w[0] ? 1.3 : 0.02);
+    TUN_BOARDS.push({ x: bx - w[0] * 0.8, z: bz - w[1] * 0.8, f: gen[gi++] }); }
+  for (const s of TUN_SPOTS) if (s.chest) chest(tunCX(s.i), tunCZ(s.j), 20 + Math.floor(rng() * 30), rng() * TAU);
+  for (const t of TUN_TRAPS) if (t.kind === 'snake') addCircle(t.x, t.z, 0.3, Y + 0.5, Y - 1);
+}
+const _buildHamletsAB = buildHamlets;
+buildHamlets = function () { _buildHamletsAB.apply(this, arguments); tunBuild(); };
+const _initCastAB = initCast;
+initCast = function () { _initCastAB.apply(this, arguments); PK.items = PK.items.filter(it => !it.tun);
+  for (const n of TUN_NODES) if (n.loot) [['ak47', 0, 0], ['mine', 1.2, 0], ['sung', 0, 1.2]].forEach(([k, a, b]) => addItem(k, n.loot.x + a, n.loot.z + b, { count: AMMO_PACK[k] * 2, tun: 1 })); };
+
+// ---------- the traps ----------
+const TUN_MESH = {};
+function tunMesh(k) {
+  if (TUN_MESH[k]) return TUN_MESH[k]; const g = new Geo(); g.tile(DYN.t.white);
+  if (k === 'lid') { g.color(0x5e4832); g.box(0, 0.012, 0, 1.6, 0.024, 1.6); g.color(0x3e5a2a); for (let q = 0; q < 6; q++) g.box(Math.sin(q * 2.3) * 0.6, 0.03, Math.cos(q * 3.1) * 0.6, 0.22, 0.02, 0.1); }
+  if (k === 'pit') { g.color(0x0e0804); g.box(0, 0.01, 0, 1.7, 0.02, 1.7); g.color(0x6a4a2a); for (const s of [-1, 1]) { g.box(s * 0.85, 0.04, 0, 0.08, 0.08, 1.8); g.box(0, 0.04, s * 0.85, 1.8, 0.08, 0.08); } g.color(0xc8b070); for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) g.cyl(-0.6 + a * 0.4, 0, -0.6 + b * 0.4, 0.045, 0.005, 0.5 + ((a + b) % 2) * 0.12, 4, 0); }
+  if (k === 'wire') { g.color(0x2a2a22); g.box(0, 0.25, 0, 2.9, 0.018, 0.018); g.color(0x5a4a3a); for (const s of [-1.42, 1.42]) g.box(s, 0.15, 0, 0.05, 0.3, 0.05); g.color(0x3a4a2a); g.sph(1.32, 0.22, 0.1, 0.09, 0.12, 0.09, 6, 4); g.color(0x8a8a80); g.box(1.32, 0.36, 0.1, 0.03, 0.06, 0.03); }
+  if (k === 'basket') { g.color(0xb09050); g.cyl(0, 0, 0, 0.32, 0.26, 0.45, 10, 1); g.color(0x8a6a38); for (let q = 0; q < 3; q++) g.cyl(0, 0.08 + q * 0.14, 0, 0.33 - q * 0.02, 0.32 - q * 0.02, 0.03, 10, 0); g.cyl(0, 0.45, 0, 0.3, 0.22, 0.1, 10, 1); }
+  if (k === 'snake') { for (let q = 0; q < 11; q++) { g.color(q % 2 ? 0x2a6a22 : 0x4a8a2a); g.sph(Math.sin(q * 0.8) * 0.16, 0.25 + q * 0.08, q * 0.05, 0.075, 0.075, 0.075, 6, 4); } g.color(0x3a7a2a); g.sph(0, 1.12, 0.56, 0.1, 0.07, 0.14, 6, 4); g.color(0xff2a1a); g.box(0, 1.1, 0.72, 0.02, 0.01, 0.08); g.color(0xffe040); for (const s of [-0.05, 0.05]) g.sph(s, 1.16, 0.64, 0.02, 0.02, 0.02, 4, 3); }
+  return TUN_MESH[k] = g.mesh();
+}
+function segDist(px, pz, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(px - ax - dx * t, pz - az - dz * t); }
+function tunTraps(dt) {
+  const low = P.stance === 'crouch' || P.stance === 'prone', py = P.y - TUN.y, Y = TUN.y;
+  for (const t of TUN_TRAPS) { const d = Math.hypot(t.x - P.x, t.z - P.z);
+    if (t.st === 'sprung' || t.st === 'off') { t.t += dt; if (t.t > (t.st === 'off' ? 240 : t.kind === 'pit' ? 90 : 120) && d > 12) { t.st = 'armed'; t.t = 0; t.seen = false; } }
+    if (d > 30) continue;
+    if (t.st === 'armed' && !G.ov) {
+      if (low && d < 6) { if (!t.seen) SFX.tone(880, 0.06, 'sine', 0.05); t.seen = true; }
+      if (t.kind === 'pit' && d < 0.8 && py < 0.4) { t.st = 'sprung'; t.t = 0; damagePlayer(25); P.stun = Math.max(P.stun || 0, 0.8); G.shake = Math.max(G.shake, 0.35); SFX.play('thud'); bleed(P.x, P.y + 0.4, P.z, 4); toast('¡Ay! Una trampa de pinchos de bambú.', 'Ouch! A punji pit full of bamboo spikes.', 'danger'); }
+      else if (t.kind === 'wire' && py < 0.55 && segDist(P.x, P.z, t.ax, t.az, t.bx, t.bz) < 0.32) { t.st = 'fuse'; t.fz = 1.1; SFX.play('clank'); toast('¡Un cable! ¡Una granada! ¡Corre!', 'A tripwire! A grenade! Run!', 'danger'); }
+      else if (t.kind === 'snake' && d < 1.4) { t.st = 'sprung'; t.t = 0; t.bite = 1.6; damagePlayer(15); SFX.play('bad'); toast('¡Una serpiente sale de la cesta y te muerde!', 'A snake comes out of the basket and bites you!', 'danger'); }
+    }
+    if (t.st === 'fuse') { t.fz -= dt; if (Math.floor(t.fz * 8) !== Math.floor((t.fz + dt) * 8)) SFX.tone(1200, 0.04, 'square', 0.06); if (t.fz <= 0) { t.st = 'sprung'; t.t = 0; explode(t.x, Y + 0.3, t.z, 0.6, false); } }
+    if (t.bite > 0) t.bite -= dt;
+    // drawing
+    if (d > 24) continue;
+    if (t.kind === 'pit') { m4trs(t.m, t.x, Y, t.z, 0); R.draw(tunMesh(t.st === 'armed' ? 'lid' : 'pit'), MAT.prop, t.m); }
+    else if (t.kind === 'wire') { if (t.st !== 'sprung') { m4trs(t.m, t.x, Y, t.z, t.ry); R.draw(tunMesh('wire'), MAT.prop, t.m); } }
+    else { m4trs(t.m, t.x, Y, t.z, Math.atan2(P.x - t.x, P.z - t.z)); R.draw(tunMesh('basket'), MAT.prop, t.m); if (t.bite > 0) { const s = Math.min(1, (1.6 - t.bite) * 4) * Math.min(1, t.bite * 2); m4trs(t.m, t.x, Y + 0.2, t.z, Math.atan2(P.x - t.x, P.z - t.z), 0, 0, 1, Math.max(0.05, s), 1); R.draw(tunMesh('snake'), MAT.prop, t.m); } }
+    if (t.st === 'armed' && t.seen) sprite(true, 'glow', t.x, Y + 0.3, t.z, 1.8, 255, 40, 30, 0.45 + 0.2 * Math.sin(G.time * 6));
+    if (t.st === 'fuse') sprite(true, 'glow', t.x, Y + 0.4, t.z, 1.2, 255, 220, 80, 0.8);
+  }
+}
+function tunDisarm(t) { t.st = 'off'; t.t = 0; addCoins(5); SFX.play('clank'); G.flags.tunOff = (G.flags.tunOff || 0) + 1;
+  toast(t.kind === 'snake' ? 'Cierras bien la cesta. ¡Bien hecho! +5 monedas.' : t.kind === 'wire' ? 'Cortas el cable con cuidado. ¡Bien hecho! +5 monedas.' : 'Tapas el agujero de los pinchos. ¡Bien hecho! +5 monedas.', t.kind === 'snake' ? 'You close the basket tight. Well done! +5 coins.' : t.kind === 'wire' ? 'You carefully cut the wire. Well done! +5 coins.' : 'You cover up the spike pit. Well done! +5 coins.'); }
+
+// ---------- going down and up ----------
+function tunDown(n) { const first = !G.flags.tunIn; G.flags.tunIn = 1;
+  caveGo(n.lx + 1.1, n.lz, TUN.y, -Math.PI / 2, null, first ? ['Estás en los túneles. ¡Cuidado con las trampas! Agáchate para verlas.', 'You are in the tunnels. Watch out for traps! Crouch to see them.'] : ['Bajas al túnel. Está muy oscuro.', 'You go down into the tunnel. It is very dark.']); }
+function tunUp(n) {
+  if (n.hall) caveGo(n.hx + 1.2, n.hz, n.hy, Math.PI / 2, n.hall, ['Subes a una cueva.', 'You climb up into a cave.']);
+  else { const x = n.hx + 1.4, z = n.hz + 0.4; caveGo(x, z, groundY(x, z), 0, null, ['Sales del túnel: ' + n.vi + '.', 'You come out of the tunnel: ' + n.en + '.']); }
+}
+function tunCard(f) { const k = 'tunf_' + f, first = !G.flags[k], [title, vi, en] = TUN_FACTS[f]; G.flags[k] = 1; if (first) addCoins(10);
+  openOv(`<div class="card story culture"><div class="eyebrow">${L('Culture', 'Cultura')} · ${esc(title)}</div><p>${glossHTML(vi)}</p><p class="en">${esc(en)}</p>${first ? `<p class="small">${glossHTML('Aprendes algo nuevo. +10 monedas.')} <span class="en">You learn something new. +10 coins.</span></p>` : ''}<div class="row"><button class="btn" id="tuSay">🔊 ${L('Read aloud', 'Leer')}</button><button class="btn pri" id="tuOk">OK</button></div></div>`);
+  wireTrans(ov); $('#tuSay').onclick = () => Speech.say(vi, 3); Speech.say(vi, 3); $('#tuOk').onclick = () => { Speech.stop(); closeOv(); }; if (first) saveGame(); }
+EXTRA_IA.push(add => {
+  if (P.veh) return;
+  if (inTun()) {
+    for (const n of TUN_NODES) if (!n.cav && Math.abs(n.lx - P.x) < 3 && Math.abs(n.lz - P.z) < 3) add('x', n.lx, n.lz, 2.2, 'Subir: ' + n.vi, 'Climb up: ' + n.en, () => tunUp(n), true, 2);
+    for (const b of TUN_BOARDS) if (Math.abs(b.x - P.x) < 3 && Math.abs(b.z - P.z) < 3) add('x', b.x, b.z, 2, 'Leer el cartel', 'Read the sign', () => tunCard(b.f), !G.ov, 1);
+    for (const t of TUN_TRAPS) if (t.st === 'armed' && t.seen && Math.abs(t.x - P.x) < 2.5 && Math.abs(t.z - P.z) < 2.5) add('x', t.x, t.z, 2, t.kind === 'snake' ? 'Cerrar la cesta' : 'Desactivar la trampa', t.kind === 'snake' ? 'Close the basket' : 'Disarm the trap', () => tunDisarm(t), true, 1.5);
+    for (const n of TUN_NODES) { if (n.beds) for (const b of n.beds) if (Math.abs(b.x - P.x) < 2 && Math.abs(b.z - P.z) < 2) add('x', b.x, b.z, 1.6, 'Descansar en la cama', 'Rest on the bed', () => { P.hp = 100; SFX.play('pick'); toast('Descansas un rato. Estás curado.', 'You rest for a while. You are healed.'); }, P.hp < 100, 1);
+      if (n.wellAt && Math.abs(n.wellAt.x - P.x) < 2 && Math.abs(n.wellAt.z - P.z) < 2) add('x', n.wellAt.x, n.wellAt.z, 1.8, 'Beber agua', 'Drink some water', () => { P.hp = Math.min(100, P.hp + 30); SFX.play('pick'); toast('El agua está fría y limpia. Te sientes mejor.', 'The water is cold and clean. You feel better.'); }, true, 1); }
+    return; }
+  if (CAVE_IN) { for (const n of TUN_NODES) if (n.hall === CAVE_IN && Math.abs(n.hx - P.x) < 3 && Math.abs(n.hz - P.z) < 3) add('x', n.hx, n.hz, 2.2, 'Bajar al túnel', 'Go down into the tunnel', () => tunDown(n), true, 1.5); return; }
+  for (const n of TUN_NODES) if (!n.cav && !n.hall && Math.abs(n.hx - P.x) < 3 && Math.abs(n.hz - P.z) < 3) add('x', n.hx, n.hz, 2.2, 'Bajar al túnel', 'Go down into the tunnel', () => tunDown(n), true, 1.2);
+});
+
+// ---------- down there: darkness, lamps, a low camera, its own map ----------
+function tunVig(on) { let v = TUN.vig; if (!v) { const d = $('#dmg'); if (!d) return; v = TUN.vig = document.createElement('div'); v.style.cssText = 'position:absolute;inset:0;pointer-events:none;display:none;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 30%,rgba(10,6,2,.55) 62%,rgba(0,0,0,.92) 100%)'; d.parentNode.insertBefore(v, d); }
+  if (v._on !== on) { v._on = on; v.style.display = on ? 'block' : 'none'; } }
+function tunUpdate(dt) {
+  const on = inTun(); tunVig(on); if (!on) { TUN.was = false; return; }
+  if (!TUN.was) { TUN.was = true; if (!G.flags.tunHint) { G.flags.tunHint = 1; setTimeout(() => toast('Hay trampas en los túneles. Agáchate y las verás en rojo. Pulsa ✕ para desactivarlas.', 'There are traps in the tunnels. Crouch and you will see them in red. Press ✕ to disarm them.'), 5000); } }
+  const pi = tunI(P.x), pj = tunJ(P.z); for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) { const i = pi + di, j = pj + dj; if (i >= 0 && j >= 0 && i < TUN.nx && j < TUN.nz) TUN.seen[j * TUN.nx + i] = 1; }
+  const t = G.time;
+  for (const l of TUN_LAMPS) { const d = Math.abs(l.x - P.x) + Math.abs(l.z - P.z); if (d > 40) continue; const f = 0.85 + 0.15 * Math.sin(t * 9 + l.x * 3) * Math.sin(t * 5.3 + l.z); sprite(true, 'glow', l.x, l.y, l.z, l.big ? 5 : 2.6, 255, 170, 70, 0.5 * f); sprite(true, 'glow', l.x, l.y, l.z, 0.5, 255, 230, 160, 0.9 * f); }
+  for (const n of TUN_NODES) { if (n.cav) { if (n.smoke && Math.abs(n.smoke.x - P.x) < 30 && Math.abs(n.smoke.z - P.z) < 30) { if (Math.random() < dt * 5) fxEmit({ x: n.smoke.x + rand(-0.4, 0.4), y: n.smoke.y, z: n.smoke.z, vy: rand(0.4, 0.8), life: 2.2, s0: 0.3, s1: 1.2, r: 120, g: 115, b: 110, a: 0.35 }); sprite(true, 'glow', n.smoke.x, n.smoke.y - 0.3, n.smoke.z, 1.6, 255, 110, 30, 0.6 + 0.2 * Math.sin(t * 11)); } continue; }
+    if (Math.abs(n.lx - P.x) < 40 && Math.abs(n.lz - P.z) < 40) sprite(true, 'glow', n.lx, TUN.y + 2.8, n.lz, 3.4, 255, 245, 210, 0.45); }
+  tunTraps(dt);
+}
+const _roomUpdateAB = roomUpdate;
+roomUpdate = function (dt) { _roomUpdateAB.apply(this, arguments); if (G.mode === 'play') tunUpdate(dt); else tunVig(false); };
+const _updateCameraAB = updateCamera;
+updateCamera = function (dt) {
+  if (!inTun() || (G.dcam && G.ov)) return _updateCameraAB.apply(this, arguments);
+  const d = cam.dist, p = cam.pitch; cam.dist = Math.min(d, 2.6); cam.pitch = clamp(p, -0.3, 0.28);
+  try { _updateCameraAB.apply(this, arguments); } finally { cam.dist = d; cam.pitch = p; }
+  const top = TUN.y + 2.8; if (cam.y > top) { cam.y = top; R.setCamera(cam.x, cam.y, cam.z, cam.tx, Math.min(cam.ty, top), cam.tz, cam.fov); }
+};
+const _drawMapAB = drawMap;
+drawMap = function () {
+  if (!inTun()) { _drawMapAB.apply(this, arguments); const c = $('#mapc').getContext('2d'), S = 640, W = WORLD, k = mapAll ? S / (W.x1 - W.x0 + 20) : S / 860, cx = mapAll ? W.x0 - 10 : -420, cz = mapAll ? (W.z0 + W.z1) / 2 - S / 2 / k : -430;
+    c.lineWidth = 1.5; for (const n of TUN_NODES) { if (n.cav || n.hall) continue; const x = (n.hx - cx) * k, z = (n.hz - cz) * k; if (x < 0 || z < 0 || x > S || z > S) continue; c.fillStyle = '#5a3a1a'; c.strokeStyle = '#f2c230'; c.fillRect(x - 3.5, z - 3.5, 7, 7); c.strokeRect(x - 3.5, z - 3.5, 7, 7); } return; }
+  const c = $('#mapc').getContext('2d'), S = 640, k = S / TUN.nx, oy = (S - TUN.nz * k) / 2;
+  c.fillStyle = '#160f09'; c.fillRect(0, 0, S, S);
+  for (let j = 0; j < TUN.nz; j++) for (let i = 0; i < TUN.nx; i++) { const q = j * TUN.nx + i, v = TUN.g[q]; if (!v || !TUN.seen[q]) continue; c.fillStyle = v === 2 ? '#d8bc88' : '#a07c50'; c.fillRect(i * k, oy + j * k, k + 0.6, k + 0.6); }
+  c.strokeStyle = '#e5483b'; c.lineWidth = 2; for (const t of TUN_TRAPS) if (t.seen || t.st === 'sprung') { const x = (t.x - TUN.x0) / TUN.c * k, z = oy + (t.z - TUN.z0) / TUN.c * k; c.beginPath(); c.moveTo(x - 3, z - 3); c.lineTo(x + 3, z + 3); c.moveTo(x + 3, z - 3); c.lineTo(x - 3, z + 3); c.stroke(); }
+  c.font = '700 10px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3;
+  for (const n of TUN_NODES) { const x = (n.i + 0.5) * k, z = oy + (n.j + 0.5) * k, seen = TUN.seen[n.j * TUN.nx + n.i];
+    if (!n.cav) { c.fillStyle = seen ? '#ffd23a' : '#6a5a48'; c.beginPath(); c.arc(x, z, seen ? 4 : 2.5, 0, TAU); c.fill(); }
+    if (seen) { c.strokeStyle = 'rgba(14,10,6,.85)'; c.strokeText(n.vi, x, z - 7); c.fillStyle = n.cav ? '#ffb070' : '#fff6d8'; c.fillText(n.vi, x, z - 7); } }
+  c.save(); c.translate((P.x - TUN.x0) / TUN.c * k, oy + (P.z - TUN.z0) / TUN.c * k); c.rotate(Math.PI - P.yaw); c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 6); c.lineTo(-6, 6); c.closePath(); c.fillStyle = '#f2c230'; c.fill(); c.strokeStyle = '#1b140a'; c.lineWidth = 1.5; c.stroke(); c.restore();
+  c.textAlign = 'left'; c.font = '700 18px sans-serif'; c.fillStyle = '#f1e6cc'; c.fillText('Los túneles', 14, 26); c.font = '12px sans-serif'; c.fillStyle = '#c8b898'; c.fillText(L('Tunnels: you only see the parts you have walked', 'Solo ves las partes que has recorrido'), 14, 44);
+  c.textAlign = 'right'; c.font = '700 16px sans-serif'; c.fillStyle = '#f1e6cc'; c.fillText('N ↑', S - 14, 26);
+};
+// up in the world, the tunnels belong to the area above them (and a cave hall to its mountain). Patrols never spawn down here.
+const _zoneOfAB = zoneOf;
+zoneOf = function (x, z) {
+  if (x > TUN.x0 && x < TUN.x1 && z > TUN.z0 && z < TUN.z1) return _zoneOfAB(WORLD.x0 + (x - TUN.x0) / TUN.k, WORLD.z0 + (z - TUN.z0) / TUN.k);
+  for (const H of HALLS) if (Math.abs(x - H.x) < 40 && Math.abs(z - H.z) < 30) return _zoneOfAB(H.cave.x, H.cave.z);
+  return _zoneOfAB(x, z);
+};
+const _spotAroundAB = spotAround;
+spotAround = function () { const f = _spotAroundAB.apply(this, arguments); if (f && ((f.x > TUN.x0 - 5 && f.z < TUN.z1 + 5) || HALLS.some(H => Math.abs(f.x - H.x) < 40 && Math.abs(f.z - H.z) < 30))) return null; return f; };
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -11024,7 +11280,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
