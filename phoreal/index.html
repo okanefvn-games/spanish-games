@@ -300,6 +300,7 @@ body.editing #full{z-index:21}
     <button class="btn pri" id="mOnline">Play online together</button>
     <button class="btn" id="mContinue" hidden data-en="Continue saved game" data-vi="Chơi tiếp">Continue saved game</button>
     <button class="btn" id="mHelp" data-en="Controls" data-vi="Cách chơi">Controls</button>
+    <a class="btn" id="mLang" href="vi.html" style="text-decoration:none;text-align:center">🇻🇳 Learn Vietnamese instead</a>
     <button class="btn" id="mLayout" data-en="Move and resize buttons" data-vi="Sửa vị trí và cỡ nút">Move and resize buttons</button>
     <button class="btn" id="mSettings" data-en="Settings and voice" data-vi="Cài đặt và giọng đọc">Settings and voice</button>
   </div>
@@ -359,7 +360,7 @@ const QUICK = [
 const DLG = {};
 // what people say when you have no business with them
 const CHAT = {
-  ba: [['Abuela Rosa', 'Come, pollito. Estás muy delgado.', 'Eat, little chicken. You are very thin.'], ['Abuela Rosa', 'Los hombres armados vienen todos los días. Yo no tengo miedo.', 'The armed men come every day. I am not afraid.']],
+  ba: [['Abuela Flor', 'Come, pollito. Estás muy delgado.', 'Eat, little chicken. You are very thin.'], ['Abuela Flor', 'Los hombres armados vienen todos los días. Yo no tengo miedo.', 'The armed men come every day. I am not afraid.']],
   teo: [['Tío Pepe', 'No duermo. Descanso los ojos.', "I'm not sleeping. I'm resting my eyes."], ['Tío Pepe', '¿Quieres un taxi? Es una broma. Estoy de descanso.', 'Do you want a taxi? It is a joke. I am on a break.']],
   mai: [['Doña Marta', '¿Sabes las noticias? Yo lo sé todo.', 'Do you know the news? I know everything.'], ['Doña Marta', '¡Compra algo! Si no compras, escucha.', 'Buy something! If you are not buying, listen.']],
   dung: [['Agente Diego', 'Estoy trabajando. Miro a todos con mucha atención.', 'I am working. I look at everyone very carefully.']],
@@ -442,7 +443,7 @@ const CARDS = [
 // ===================== DICTIONARY: tap a Spanish word =====================
 // "word|English|simple Spanish definition (optional)"
 const DICT_RAW = `
-a|to, at
+a|to, at|Indica dirección: "Voy a casa."
 a la derecha|on the right
 a la izquierda|on the left
 abajo|down, below
@@ -456,9 +457,9 @@ adulta|adult (feminine)
 agua|water
 ahora|now
 ajustes|settings
-al|to the (a + el)
+al|to the (a + el)|A + el. "Voy al pueblo."
 al lado|next to it, beside
-algo|something
+algo|something|Una cosa. No sabes qué es.
 allí|there
 ametralladora|machine gun
 amuleto|charm, amulet
@@ -503,7 +504,7 @@ brazo|arm
 brújula|compass
 buena|good (feminine)
 buenas|good (feminine plural)
-buenos|good (plural)
+buenos|good (plural)|Lo contrario de "malos".
 bueno|good; well...
 busca|looks for
 buscan|they look for
@@ -558,18 +559,18 @@ comprado|bought
 comprar|to buy
 comprarlo|to buy it
 compras|you buy
-con|with
+con|with|Juntos. "Té con leche."
 contenta|happy (feminine)
 contentas|happy (feminine plural)
 contentos|happy (plural)
-contesta|answer! (to you)
+contesta|answer! (to you)|Del verbo contestar: responder.
 contrario|opposite
 lo contrario de|the opposite of
 corre|runs; run!
 corren|they run
 corres|you run
 corro|I run
-cosas|things
+cosas|things|Objetos o ideas.
 crees|you believe
 crees en|you believe in
 cruz|cross
@@ -584,7 +585,7 @@ da|gives
 dame|give me
 dar|to give
 dar un paso|to take a step
-de|of, from
+de|of, from|"La casa de la abuela" = la casa es de ella.
 de noche|at night
 de pie|standing up, on your feet
 dedo|finger
@@ -611,35 +612,35 @@ doble|double
 dobles|double (plural)
 doce|twelve
 donde|where
-dónde|where?
+dónde|where?|Preguntas por un lugar.
 duele|hurts
 me duele|it hurts me, my ... hurts
 duerme|sleeps
 duermen|they sleep
 duermes|you sleep
 duermo|I sleep
-día|day
-el|the (masculine)
-él|him, it
+día|day|Hay 24 horas en un día.
+el|the (masculine)|Va antes de una palabra: "el perro", "el día".
+él|him, he|Un hombre o un chico. "Él vive aquí."
 ella|her, it
 empieza|starts
 empuja|push! (to you)
-en|in, on, at
+en|in, on, at|Dentro de un lugar. "Estoy en casa."
 en el suelo|on the floor, down
 en todas partes|everywhere
 enciende|turn on! (to you)
 encontrar|to find
 enferma|ill, sick
 enseguida|at once, straight away
-entra|comes in, goes in
+entra|comes in, goes in|Del verbo entrar: pasar de fuera a dentro.
 entran|they come in
 entras|you go in
 eres|you are
-es|is
+es|is|Del verbo ser. "Es un día bonito."
 es de noche|it is night-time
 escopeta|shotgun
 escribes|you write
-escucha|listens; listen!
+escucha|listens; listen!|Del verbo escuchar: usar las orejas.
 escuchan|they listen
 escucho|I listen
 espaciadora|space (bar)
@@ -650,10 +651,10 @@ esta noche|tonight
 estar|to be (somewhere, or how you feel)
 este|this (masculine)
 estoy|I am
-está|is (somewhere, or how it is)
+está|is (somewhere, or how it is)|Del verbo estar. "¿Dónde está?"
 estáis|you (all) are
 están|they are
-estás|you are
+estás|you are|Del verbo estar. "¿Cómo estás?"
 estés|(don't) be
 familia|family
 fantasmas|ghosts
@@ -685,7 +686,7 @@ gusta|likes
 te gusta|you like
 ha|has
 habitación|room
-habla|speaks
+habla|speaks; speak! (to you)|Del verbo hablar: decir palabras.
 hablan|they speak
 hablas|you speak
 hablo|I speak
@@ -694,18 +695,18 @@ haces|you do
 hacia|towards
 hacia arriba|upwards
 hacia abajo|downwards
-hambre|hunger
+hambre|hunger|Cuando quieres comer.
 has|you have (done)
-hasta|until
+hasta|until|"Hasta pronto" = te veo pronto.
 hasta mañana|see you tomorrow
-hay|there is, there are
+hay|there is, there are|"Hay un gato" = un gato está aquí.
 haz|do! (to you)
 herido|hurt, injured
-hijo|son, child
+hijo|son, child; dear|Un niño de su padre y su madre. Las abuelas lo dicen con cariño.
 hijos|children
 hombre|man
 hora|time, hour
-hoy|today
+hoy|today|Este día. No es ayer y no es mañana.
 ido|gone
 se ha ido|has left
 instrucciones|instructions
@@ -714,7 +715,7 @@ izquierda|left (side)
 jardín|garden
 joystick|joystick, stick
 juego|game
-la|the (feminine)
+la|the (feminine)|Va antes de una palabra: "la casa", "la moto".
 lado|side
 lanzagranadas|grenade launcher
 larga|long (feminine)
@@ -727,10 +728,10 @@ lenta|slow (feminine)
 lentas|slow (feminine plural)
 lentos|slow (plural)
 levantarte|to get up
-llama|is called
+llama|is called; calls|Del verbo llamar. "Me llama" = me habla por teléfono.
 se llama|is called
 llamo|I call
-me llamo|my name is
+me llamo|my name is|Lo dices para decir tu nombre. "Me llamo Beni."
 llave|key
 lleno|full
 llevas|you carry
@@ -749,8 +750,8 @@ mantén|hold! (to you)
 mapa|map
 mata|kills; kill! (to you)
 mañana|morning; tomorrow
-me|me, myself
-mejor|better, best
+me|me, myself|"Me llamo" = mi nombre es.
+mejor|better, best|Más bueno.
 mes|month
 mesa|table
 meter|to put in
@@ -760,7 +761,7 @@ miedo|fear
 qué miedo|how scary!
 mirar|to look
 misterioso|mysterious
-misión|mission
+misión|mission|Un trabajo importante.
 mochila|backpack
 morir|to die
 muchas|many, a lot of (feminine)
@@ -773,7 +774,7 @@ muertas|dead (feminine plural)
 muertos|the dead; dead (plural)
 mueve|move! (to you)
 mujer|woman
-muy|very
+muy|very|Mucho. "Muy grande."
 muy bien|very good, well done
 muñeca|doll
 mágica|magic (feminine)
@@ -782,7 +783,7 @@ sala de máquinas|generator room
 más|more
 médico|doctor
 médicos|doctors
-nada|nothing
+nada|nothing|Cero cosas.
 nadie|nobody
 necesitas|you need
 negra|black (feminine)
@@ -824,11 +825,11 @@ pequeñas|small (feminine plural)
 pequeños|small (plural)
 perdido|lost
 has perdido|you have lost
-pero|but
+pero|but|Une dos ideas diferentes: "Es bonito, pero caro."
 persona|person
 personas|people
 pides|you ask for
-pie|foot
+pie|foot|"A pie" = caminando, sin vehículo.
 pierna|leg
 pies|feet
 planta|plant
@@ -836,7 +837,7 @@ plantas|plants
 poco|little, a bit
 un poco|a little
 ponte|stand, put yourself
-por|through, for, by
+por|through, for, by|"Por teléfono" = usando el teléfono.
 por aquí|through here, this way
 por la noche|at night
 por el día|during the day
@@ -844,7 +845,7 @@ porque|because
 preguntas|questions
 preparas|you prepare
 principio|beginning, start
-pronto|soon
+pronto|soon|En poco tiempo.
 puedes|you can
 puedo|I can
 puerta|door
@@ -853,12 +854,12 @@ pulgar|thumb
 pulsa|press! (to you)
 puntos|points
 páginas|pages
-que|that, which
+que|that, which|Une dos partes de una frase.
 querer|to want
 quieren|they want
 quieres|you want
 quiero|I want
-qué|what?, how!
+qué|what?, how!|Preguntas por una cosa. "¿Qué es?"
 ratón|mouse
 recto|straight
 reloj|clock, watch
@@ -892,22 +893,22 @@ sobre|on, over
 sois|you (all) are
 sol|sun
 soldados|soldiers
-solo|only, just; alone
+solo|alone; only|Sin otras personas.
 son|are; make (in sums)
 sopa|soup
 subfusil|submachine gun
 suelo|floor, ground
 suficientes|enough
 también|also, too
-te|you, yourself
-teléfono|phone
+te|you, yourself|"Te doy" = doy a ti.
+teléfono|phone|Con él hablas con personas que están lejos.
 tenemos|we have
 tenemos que|we have to
 tener|to have
-tengo|I have
-tiene|has
+tengo|I have|Del verbo tener. Es mío.
+tiene|has|Del verbo tener. "Ella tiene un puesto."
 tienen|they have
-tienes|you have
+tienes|you have|Del verbo tener. "¿Tienes hambre?"
 tienes que|you have to
 tirar|to throw
 toca|touch, tap! (to you)
@@ -923,11 +924,11 @@ tu|your
 tuyo|yours
 tú|you
 u|U (the key)
-un|a, one (masculine)
-una|a, one (feminine)
+un|a, one (masculine)|Un número: 1. "Un perro."
+una|a, one (feminine)|Un número: 1. "Una casa."
 uno|one
 usar|to use
-va|goes
+va|goes|Del verbo ir. "Va en moto."
 van|they go
 van a|they are going to
 vas|you go
@@ -941,25 +942,25 @@ veo|I see
 ves|you see
 vez|time (one time)
 vida|life, health
-vieja|old (feminine)
+vieja|old (feminine)|Tiene muchos años. Lo contrario de "joven".
 viejas|old (feminine plural)
 viejos|old (plural)
 viene|comes
 vienen|they come
 viva|alive (feminine)
 vivas|alive (feminine plural)
-vive|lives
+vive|lives|Del verbo vivir: su casa está en un lugar.
 viven|they live
 vivido|lived
 has vivido|you have survived
 vivos|alive (plural)
 volando|flying
 volver|to go back, to come back
-voy|I go, I'm going
+voy|I go, I'm going|Del verbo ir. "Voy a la tienda."
 voy a|I'm going to
 me voy|I'm going (away)
 vuelve|comes back
-y|and
+y|and|Une dos cosas: "té y pan".
 ya|already, now
 ya está|that's it, done
 ya no|no longer
@@ -970,10 +971,10 @@ en línea|online
 volvéis|you (all) go back
 todavía|still, yet
 contestas|you answer
-contestar|to answer
+contestar|to answer|Responder. Hablar cuando alguien te llama o pregunta.
 levantarse|to get up
 juntos|together
-cómo|how
+cómo|how|Preguntas la forma. "¿Cómo va?"
 decir|to say
 dejar|to leave, to let
 llamas|you call
@@ -1076,7 +1077,7 @@ cura|heals; heal!|
 herido|hurt, wounded|
 herida|hurt (feminine); wound|
 muerto|dead|
-vivo|alive|
+vivo|I live; alive|Del verbo vivir: tengo mi casa en un lugar. "Vivo en FreeLand."
 el suelo|the ground, floor|
 levántate|get up!|
 guardar|to keep, store|
@@ -1084,7 +1085,7 @@ guarda|keeps; store!|
 sacar|to take out|
 saca|takes out; take out!|
 la montaña|mountain|
-las montañas|mountains|
+las montañas|mountains|Tierra muy alta. Hace frío arriba.
 el mapa|map|
 la tienda|shop|
 el mercado|market|
@@ -1093,13 +1094,13 @@ la fábrica|factory|Un edificio donde se hacen cosas.
 la selva|jungle|Un bosque muy grande y caliente.
 el puerto|harbour, port|
 la playa|beach|
-el pueblo|village, town|
+el pueblo|village, town|Un lugar con casas y calles. Más pequeño que una ciudad.
 la ciudad|city|
-la abuela|grandmother|
-abuela|grandma|
+la abuela|grandmother|La madre de tu padre o de tu madre.
+abuela|grandma|La madre de tu padre o de tu madre.
 el tío|uncle|
-tío|uncle|
-doña|Mrs. (polite)|
+tío|uncle|El hermano de tu padre o de tu madre.
+doña|Mrs. (polite)|Una palabra de respeto para una señora.
 don|Mr. (polite)|
 hermano|brother|
 la vendedora|seller (female)|
@@ -1117,45 +1118,108 @@ el perro|dog|
 el robot|robot|
 el trabajo|job, work|
 trabajar|to work|
-la misión|mission|
+la misión|mission|Un trabajo importante.
 las misiones|missions|
 el contraataque|counterattack|
 la retirada|retreat|
 alto|stop! ; tall|
-cuidado|careful|
+cuidado|careful|Atención. Hay un peligro.
 rápido|fast, quickly|
 ahora|now|
-aquí|here|
+aquí|here|En este lugar, cerca de mí.
 allí|there|
-ve|go!|
-ven|come!|
+ve|go! (to you)|Del verbo ir. "Ve a casa."
+ven|come!|Del verbo venir: ir hacia la persona que habla.
 vamos|let's go|
 corre|runs; run!|
-sube|goes up; get in!|
+sube|goes up; get on! (to you)|Del verbo subir: ir arriba. "Sube a la moto."
 subirse|to get in, get on|
 bajar|to get off|
 conduce|drives; drive!|
 conducir|to drive|
 nuestro|our|
 nuestra|our|
-tu|your|
-mi|my|
+tu|your|Es de ti. "Tu teléfono."
+mi|my|Es de mí. "Mi casa."
 su|his, her, their|
 zona libre|free area|
 libre|free|
 conquistar|to conquer, take over|
 conquista|conquers; take over!|
 conquistada|taken, conquered|
-gracias|thank you|
+gracias|thank you|Lo dices cuando una persona te da algo o te ayuda.
 muchas gracias|thank you very much|
 por favor|please|
-hola|hello|
+hola|hello|Lo dices cuando ves a una persona.
 adiós|goodbye|
-bien|well, good|
-muy bien|very good|
+bien|well, good|Correcto. Sin problemas.
+muy bien|very good|Excelente. Todo está bien.
 mal|bad, badly|
-sí|yes|
-no|no, not|
+sí|yes|Lo contrario de "no".
+no|no, not|Lo contrario de "sí".
+beni|Beni (a boy's name, short for Benito)|Es el nombre de un chico. Beni es el héroe de esta historia.
+puerto nube|Puerto Nube (the name of the town)|Es el nombre del pueblo. Está cerca del mar.
+flor|flower; Flor (a woman's name)|Una planta bonita de muchos colores. También es un nombre de mujer.
+abuela flor|Grandma Flor|La abuela de Beni. Tiene un puesto de té en Puerto Nube.
+veinte|twenty|El número 20. Diez más diez.
+años|years|Un año tiene doce meses. "Tengo veinte años" = mi edad es 20.
+freeland|FreeLand (the name of the farm)|Es el nombre de una granja. Allí no entra la policía.
+granja|farm|Un lugar en el campo con animales: gallinas, cerdos, vacas.
+campo|countryside; field|Un lugar con árboles y animales, lejos de la ciudad.
+tranquilo|quiet, calm|Sin ruido y sin problemas.
+eso|that|Una cosa que dices o ves. "Eso" = esa cosa.
+pienso|I think|Yo pienso = tengo una idea en la cabeza.
+yo|I|La persona que habla. "Yo soy Beni."
+días|days|Una semana tiene siete días.
+dormiste|you slept|Del verbo dormir. Ayer por la noche tú dormiste.
+usted|you (polite)|"Tú" para hablar con una persona mayor o con respeto.
+soy|I am|Del verbo ser. "Yo soy Beni."
+necesito|I need|Yo necesito algo = es muy importante para mí, tengo que tenerlo.
+verte|to see you|Ver + te. Quiero estar contigo y mirarte.
+pasa|happens; comes in|"¿Qué pasa?" = ¿qué hay? ¿hay un problema?
+qué pasa|what's going on?|Preguntas esto cuando algo es raro o hay un problema.
+puesto|stall, stand|Una tienda pequeña en la calle.
+puesto de té|tea stand|Una tienda pequeña en la calle. Allí venden té.
+té|tea|Una bebida caliente. Se hace con hojas y agua.
+vale|OK|Dices "vale" cuando estás de acuerdo.
+moto|motorbike|Un vehículo con dos ruedas y motor.
+ten|have! (to you)|Del verbo tener. "Ten cuidado" = cuidado, mira bien.
+ten cuidado|be careful|Mira bien. Hay peligro.
+policía|police; police officer|Las personas que trabajan para la ley.
+quién|who?|Preguntas por una persona. "¿Quién es?"
+siéntate|sit down! (to you)|Pon tu cuerpo en una silla.
+seria|serious (feminine)|No ríe. Piensa en algo importante o triste.
+nunca|never|En ningún momento. Lo contrario de "siempre".
+conté|I told|Del verbo contar: decir una historia.
+conoces|you know (a person or place)|Tú conoces a alguien = ya lo viste antes.
+sixto|Sixto (a man's name)|Es el nombre de un hombre viejo. Vive en las montañas.
+tío sixto|Uncle Sixto|El mejor amigo del abuelo de Beni. Vive en una cueva.
+era|was|Del verbo ser, en el pasado. Antes él era joven.
+abuelo|grandfather|El padre de tu padre o de tu madre.
+hablaste|you spoke, you talked|Del verbo hablar, en el pasado.
+cueva|cave|Un agujero grande en una montaña. Es oscuro.
+ciego|blind|Una persona que no puede ver.
+toma|take!; drink! (to you)|Del verbo tomar. "Toma un té" = bebe un té.
+después|afterwards, later|Más tarde. Primero esto, después eso.
+doy|I give|Del verbo dar. Yo doy una cosa a otra persona.
+importante|important|Una cosa que es muy necesaria.
+despierta|wake up! (to you); awake|Abre los ojos. Ya no duermes.
+llaman|they call|Te llaman = alguien te habla por teléfono.
+te llaman|someone is calling you|Tu teléfono suena. Alguien quiere hablar contigo.
+entendiste|you understood|Del verbo entender, en el pasado.
+llamada|phone call|Cuando hablas por teléfono con otra persona.
+despertar|to wake up|Abrir los ojos después de dormir.
+completada|completed (feminine)|Terminada. No falta nada.
+secreto|secret|Una cosa que no dices a otras personas.
+pilar|Pilar (a woman's name)|Es el nombre de una mujer.
+doña pilar|Mrs Pilar|Una señora mayor que vive en la granja FreeLand.
+barco|boat|Un vehículo que va por el agua.
+gallinas|hens|Aves de granja. Nos dan huevos.
+turistas|tourists|Personas que visitan otro país o ciudad.
+buenos días|good morning|Lo dices por la mañana para saludar.
+hasta pronto|see you soon|Lo dices para decir adiós. Vas a ver a la persona otra vez pronto.
+mejor amigo|best friend|El amigo más importante para ti.
+a pie|on foot|Caminando, sin coche ni moto.
 `;
 const DICT = {};
 DICT_RAW.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); if (w && e) DICT[w.normalize('NFC').toLowerCase()] = { w, en: e, vi: v || '' }; });
@@ -2182,7 +2246,7 @@ function paintAtlas() {
 const SIGN_COLS = [['#c8322a', '#fff3c4'], ['#1f6f5c', '#fff'], ['#f2c230', '#7a1a14'], ['#1f4f98', '#fff'], ['#f4efe0', '#c8322a'], ['#7a2a8a', '#ffe9a0'], ['#20242a', '#ff7a1a'], ['#e85a8a', '#fff']];
 // Every sign in town is a word to learn: stand near a shop and press △ to read it.
 const SIGNS = [
-  { vi: 'PHỞ ABUELA ROSA', sub: 'Desde 1975 · Caldo secreto', en: "Grandma Rosa's · Since 1975 · Secret broth", c: 0 },
+  { vi: 'PHỞ ABUELA FLOR', sub: 'Desde 1975 · Caldo secreto', en: "Grandma Flor's · Since 1975 · Secret broth", c: 0 },
   { vi: 'CAFÉ DE LA MAÑANA', en: 'Morning Coffee', c: 1 }, { vi: 'TIENDA DE DOÑA BEA', en: "Auntie Ba's Grocery", c: 2 }, { vi: 'PELUQUERÍA', en: "Men's Haircuts", c: 3 },
   { vi: 'TALLER DE MOTOS', en: 'Motorbike Repairs', c: 4 }, { vi: 'PAN CALIENTE', en: 'Hot bread', c: 2 }, { vi: 'FARMACIA', en: 'Pharmacy', c: 1 }, { vi: 'TÉ HELADO · ZUMOS', en: 'Iced Tea · Sugarcane Juice', c: 4 },
   { vi: 'KARAOKE LA ROSA', en: 'Rose Karaoke', c: 5 }, { vi: 'TELÉFONOS', en: 'Phones', c: 3 }, { vi: 'SASTRERÍA', en: 'Tailor', c: 7 }, { vi: 'LIBRERÍA', en: 'Bookshop', c: 1 },
@@ -3517,7 +3581,7 @@ function buildTown() {
   cityBlock(114.5, -95.5, 134.5, -44.5, Object.assign({ sides: 'W' }, strip)); cityBlock(114.5, -35.5, 134.5, 15.5, Object.assign({ sides: 'W' }, strip));
   for (const [a, b] of [[-115.5, -40], [-40, 40], [40, 105.5]]) cityBlock(a, 24.5, b, 44.5, Object.assign({ sides: 'N' }, strip));
   // ===== Grandma's phở stall: an open-fronted shophouse in the middle of the north side of the main street =====
-  { const x = 0, zf = -48.5, w = 12.6, d = 13, z = zf - d / 2, g = wg('atl', x, z), y = 0.14; SPOT.stall = { x: 0, z: -44 }; LAND.push({ x: 0, z: -52, vi: 'Phở Abuela Rosa', en: "Grandma's stall" });
+  { const x = 0, zf = -48.5, w = 12.6, d = 13, z = zf - d / 2, g = wg('atl', x, z), y = 0.14; SPOT.stall = { x: 0, z: -44 }; LAND.push({ x: 0, z: -52, vi: 'Phở Abuela Flor', en: "Grandma's stall" });
     house(x, z - 0.01, 0, w, d, 3, { ground: 'wall', upper: 'upBalc', col: 0xf2c860, shop: true, sign: 0, signW: 9.5, awning: 'awnRed', noCol: true, plain: true });
     // the open front: cut a dark kitchen into the ground floor (painted over the wall), counter, pot, tables
     g.push(x, y, zf); g.tile(T.dark).color(0x40342a); g.quad([-5.6, 0, 0.02], [5.6, 0, 0.02], [5.6, 2.9, 0.02], [-5.6, 2.9, 0.02]);
@@ -5455,8 +5519,8 @@ const JOB_CAST = [
 const JOBS = [
   { id: 'onion', npc: 'ba', t: 'collect', time: 70, mesh: 'onion', pay: 30, title: ['Cebollas para la sopa', 'Spring onions for the soup'],
     pts: [[-18, -24], [14, -22], [-8, 4], [24, -4], [-29, -4], [6, -31]],
-    offer: [['Abuela Rosa', '¡Bin, no hay cebollas! Esta mañana el camión de las cebollas ha pasado por el mercado y hay cebollas por todas partes.', 'Bin, we are out of spring onions! The onion cart went through the market this morning and dropped them everywhere.'], ['Abuela Rosa', 'Recoge seis manojos para mí. Una sopa sin cebolla es como un pollo sin plumas.', 'Pick up six bunches for me. Soup without onions is like a chicken without feathers.'], ['Bin', 'Abuela… yo soy un pollo.', 'Grandma… I am a chicken.']],
-    obj: ['Recoge seis manojos de cebollas cerca del mercado.', 'Pick up six bunches of spring onions around the market.'], win: ['Abuela Rosa', '¡Qué bien huelen! Hoy mi sopa va a ser la mejor de la calle.', 'They smell wonderful! Today my soup will be the best on the street.'] },
+    offer: [['Abuela Flor', '¡Bin, no hay cebollas! Esta mañana el camión de las cebollas ha pasado por el mercado y hay cebollas por todas partes.', 'Bin, we are out of spring onions! The onion cart went through the market this morning and dropped them everywhere.'], ['Abuela Flor', 'Recoge seis manojos para mí. Una sopa sin cebolla es como un pollo sin plumas.', 'Pick up six bunches for me. Soup without onions is like a chicken without feathers.'], ['Bin', 'Abuela… yo soy un pollo.', 'Grandma… I am a chicken.']],
+    obj: ['Recoge seis manojos de cebollas cerca del mercado.', 'Pick up six bunches of spring onions around the market.'], win: ['Abuela Flor', '¡Qué bien huelen! Hoy mi sopa va a ser la mejor de la calle.', 'They smell wonderful! Today my soup will be the best on the street.'] },
   { id: 'lap', npc: 'teo', t: 'race', time: 65, pay: 35, title: ['Una vuelta al casco viejo', 'One lap of the old quarter'], need: () => G.flags.cub,
     cps: [[40, -40], [40, -100], [110, -100], [110, -40], [110, 20], [40, 20], [-40, 20], [-40, -40], [0, -40]],
     offer: [['Tío Pepe', 'Antes, tu abuelo y yo dábamos una vuelta al casco viejo en un minuto.', 'In the old days your grandpa and I could do a lap of the old quarter in just one minute.'], ['Tío Pepe', 'Prueba tú. Yo me quedo aquí con el reloj. Si me duermo… tú sigue.', 'You try. I will lie here and time you. If I fall asleep… just keep going.']],
@@ -5778,7 +5842,7 @@ const DUCKS = []; let TURBO = null;
 function initCast() {
   for (const k in NPCS) delete NPCS[k]; ANIMALS.length = 0; DUCKS.length = 0; PEDS.length = 0; VS.length = 0; PK.items.length = 0; PK.proj.length = 0; FX.p.length = 0; COP = null; COPS.length = 0; UNITS.length = 0; GRN.length = 0; TRC.length = 0; EP.length = 0; jobClean(); JOB.cur = null; G.chase = false; G.heat = 0;
   const N = (id, kind, name, en, s, anim, on) => { const n = addNPC(id, kind, name, s, anim, on); n.en = en; return n; };
-  N('ba', 'ba', 'Abuela Rosa', 'Grandma Hoa', SPOT.ba, 'cook'); N('teo', 'teo', 'Tío Pepe', 'Uncle Pepe', SPOT.teo, 'sleep'); N('mai', 'mai', 'Doña Marta', 'Miss Mai', SPOT.mai, 'hips');
+  N('ba', 'ba', 'Abuela Flor', 'Grandma Flor', SPOT.ba, 'cook'); N('teo', 'teo', 'Tío Pepe', 'Uncle Pepe', SPOT.teo, 'sleep'); N('mai', 'mai', 'Doña Marta', 'Miss Mai', SPOT.mai, 'hips');
   N('tho', 'tho', 'Don Tomás', 'Mr. Tomás', SPOT.tho, 'idle'); N('tam', 'tam', 'Hermano Tadeo', 'Brother Tadeo', SPOT.tam, 'idle'); N('ha', 'ha', 'Ana', 'Ana', SPOT.ha, 'hips'); N('vu', 'vu', 'Director Vargas', 'Director Vargas', SPOT.vu, 'hips'); N('dung', 'dung', 'Agente Diego', 'Officer Diego', SPOT.stall, 'hips', false);
   TEA.forEach((t, i) => { const n = N('tea' + i, 'vendor', 'La señora del té', 'the tea seller', { x: t.vx, z: t.vz, yaw: t.vyaw }, 'squat'); n.chat = 'vendor'; });
   // animals
@@ -7302,7 +7366,7 @@ function transBtn() { return `<button class="btn sm tr" type="button">${L('Trans
 function wireTrans(root) { root.querySelectorAll('.tr').forEach(b => b.onclick = e => { e.stopPropagation(); const box = b.closest('.card,.dlg'); box.classList.toggle('showen'); b.textContent = box.classList.contains('showen') ? L('Hide translation', 'Ẩn bản dịch') : L('Translate', 'Dịch'); }); }
 
 // ---------- dialogue and story cards (read aloud automatically) ----------
-const SPEAKER = { 'Lan': 'lan', 'El viejo Tigre': 'jMech', 'Abuela Rosa': 'ba', 'Tío Pepe': 'teo', 'Doña Marta': 'mai', 'Don Tomás': 'tho', 'Hermano Tadeo': 'tam', 'Ana': 'ha', 'Director Vargas': 'vu', 'Agente Diego': 'dung' };
+const SPEAKER = { 'Lan': 'lan', 'El viejo Tigre': 'jMech', 'Abuela Flor': 'ba', 'Tío Pepe': 'teo', 'Doña Marta': 'mai', 'Don Tomás': 'tho', 'Hermano Tadeo': 'tam', 'Ana': 'ha', 'Director Vargas': 'vu', 'Agente Diego': 'dung' };
 function speakerTalks(who) {
   for (const id in NPCS) { NPCS[id].a.talkT = 0; if (NPCS[id].a.anim === 'talk') NPCS[id].a.anim = NPCS[id].anim === 'sleep' ? 'hips' : NPCS[id].anim; }
   if (P.actor) P.actor.talkT = 0;
@@ -12061,6 +12125,138 @@ function roadLifeTick() {
   drawRoadLife();
 }
 
+// ===================== THE STORY: MISSION 1 "LA LLAMADA" (THE PHONE CALL) =====================
+// Single player only. Beni wakes up at FreeLand, Doña Pilar hears his phone, Grandma calls and asks him to come to her
+// tea stand in town. He takes a motorbike, drives to her and she starts to tell him about Uncle Sixto.
+// Progress is G.flags.story = { m: mission, s: step }. The Vietnamese build flips STV to true (vi/mk_vi.py).
+const STV = false;
+const ST = (es, vi) => STV ? vi : es;
+const ME = ST('Beni', 'Bin');
+const ST_TOWN = ST('Puerto Nube', 'Bến Mây');
+const STORY_M = { m: 1, s: 0 };
+const stOn = () => !NET.on && G.mode === 'play' && !(window.__TEST && !window.__STORY);
+const stF = () => G.flags.story || (G.flags.story = { m: 1, s: 0 });
+const gmName = () => NPCS.ba ? NPCS.ba.name : ST('Abuela Flor', 'Bà Hoa');
+const pilar = () => NPCS.farm0;
+// speaker names: the player's name moves the player's mouth
+const _speakerTalks0s = speakerTalks;
+speakerTalks = function (who) { return _speakerTalks0s(who === ME ? 'Bin' : who); };
+
+const M1_INTRO = [
+  [ST('Me llamo Beni. Tengo veinte años.', 'Tôi tên là Bin. Tôi hai mươi tuổi.'), 'My name is ' + ME + '. I am twenty years old.'],
+  [ST('Vivo en FreeLand, una granja en el campo. Aquí no entra la policía.', 'Tôi sống ở FreeLand, một trang trại ở nông thôn. Cảnh sát không vào đây.'), 'I live at FreeLand, a farm in the countryside. The police do not come in here.'],
+  [ST('Hoy es un día tranquilo. Eso pienso yo.', 'Hôm nay là một ngày yên bình. Tôi nghĩ vậy.'), 'Today is a quiet day. That is what I think.']
+];
+const M1_PILAR = () => [
+  [pilar().name, ST('¡Buenos días, Beni! ¿Dormiste bien?', 'Chào buổi sáng, Bin! Cháu ngủ ngon không?'), 'Good morning, ' + ME + '! Did you sleep well?'],
+  [ME, ST('Sí, gracias. ¿Y usted?', 'Dạ, cảm ơn cô. Còn cô thì sao?'), 'Yes, thank you. And you?'],
+  [pilar().name, ST('Muy bien. Escucha… ¿Es tu teléfono?', 'Cô khỏe. Nghe kìa… Điện thoại của cháu à?'), 'Very well. Listen… Is that your phone?']
+];
+const M1_CALL = () => [
+  [gmName(), ST('¿Beni? Soy yo, la abuela.', 'Bin hả? Bà đây.'), ME + '? It\'s me, Grandma.'],
+  [ME, ST('¡Hola, abuela! ¿Estás bien?', 'Dạ, con chào bà! Bà có khỏe không?'), 'Hello, Grandma! Are you OK?'],
+  [gmName(), ST('Sí, sí. Pero necesito verte hoy.', 'Bà khỏe. Nhưng bà cần gặp con hôm nay.'), 'Yes, yes. But I need to see you today.'],
+  [ME, ST('¿Hoy? ¿Qué pasa?', 'Hôm nay ạ? Có chuyện gì vậy bà?'), 'Today? What is going on?'],
+  [gmName(), ST('Por teléfono no, hijo. Ven a mi puesto de té, en Puerto Nube.', 'Không nói qua điện thoại được. Con đến quán trà của bà ở Bến Mây đi.'), 'Not on the phone, dear. Come to my tea stand in ' + ST_TOWN + '.'],
+  [ME, ST('Vale. Voy en moto.', 'Dạ. Con đi xe máy đến.'), 'OK. I\'ll come on a motorbike.'],
+  [gmName(), ST('Ten cuidado. Hay policía en el pueblo.', 'Cẩn thận nhé. Trong thị trấn có cảnh sát.'), 'Be careful. There are police in the town.'],
+  [ME, ST('Hasta pronto, abuela.', 'Con chào bà. Con đến ngay.'), 'See you soon, Grandma.']
+];
+// what did you understand? (asked straight after the call)
+const M1_QUIZ = () => [
+  { q: ST('¿Quién llama a Beni?', 'Ai gọi điện cho Bin?'), a: ST('La abuela', 'Bà'), opts: ST(['La abuela', 'Doña Pilar', 'La policía'], ['Bà', 'Cô Hồng', 'Cảnh sát']), en: 'Who calls ' + ME + '?', aen: 'Grandma' },
+  { q: ST('¿Dónde está el puesto de té?', 'Quán trà ở đâu?'), a: ST('En Puerto Nube', 'Ở Bến Mây'), opts: ST(['En Puerto Nube', 'En FreeLand', 'En las montañas'], ['Ở Bến Mây', 'Ở FreeLand', 'Ở trên núi']), en: 'Where is the tea stand?', aen: 'In ' + ST_TOWN },
+  { q: ST('¿Cómo va Beni?', 'Bin đi bằng gì?'), a: ST('En moto', 'Bằng xe máy'), opts: ST(['En moto', 'A pie', 'En barco'], ['Bằng xe máy', 'Đi bộ', 'Bằng thuyền']), en: 'How does ' + ME + ' travel?', aen: 'By motorbike' },
+  { q: ST('¿Qué hay en el pueblo?', 'Trong thị trấn có gì?'), a: ST('Policía', 'Cảnh sát'), opts: ST(['Policía', 'Gallinas', 'Turistas'], ['Cảnh sát', 'Gà', 'Khách du lịch']), en: 'What is there in the town?', aen: 'Police' }
+].map(q => ({ type: 'q', prompt: q.q, answer: q.a, options: shuffle(q.opts.slice()), vi: q.q + ' ' + q.a + '.', en: q.en + ' ' + q.aen + '.' }));
+const M1_GRANDMA = () => [
+  [gmName(), ST('¡Beni! Ven, siéntate. ¿Tienes hambre?', 'Bin! Lại đây, ngồi xuống. Con đói không?'), ME + '! Come, sit down. Are you hungry?'],
+  [ME, ST('No, abuela. ¿Qué pasa? Estás muy seria.', 'Dạ không. Có chuyện gì vậy bà? Trông bà buồn quá.'), 'No, Grandma. What is going on? You look very serious.'],
+  [gmName(), ST('Hijo, soy vieja. Y hay cosas que nunca te conté.', 'Con à, bà già rồi. Có những chuyện bà chưa bao giờ kể cho con.'), 'Dear, I am old. And there are things I never told you.'],
+  [gmName(), ST('¿Conoces al tío Sixto? Era el mejor amigo de tu abuelo.', 'Con có biết chú Sáu không? Chú ấy là bạn thân nhất của ông con.'), 'Do you know Uncle Sixto? He was your grandfather\'s best friend.'],
+  [ME, ST('No. Nunca me hablaste de él.', 'Dạ không. Bà chưa bao giờ nói về chú ấy.'), 'No. You never told me about him.'],
+  [gmName(), ST('Vive solo, en una cueva, en las montañas. No ve nada. Es ciego.', 'Chú ấy sống một mình trong một cái hang trên núi. Chú ấy không nhìn thấy gì. Chú ấy bị mù.'), 'He lives alone, in a cave, in the mountains. He cannot see anything. He is blind.'],
+  [gmName(), ST('Toma un té. Después te doy algo muy importante.', 'Uống trà đi con. Rồi bà sẽ đưa con một thứ rất quan trọng.'), 'Have some tea. Then I will give you something very important.']
+];
+// the steps of mission 1
+const M1 = [
+  { obj: () => [ST('Despierta.', 'Thức dậy.'), 'Wake up.'], t: () => ({ x: P.x, z: P.z }) },
+  { obj: () => [ST('Habla con ' + pilar().name + '.', 'Nói chuyện với ' + pilar().name + '.'), 'Talk to ' + pilar().name + '.'], t: () => ({ x: pilar().a.x, z: pilar().a.z }) },
+  { obj: () => [ST('Contesta el teléfono.', 'Nghe điện thoại.'), 'Answer the phone.'], t: () => ({ x: P.x, z: P.z }) },
+  { obj: () => [ST('Sube a una moto.', 'Lên một chiếc xe máy.'), 'Get on a motorbike.'], t: () => nearBike() },
+  { obj: () => [ST('Ve al puesto de té de la abuela, en ' + ST_TOWN + '.', 'Đến quán trà của bà ở ' + ST_TOWN + '.'), 'Go to Grandma\'s tea stand in ' + ST_TOWN + '.'], t: () => SPOT.ba },
+  { obj: () => [ST('Habla con la abuela.', 'Nói chuyện với bà.'), 'Talk to Grandma.'], t: () => NPCS.ba ? { x: NPCS.ba.a.x, z: NPCS.ba.a.z } : SPOT.ba }
+];
+function nearBike() {
+  let b = null, bd = 1e18;
+  for (const v of FARM.bikes) { const d = pdist(v.x, v.z); if (d < bd) { bd = d; b = v; } }
+  return b ? { x: b.x, z: b.z } : { x: FARM.x - 47, z: FARM.z - 20 };
+}
+function storyObjective() {
+  if (!stOn()) return null; const f = stF();
+  if (f.m === 1 && M1[f.s]) { const [vi, en] = M1[f.s].obj(); return { vi, en, t: M1[f.s].t(), story: true }; }
+  return null;
+}
+const _objective0s = objective;
+objective = function () {
+  const so = storyObjective(); if (so && !JOB.cur) return so;
+  return _objective0s();
+};
+function stSet(s) { const f = stF(); f.s = s; saveGame(); objectiveChanged(); }
+function stBanner(es, vi, en) { toast(ST(es, vi), en, 'good'); }
+// a phone that rings until you answer it
+const RING = { on: false, t: 0 };
+function ringTone() {
+  const c = SFX.ctx; if (!c) return;
+  try {
+    const t0 = c.currentTime, g = c.createGain(); g.gain.value = 0; g.connect(c.destination);
+    for (const f of [880, 1320]) { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + 1.0); }
+    for (let k = 0; k < 2; k++) { g.gain.setValueAtTime(0.0, t0 + k * 0.5); g.gain.linearRampToValueAtTime(0.09, t0 + k * 0.5 + 0.03); g.gain.setValueAtTime(0.09, t0 + k * 0.5 + 0.35); g.gain.linearRampToValueAtTime(0, t0 + k * 0.5 + 0.4); }
+  } catch (e) { }
+}
+function phoneCard() {
+  RING.on = true; RING.t = 0; ringTone();
+  openOv(`<div class="card story" style="text-align:center"><div class="eyebrow">📞 ${ST('Te llaman', 'Có cuộc gọi')}</div><h2 style="font-size:30px;margin:8px 0">👵 ${esc(gmName())}</h2><p class="en">${esc(gmName())} ${'is calling you.'}</p><div class="row" style="justify-content:center"><button class="btn pri" id="phAns">📱 ${ST('Contestar', 'Nghe máy')}</button></div></div>`);
+  ov.dataset.lock = '1';
+  $('#phAns').onclick = () => { RING.on = false; closeOv(); dialog(M1_CALL(), () => runQs(M1_QUIZ(), { title: ST('¿Entendiste la llamada?', 'Bạn có hiểu cuộc gọi không?'), sub: 'What did you understand?' }, () => { closeOv(); stSet(3); stBanner('Coge una moto. Las motos están junto a la valla.', 'Lấy một chiếc xe máy. Xe máy ở cạnh hàng rào.', 'Take a motorbike. The bikes are by the fence.'); })); };
+}
+function m1Start() {
+  story(M1_INTRO, 'Wake up', ST('Despertar', 'Thức dậy'), () => stSet(1));
+}
+function m1Done() {
+  addCoins(100); SFX.play('win');
+  const f = stF(); f.m = 2; f.s = 0; f.m1 = 1; saveGame();
+  openOv(`<div class="card story" style="text-align:center"><div class="eyebrow">${ST('Misión 1', 'Nhiệm vụ 1')} · ${ST('La llamada', 'Cuộc gọi')}</div><h2>✅ ${ST('¡Misión completada!', 'Hoàn thành nhiệm vụ!')}</h2><p class="en">Mission complete! +100 🪙</p><p>${glossHTML(ST('La abuela tiene un secreto. Muy pronto: la misión 2.', 'Bà có một bí mật. Sắp tới: nhiệm vụ 2.'))}</p><p class="en">Grandma has a secret. Coming very soon: mission 2.</p><div class="row" style="justify-content:center"><button class="btn pri" id="m1Ok">${ST('¡Vale!', 'Được!')}</button></div></div>`);
+  ov.dataset.lock = '1'; Speech.say(ST('¡Misión completada!', 'Hoàn thành nhiệm vụ!'), 2);
+  $('#m1Ok').onclick = () => { Speech.stop(); closeOv(); objectiveChanged(); };
+}
+// talking to people while the story needs them
+const _talkTo0s = talkTo;
+talkTo = function (id) {
+  if (stOn()) {
+    const f = stF();
+    if (f.m === 1 && f.s === 1 && id === 'farm0') { PRE.pending = id; dialog(M1_PILAR(), () => { stSet(2); setTimeout(() => { if (stF().s === 2 && !G.ov) phoneCard(); }, 900); }); return; }
+    if (f.m === 1 && f.s === 5 && id === 'ba') { PRE.pending = id; dialog(M1_GRANDMA(), () => m1Done()); return; }
+  }
+  return _talkTo0s(id);
+};
+const _questUpdate0s = questUpdate;
+questUpdate = function (dt) {
+  _questUpdate0s(dt);
+  if (!stOn()) return; const f = stF(); if (f.m !== 1) return;
+  if (f.s === 0 && !G.ov && !f.intro) { f.intro = 1; m1Start(); }
+  if (f.s === 2 && !G.ov) { RING.t += dt; if (RING.t > 1.5) { RING.t = 0; phoneCard(); } }
+  if (f.s === 3 && P.veh && P.veh.type !== 'goat' && P.veh.type !== 'buffalo') { stSet(4); stBanner('¡Bien! Ahora, a Puerto Nube. Sigue la flecha.', 'Tốt! Giờ đến Bến Mây. Đi theo mũi tên.', 'Good! Now to ' + ST_TOWN + '. Follow the arrow.'); }
+  if (f.s === 4 && SPOT.ba && pdist(SPOT.ba.x, SPOT.ba.z) < 14) { stSet(5); stBanner('Ya estás aquí. Baja de la moto y habla con la abuela.', 'Bạn đến rồi. Xuống xe và nói chuyện với bà.', 'You are here. Get off the bike and talk to Grandma.'); }
+};
+// a saved game from before the story: the story starts the next time you play (single player)
+const _startGame0s = startGame;
+startGame = function (cont) {
+  _startGame0s(cont);
+  const f = G.flags.story; if (f && f.m === 1 && f.s === 0) f.intro = 0;
+  if (cont && f && f.m === 1 && f.s === 2) RING.t = 0;
+};
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -12139,7 +12335,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { STORY: { stF, M1, phoneCard, m1Done, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
