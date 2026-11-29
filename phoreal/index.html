@@ -7867,6 +7867,7 @@ renderQ = function () {
   if (q.type === 'drag') {
     ins.textContent = L('Drag the right word into the gap (or tap it).', 'Kéo từ đúng vào chỗ trống (hoặc chạm vào từ).'); pr.innerHTML = glossHTML(q.prompt).replace('___', blank);
     opts.querySelectorAll('.opt').forEach(b => { b.classList.add('chip'); b.onclick = e => { if (b._moved) { b._moved = false; return; } answerQ(b); }; dragChip(b, () => answerQ(b)); });
+    setTimeout(() => { const c = $('#qClue'); if (c && !c.onclick) c.onclick = () => { $('#qClueT').hidden = false; c.disabled = true; }; }, 0);
   }
   if (q.type === 'type') {
     ins.textContent = L(`Type the missing word (it means "${q.hint}"). Tone marks are nice but not required.`, `Gõ từ còn thiếu (nghĩa là "${q.hint}"). Có dấu thì tốt, không dấu cũng được.`); pr.innerHTML = glossHTML(q.prompt).replace('___', blank);
@@ -7874,12 +7875,14 @@ renderQ = function () {
     const inp = $('#qType'), go = () => { const t = inp.value.trim(); if (!t) return; const b = document.createElement('button'); const ok = deTone(t) === deTone(q.answer); b.dataset.a = ok ? q.answer : t; q.typed = t; answerQ(b); inp.disabled = true; };
     $('#qCheck').onclick = go; inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); go(); } }; setTimeout(() => inp.focus(), 50);
   }
+  if (q.type === 'drag' && q.en && !$('#qClue')) { opts.insertAdjacentHTML('afterend', `<div style="margin-top:8px"><button class="btn sm" id="qClue">💡 ${L('Clue', 'Gợi ý')}</button><p class="en" id="qClueT" hidden style="margin-top:6px">${esc(q.en)}</p></div>`); }
   if (q.type === 'order') {
     ins.textContent = L('Put the words in the right order. Tap a word to move it; hold a word to see what it means.', 'Sắp xếp các từ theo đúng thứ tự. Chạm để chuyển từ; giữ lâu để xem nghĩa.');
     pr.innerHTML = `<div class="small">${q.mumble ? glossHTML(q.mumble) : ''}</div><div id="ordLine" class="ordline" style="min-height:46px;border-bottom:2px solid #c9a24a;display:flex;flex-wrap:wrap;gap:6px;padding:6px 0"></div>`;
-    opts.innerHTML = `<div id="ordBank" style="display:flex;flex-wrap:wrap;gap:6px"></div><button class="btn pri" id="ordCheck" style="margin-top:10px">${L('Check', 'Kiểm tra')}</button>`;
+    opts.innerHTML = `<div id="ordBank" style="display:flex;flex-wrap:wrap;gap:6px"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" id="ordCheck" style="flex:1">${L('Check', 'Kiểm tra')}</button>${q.en ? `<button class="btn" id="qClue" style="flex:0 0 auto;width:auto">💡 ${L('Clue', 'Gợi ý')}</button>` : ''}</div><p class="en" id="qClueT" hidden style="margin-top:8px">${esc(q.en || '')}</p>`;
     const line = $('#ordLine'), bank = $('#ordBank');
     q.words.forEach(w => { const c = document.createElement('button'); c.className = 'btn sm chip'; c.textContent = w; c.dataset.w = w; holdGloss(c); c.onclick = () => { if (c._held) { c._held = false; return; } (c.parentNode === bank ? line : bank).append(c); }; bank.append(c); });
+    if ($('#qClue')) $('#qClue').onclick = () => { $('#qClueT').hidden = false; $('#qClue').disabled = true; };
     $('#ordCheck').onclick = () => { const got = [...line.children].map(c => c.dataset.w).join(' '); if (!got) return; const want = q.answer.replace(/[.,!?;]/g, '').toLowerCase(); const b = document.createElement('button'); b.dataset.a = got === want ? q.answer : got; answerQ(b); $('#ordCheck').disabled = true; };
   }
 };
