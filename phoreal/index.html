@@ -691,7 +691,7 @@ hablan|they speak|Del verbo hablar.
 hablas|you speak
 hablo|I speak
 hacer|to do, to make|Un verbo muy importante: "hacer la comida".
-haces|you do
+haces|you do|Del verbo hacer: tú haces.
 hacia|towards|En dirección a.
 hacia arriba|upwards|En dirección arriba.
 hacia abajo|downwards
@@ -877,7 +877,7 @@ rápidos|fast (plural)|Con mucha velocidad.
 sala|room, hall|Una habitación grande.
 sale|goes out|Del verbo salir.
 salen|they go out
-salgo|I go out
+salgo|I go out|Del verbo salir: yo salgo.
 sangre|blood
 se|himself, herself, itself|Va con verbos: "se llama", "se está bien".
 sed|thirst|Cuando quieres beber.
@@ -3196,6 +3196,21 @@ ayer|yesterday|El día antes de hoy.
 las manos|the hands|Las tenemos al final de los brazos.
 venir|to come|Ir hacia aquí.
 conoce|knows|Del verbo conocer: él conoce un sitio o a una persona.
+peor|worse|Más malo.
+vámonos|let's go|Nos vamos ahora.
+señores|lords, gentlemen|Hombres importantes.
+señores de la guerra|warlords|Jefes con armas y soldados.
+respetan|they respect|Del verbo respetar: ellos le respetan.
+mía|mine (feminine)|Que es de mí.
+guardias|guards|Hombres que vigilan un sitio.
+los guardias|the guards|Hombres que vigilan un sitio.
+miran|they look at|Del verbo mirar: ellos miran.
+ibas|you were going|Del verbo ir: tú ibas.
+decides|you decide|Del verbo decidir: tú decides.
+tú decides|you decide|Tú eliges qué hacer.
+dispares|(you) shoot|Del verbo disparar: no dispares.
+no dispares|don't shoot|No uses la pistola.
+débil|weak|Sin fuerza.
 `;
 const DICT = {};
 DICT_RAW.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); if (w && e) DICT[w.normalize('NFC').toLowerCase()] = { w, en: e, vi: v || '' }; });
@@ -15274,6 +15289,128 @@ jobDraw = function (dt) {
   a.y = inTun() ? P.y : groundY(a.x, a.z); if (Math.abs(a.y - P.y) > 3) a.y = P.y; a.roll = a.pitch = 0; poseActor(a, dt); drawActor(a);
 };
 
+// ===================== CHAPTER 2, MISSION 7 "EL RESCATE" (THE RESCUE) =====================
+// No letter, all action. Beni and Sixto come up the ladder inside the Hawks' northern base. Beni fights the guards and finds
+// Lucía tied up. Dámaso is there; he aims at Lucía and Sixto takes the bullet. The player chooses: kill Dámaso, or spare
+// him and leave him disgraced in front of his men. Then Beni takes Lucía to Grandma's tea stand.
+const DAMASO = ST('Dámaso', 'Đạt');
+CAST.damaso = { f: 22, shirt: 0x24262a, front: 0xc89a2a, pants: 0x24262a, sleeve: 'long', collar: 0xc89a2a, fat: 1.15, hat: 'cap', hatC: 0x24262a };
+const M7S = { guards: [], spawnT: 0, pa: null, warned: false };
+const m7Base = () => BASES[3];
+const m7Cell = () => m7Cell.s || (m7Cell.s = freeSpot(m7Base().x - 6, m7Base().z - 8, 1));
+const m7Alive = () => M7S.guards.filter(u => !u.dead && UNITS.indexOf(u) >= 0);
+const _initCast7 = initCast;
+initCast = function () {
+  _initCast7();
+  if (!NPCS.damaso) { addNPC('damaso', 'damaso', DAMASO, { x: 0, z: -12, yaw: 0 }, 'hips', false); NPCS.damaso.en = ST('Dámaso', 'Đạt'); NPCS.damaso.mute = true; }
+  M7S.key = '';
+};
+SPEAKER[DAMASO] = 'damaso';
+function m7Place() {
+  const f = G.flags.story || { m: 1, s: 0 }, key = f.m + ':' + f.s + ':' + (f.dk === undefined ? '' : f.dk);
+  if (f.m === 7 && f.s === 0 && NPCS.lucia && !NPCS.lucia.on) M7S.key = '';
+  if (key === M7S.key) return; M7S.key = key;
+  const L = NPCS.lucia, D = NPCS.damaso, S = NPCS.sx2; if (!L || !D || !S) return;
+  if (f.m !== 7) { D.on = false; if (f.m > 7) S.on = false; return; }
+  const c = m7Cell();
+  if (f.s === 0) { placeNPC('lucia', c.x, c.z, 0, 'sit'); L.mute = true; D.on = false; S.on = false; return; }
+  if (f.s >= 1) { L.on = false; L.mute = false; placeNPC('sx2', c.x + 2, c.z + 2, 0.8, 'down'); S.mute = true; if (f.dk === 1) { placeNPC('damaso', c.x - 3, c.z + 4, 2, 'down'); D.mute = true; } else D.on = false; }
+}
+const M7_SCENE = () => [
+  [LUCIA, ST('¡Beni! ¡Estás aquí!', 'Bin! Anh đến rồi!'), ME + '! You are here!'],
+  [DAMASO, ST('Sabía que ibas a venir, chico.', 'Tao biết mày sẽ đến mà, thằng nhóc.'), 'I knew you were going to come, kid.'],
+  [DAMASO, ST('Esta tierra es mía. Y ella también.', 'Đất này là của tao. Cả cô ta cũng vậy.'), 'This land is mine. And so is she.'],
+  [DAMASO, ST('Adiós, Lucía.', 'Vĩnh biệt, Lan.'), 'Goodbye, ' + LUCIA + '.'],
+  [SIXTO_NAME, ST('¡No!', 'Không!'), 'No!']
+];
+const M7_SIXTO = () => [
+  [ME, ST('¡Tío! ¡Tío Sixto!', 'Chú ơi! Chú Sáu!'), 'Uncle! Uncle ' + ST('Sixto', 'Sáu') + '!'],
+  [SIXTO_NAME, ST('Beni… Hace cincuenta años, seis hombres murieron aquí abajo.', 'Bin… Năm mươi năm trước, sáu người đã chết ở dưới này.'), ME + '… Fifty years ago, six men died down here.'],
+  [SIXTO_NAME, ST('Hoy no muere nadie más de mi familia.', 'Hôm nay không ai trong gia đình chú phải chết nữa.'), 'Today nobody else from my family dies.'],
+  [SIXTO_NAME, ST('Ya salgo del túnel, Lorenzo. Ya salgo.', 'Anh Lâm ơi, em ra khỏi địa đạo rồi. Em ra rồi.'), 'I am coming out of the tunnel, ' + ST('Lorenzo', 'Lâm') + '. I am coming out.'],
+  [DAMASO, ST('¡Espera! ¡Espera, chico! No dispares.', 'Khoan! Khoan đã, thằng nhóc! Đừng bắn.'), 'Wait! Wait, kid! Don\'t shoot.']
+];
+const M7_KILL = () => [
+  [ME, ST('Esto es por Tito. Y por mi madre. Y por Sixto.', 'Cái này là cho bé Tí. Cho mẹ tao. Và cho chú Sáu.'), 'This is for ' + ST('Tito', 'Tí') + '. And for my mother. And for ' + ST('Sixto', 'Sáu') + '.']
+];
+const M7_SPARE = () => [
+  [ME, ST('No. Vete. Tus hombres te miran.', 'Không. Cút đi. Người của mày đang nhìn.'), 'No. Go. Your men are watching you.'],
+  [ME, ST('Ahora todos saben que eres débil. Eso es peor.', 'Giờ ai cũng biết mày yếu. Như thế còn tệ hơn.'), 'Now everyone knows you are weak. That is worse.'],
+  [DAMASO, ST('Esto no termina aquí, chico.', 'Chuyện này chưa xong đâu, thằng nhóc.'), 'This does not end here, kid.']
+];
+const M7_GO = () => [
+  [LUCIA, ST('Beni… Vámonos a casa. Por favor.', 'Bin… Mình về nhà đi. Em xin anh.'), ME + '… Let\'s go home. Please.']
+];
+const M7_GMA = () => [
+  [gmName(), ST('¡Lucía! ¡Gracias a Dios!', 'Lan! Ơn trời!'), LUCIA + '! Thank God!'],
+  [gmName(), ST('¿Y Sixto? ¿Dónde está Sixto?', 'Còn chú Sáu? Chú Sáu đâu?'), 'And ' + ST('Sixto', 'Sáu') + '? Where is ' + ST('Sixto', 'Sáu') + '?'],
+  [ME, ST('Murió por Lucía, abuela. En el túnel.', 'Chú ấy chết để cứu Lan, bà ạ. Trong địa đạo.'), 'He died for ' + LUCIA + ', Grandma. In the tunnel.'],
+  [gmName(), ST('En el túnel… Por fin descansa.', 'Trong địa đạo… Cuối cùng chú ấy cũng được yên nghỉ.'), 'In the tunnel… At last he can rest.']
+];
+const M7 = [
+  { obj: () => { const n = m7Alive().length; return n ? [ST('Lucha contra los guardias y busca a ' + LUCIA + '. Quedan ' + n + '.', 'Đánh bọn lính gác và tìm ' + LUCIA + '. Còn ' + n + ' tên.'), 'Fight the guards and find ' + LUCIA + '. ' + n + ' left.'] : [ST('Busca a ' + LUCIA + '.', 'Tìm ' + LUCIA + '.'), 'Find ' + LUCIA + '.']; }, t: m7Cell },
+  { obj: () => [ST('Lleva a ' + LUCIA + ' al puesto de té de la abuela.', 'Đưa ' + LUCIA + ' đến quán trà của bà.'), 'Take ' + LUCIA + " to Grandma's tea stand."], t: () => SPOT.ba }
+];
+const _storyObjective7 = storyObjective;
+storyObjective = function () {
+  const o = _storyObjective7(); if (o || !stOn()) return o; const f = stF();
+  if (f.m !== 7 || !M7[f.s]) return null; const [vi, en] = M7[f.s].obj(); return { vi, en, t: M7[f.s].t(), story: true };
+};
+// the choice: kill Dámaso, or spare him
+function m7Choice() {
+  const f = stF();
+  openOv(`<div class="card story" style="text-align:center"><div class="eyebrow">${ST('Tú decides', 'Bạn quyết định')}</div><h2>${glossHTML(ST('¿Qué haces con Dámaso?', 'Bạn làm gì với Đạt?'))}</h2><p class="en">What do you do with ${esc(DAMASO)}?</p><div class="row" style="justify-content:center;gap:12px"><button class="btn" id="m7Kill">🔫 ${ST('Matarlo', 'Giết hắn')}</button><button class="btn pri" id="m7Spare">✋ ${ST('Dejarlo vivir', 'Tha cho hắn')}</button></div><p class="en small">Kill him · Let him live</p></div>`);
+  ov.dataset.lock = '1'; Speech.say(ST('¿Qué haces con Dámaso?', 'Bạn làm gì với Đạt?'), 2);
+  const after = () => dialog(M7_GO(), () => { M7S.busy = false; stSet(1); stBanner('Lucía va contigo. Llévala con la abuela.', 'Lan đi với bạn. Đưa cô ấy về với bà.', LUCIA + ' comes with you. Take her to Grandma.'); });
+  $('#m7Kill').onclick = () => { Speech.stop(); closeOv(); f.dk = 1; dialog(M7_KILL(), () => { SFX.play('shot'); const D = NPCS.damaso; D.a.anim = D.anim = 'down'; D.mute = true; saveGame(); setTimeout(after, 900); }); };
+  $('#m7Spare').onclick = () => { Speech.stop(); closeOv(); f.dk = 0; dialog(M7_SPARE(), () => { NPCS.damaso.on = false; saveGame(); after(); }); };
+}
+function m7Scene() {
+  const f = stF(), c = m7Cell(), D = NPCS.damaso;
+  // Dámaso's men hold their fire: the base goes quiet while he talks
+  for (let i = UNITS.length - 1; i >= 0; i--) { const u = UNITS[i]; if (u.gang === 3 && u.side !== 'ally' && Math.hypot(u.a.x - c.x, u.a.z - c.z) < 120) UNITS.splice(i, 1); }
+  P.hp = Math.max(P.hp || 0, hpMax ? hpMax() * 0.6 : 60);
+  placeNPC('damaso', c.x - 3, c.z + 4, Math.atan2(c.x - (c.x - 3), c.z - (c.z + 4)), 'hips'); D.mute = true;
+  dialog(M7_SCENE(), () => {
+    SFX.play('shot'); f.sxDead = 1; saveGame();
+    placeNPC('sx2', c.x + 0.8, c.z + 1.2, 0.8, 'down'); NPCS.sx2.mute = true;
+    setTimeout(() => dialog(M7_SIXTO(), () => m7Choice()), 700);
+  });
+}
+const _questUpdate7 = questUpdate;
+questUpdate = function (dt) {
+  _questUpdate7(dt);
+  if (!NPCS.damaso) return; m7Place();
+  if (!stOn()) return; const f = stF(); if (f.m !== 7) return;
+  if (f.s === 0) {
+    const B = m7Base(), c = m7Cell(), near = pdist(B.x, B.z) < 160;
+    // the guards: ten near the ladder and around the cell, brought back if you leave and come again
+    if (near && !m7Alive().length && !M7S.g7) { M7S.g7 = 1; const ex = m6Exit(); M7S.guards = spawnMilitia(3, (ex ? ex.hx : B.x) * 0.5 + c.x * 0.5, (ex ? ex.hz : B.z) * 0.5 + c.z * 0.5, 6, { hp: 6 }).concat(spawnMilitia(3, c.x + 6, c.z + 6, 4, { hp: 6 })); for (const u of M7S.guards) { u.alert = true; u.m7 = 1; } objectiveChanged(); }
+    if (M7S.g7 && pdist(B.x, B.z) > 400) { M7S.g7 = 0; for (const u of m7Alive()) { const i = UNITS.indexOf(u); if (i >= 0) UNITS.splice(i, 1); } M7S.guards = []; }
+    if (!G.ov && !M7S.busy && pdist(c.x, c.z) < 7) {
+      const left = m7Alive().filter(u => Math.hypot(u.a.x - c.x, u.a.z - c.z) < 40).length;
+      if (left) { if (!M7S.warned) { M7S.warned = true; stBanner('Todavía hay guardias cerca. ¡Cuidado!', 'Vẫn còn lính gác ở gần. Cẩn thận!', 'There are still guards nearby. Careful!'); } }
+      else if (M7S.g7) { M7S.busy = true; m7Scene(); }
+    }
+  }
+  if (f.s === 1 && !G.ov && SPOT.ba && pdist(SPOT.ba.x, SPOT.ba.z) < 14) {
+    f.s = 2; dialog(M7_GMA(), () => { f.m = 8; f.s = 0; f.m7 = 1;
+      missionCard(7, 'El rescate', 'Giải cứu', 'The rescue', 300, f.dk === 1 ? 'Dámaso está muerto. Pero hay cuatro señores de la guerra más. Fin del capítulo 2.' : 'Dámaso vive, pero sus hombres ya no le respetan. Fin del capítulo 2.', f.dk === 1 ? 'Đạt đã chết. Nhưng còn bốn lãnh chúa nữa. Hết chương 2.' : 'Đạt còn sống, nhưng người của hắn không còn nể hắn nữa. Hết chương 2.', f.dk === 1 ? DAMASO + ' is dead. But there are four more warlords. End of chapter 2.' : DAMASO + ' lives, but his men no longer respect him. End of chapter 2.'); });
+  }
+};
+// Lucía rides on the back (or walks beside you) on the way to Grandma
+const _jobDraw7 = jobDraw;
+jobDraw = function (dt) {
+  _jobDraw7(dt);
+  const f = G.flags.story; if (!f || f.m !== 7 || f.s !== 1) return;
+  const a = M7S.pa || (M7S.pa = Object.assign(newActor('lucia', P.x - 1, P.z - 1, 0), { y: groundY(P.x - 1, P.z - 1) }));
+  const pv = P.veh; if (pv && pv.def && pv.def.seat && pv.def.kind !== 'heli') { seatPassenger(a, pv, dt); return; }
+  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), bx = P.x - cy * 0.8 - sy * 0.3, bz = P.z + sy * 0.8 - cy * 0.3, d = Math.hypot(bx - a.x, bz - a.z);
+  if (d > 25) { a.x = bx; a.z = bz; } else if (d > 0.4) { const sp = Math.min(d * 3, 7) * dt; a.x += (bx - a.x) / d * sp; a.z += (bz - a.z) / d * sp; a.yaw = Math.atan2(bx - a.x, bz - a.z); }
+  a.speed = d > 0.4 ? Math.min(d * 3, 7) : 0; a.anim = a.speed > 4.5 ? 'run' : a.speed > 0.2 ? 'walk' : 'idle';
+  a.y = groundY(a.x, a.z); if (Math.abs(a.y - P.y) > 3) a.y = P.y; a.roll = a.pitch = 0; poseActor(a, dt); drawActor(a);
+};
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -15352,7 +15489,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
