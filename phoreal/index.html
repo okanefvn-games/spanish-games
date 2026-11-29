@@ -3195,7 +3195,8 @@ function terrainChunk(cx, cz, N, span = 96) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = idx[j * (N + 1) + i], b = a + 1, c = a + N + 1, d = c + 1; g.tri(a, c, b); g.tri(b, c, d); }
   return { g, top };
 }
-function buildTerrain() {
+function buildTerrain() { const T0 = terrainH, TC = new Map(); terrainH = (x, z) => { const k = Math.round(x * 4) * 1e7 + Math.round(z * 4); let h = TC.get(k); if (h === undefined) { h = T0(x, z); TC.set(k, h); } return h; }; try { buildTerrain0(); } finally { terrainH = T0; } }
+function buildTerrain0() {
   // land in 96 m squares; out in the high mountains, where nobody drives, four of them are drawn as one coarser square
   const col = [0, 0, 0, 0], tiles = [];
   for (let sz = -11; sz < 10; sz++) for (let sx = -19; sx < 9; sx++) {
@@ -3208,7 +3209,7 @@ function buildTerrain() {
   for (const [cx, cz, span] of tiles) {
     const x0 = cx * span, z0 = cz * span, { g, top } = terrainChunk(cx, cz, 16, span);
     // far away the same square of land is drawn with a sixteenth of the triangles, with a skirt to hide the seams
-    const lo = new Geo(), M = 4, CC = span / M, li = [], vert = (x, z, drop) => { const h = terrainH(x, z), e = 3, nx = terrainH(x - e, z) - terrainH(x + e, z), nz = terrainH(x, z - e) - terrainH(x, z + e), l = Math.hypot(nx, 2 * e, nz); landColor(x, z, h, 2 * e / l, col); lo.r = col[0] * 255; lo.g = col[1] * 255; lo.b = col[2] * 255; lo.a = clamp(col[3], 0, 1) * 255; return lo.v(x, h - drop, z, nx, 2 * e, nz, 0, 0); };
+    const lo = new Geo(), M = 8, CC = span / M, q2 = CC / 2, li = [], vert = (x, z, drop) => { const h = Math.min(terrainH(x, z), terrainH(x - q2, z), terrainH(x + q2, z), terrainH(x, z - q2), terrainH(x, z + q2), terrainH(x - q2, z - q2), terrainH(x + q2, z + q2), terrainH(x - q2, z + q2), terrainH(x + q2, z - q2)), e = 3, nx = terrainH(x - e, z) - terrainH(x + e, z), nz = terrainH(x, z - e) - terrainH(x, z + e), l = Math.hypot(nx, 2 * e, nz); landColor(x, z, h, 2 * e / l, col); lo.r = col[0] * 255; lo.g = col[1] * 255; lo.b = col[2] * 255; lo.a = clamp(col[3], 0, 1) * 255; return lo.v(x, h - drop, z, nx, 2 * e, nz, 0, 0); };
     for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) li.push(vert(x0 + i * CC, z0 + j * CC, 0));
     for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const a = li[j * (M + 1) + i], b = a + 1, c = a + M + 1, d = c + 1; lo.tri(a, c, b); lo.tri(b, c, d); }
     for (let i = 0; i < M; i++) for (const [ax, az, bx, bz] of [[x0 + i * CC, z0, x0 + (i + 1) * CC, z0], [x0 + (i + 1) * CC, z0 + span, x0 + i * CC, z0 + span], [x0, z0 + (i + 1) * CC, x0, z0 + i * CC], [x0 + span, z0 + i * CC, x0 + span, z0 + (i + 1) * CC]]) { const a = vert(ax, az, 0), b = vert(bx, bz, 0), c = vert(bx, bz, 9), d = vert(ax, az, 9); lo.tri(a, b, c); lo.tri(a, c, d); }
