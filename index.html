@@ -34,6 +34,7 @@ a small,button.opt small{display:block;font-weight:400;font-size:14px;opacity:.8
   <h1 id="gTitle">Games</h1><p id="gSub"></p>
   <a id="gWar" href="phoreal/">Warlord<small>Open world · up to 10 players online</small></a>
   <a id="gGhost" href="ghost-month/">Ghost Month<small>Zombies · up to 10 players online</small></a>
+  <button class="opt" id="gSwap" style="background:#2f6f8f">🇪🇸 Switch to Spanish</button>
   <button class="back" data-go="s2">← Change language</button>
   <button class="back" data-go="s0" style="margin-top:4px">Change name</button>
 </div>
@@ -46,6 +47,8 @@ function games(l) {
   document.getElementById('gSub').textContent = vi ? 'Choose a game' : 'Choose a game (A1 Spanish)';
   document.getElementById('gWar').href = vi ? 'phoreal/vi.html' : 'phoreal/';
   const g = document.getElementById('gGhost'); g.classList.toggle('off', vi); g.innerHTML = vi ? 'Ghost Month<small>Coming soon in Vietnamese</small>' : 'Ghost Month<small>Zombies · up to 10 players online</small>';
+  const sw = document.getElementById('gSwap'); sw.textContent = vi ? '🇪🇸 Switch to Spanish' : '🇻🇳 Switch to Vietnamese';
+  sw.onclick = () => { const n = vi ? 'es' : 'vi'; st.set('learn', n); games(n); };
   show('s3');
 }
 document.querySelectorAll('[data-speak]').forEach(b => b.onclick = () => { st.set('speak', b.dataset.speak); show('s2'); });
