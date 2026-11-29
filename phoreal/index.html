@@ -5076,7 +5076,7 @@ function updatePlayer(dt) {
     if (P.moving && !tooSteep(P.x, P.z, P.x + mx, P.z + mz, 1.6)) { P.x += mx * spd * dt; P.z += mz * spd * dt; if (!P.aim) P.yaw = lerpAngle(P.yaw, Math.atan2(mx, mz), 12 * dt); if (running && grounded && Math.random() < dt * 4) puff(P.x, P.y + 0.05, P.z, 1, [200, 190, 170], 0.5); }
     else spd = 0;
   }
-  if (P.aim) { P.yaw = cam.yaw + Math.PI; if (G.time - P.aimT > 12) P.aim = false; const gd = heldGun(); if (gd && gd.auto && IN.held.sq) fireGun(); aimPull(dt); }
+  if (P.aim) { P.yaw = cam.yaw + Math.PI; if (!P.scope && G.time - P.aimT > 12) P.aim = false; const gd = heldGun(); if (gd && gd.auto && IN.held.sq) fireGun(); aimPull(dt); }
   P.speed = P.moving && P.stun <= 0 ? spd : 0;
   _vp.x = P.x; _vp.z = P.z; resolve(_vp, 0.34, P.y, 1.6); propsNear(_vp.x, _vp.z, 1.2, p => { const dx = _vp.x - p.x, dz = _vp.z - p.z, d = Math.hypot(dx, dz), rr = p.def.r + 0.3; if (d < rr && d > 1e-4 && P.y < p.y + (p.def.h || 1)) { _vp.x = p.x + dx / d * rr; _vp.z = p.z + dz / d * rr; } });
   P.x = clamp(_vp.x, WORLD.x0, WORLD.x1); P.z = clamp(_vp.z, WORLD.z0, WORLD.z1);
@@ -5088,7 +5088,7 @@ function updatePlayer(dt) {
   a.x = P.x; a.y = P.y + (prone ? 0.2 : 0); a.z = P.z; a.yaw = P.yaw; a.speed = spd; a.roll = P.dodgeT > 0 ? 0.5 * (P.dodgeX * r.x + P.dodgeZ * r.z) : 0; a.pitch = P.stun > 0.55 ? (1 - P.stun) * 8 : prone ? Math.PI / 2 - 0.08 : 0;
   a.pk = 1 - clamp(P.kickT / 0.32, 0, 1);
   a.anim = P.stun > 0.5 ? 'fall' : P.stun > 0 ? 'down' : prone ? 'crawl' : P.slapT > 0 ? 'slap' : P.kickT > 0 ? 'peck' : P.throwT > 0 ? 'throw' : P.air ? (P.flapT > 0 ? 'flap' : 'jump') : P.aim ? (heldGun() ? 'aim' : 'windup') : P.moving ? (P.stance === 'crouch' ? 'sneak' : spd > 4 ? 'run' : 'walk') : P.stance === 'crouch' ? 'squat' : 'idle';
-  a.vis = P.mode !== 'fp'; poseActor(a, G.ov ? G.adt : dt); drawActor(a); blobShadow(P.x, gy, P.z, 0.9, 0.9); if (a.vis && P.aim && heldGun()) drawHeldGun(a, heldGun().mesh);
+  a.vis = P.mode !== 'fp' && !P.scope; poseActor(a, G.ov ? G.adt : dt); drawActor(a); blobShadow(P.x, gy, P.z, 0.9, 0.9); if (a.vis && P.aim && heldGun()) drawHeldGun(a, heldGun().mesh);
 }
 
 // ===================== CAMERA =====================
@@ -7021,7 +7021,7 @@ layer.addEventListener('pointerdown', e => {
     joy.id = e.pointerId; const r = joyEl.getBoundingClientRect(); joy.hx = r.left + r.width / 2; joy.hy = r.top + r.height / 2; joy.r = r.width * 0.42;
     joy.cx = e.clientX; joy.cy = e.clientY; joyEl.style.transform = `translate(${joy.cx - joy.hx}px,${joy.cy - joy.hy}px)`; return;
   }
-  gests.set(e.pointerId, { pts: [{ x: e.clientX, y: e.clientY }], t0: performance.now(), x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, ax: e.clientX, ay: e.clientY, la: null, turn: 0, len: 0, look: false });
+  gests.set(e.pointerId, { pts: [{ x: e.clientX, y: e.clientY }], t0: performance.now(), x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, ax: e.clientX, ay: e.clientY, la: null, turn: 0, len: 0, look: false, area: 0, dyaw: 0, dap: 0, done: false });
 });
 layer.addEventListener('pointermove', e => {
   if (e.pointerId === joy.id) {
@@ -7030,17 +7030,34 @@ layer.addEventListener('pointermove', e => {
   }
   const g = gests.get(e.pointerId); if (!g) return;
   if (g.mouse) { if (e.buttons && P.mode !== 'fp') { lookDelta(e.clientX - g.x, e.clientY - g.y); } g.x = e.clientX; g.y = e.clientY; return; }
-  const x = e.clientX, y = e.clientY; g.len += Math.hypot(x - g.lx, y - g.ly);
-  const adx = x - g.ax, ady = y - g.ay; if (Math.hypot(adx, ady) > 9) { const a = Math.atan2(ady, adx); if (g.la !== null) g.turn += angDiff(g.la, a); g.la = a; g.ax = x; g.ay = y; }
+  const x = e.clientX, y = e.clientY; if (g.done) { g.lx = x; g.ly = y; return; }
+  g.len += Math.hypot(x - g.lx, y - g.ly);
+  const adx = x - g.ax, ady = y - g.ay; if (Math.hypot(adx, ady) > 6) { const a = Math.atan2(ady, adx); if (g.la !== null) g.turn += angDiff(g.la, a); g.la = a; g.area += strokeArea(g, x, y); g.ax = x; g.ay = y; }
   const el = performance.now() - g.t0, wait = (P.aim || P.mode === 'fp' || P.veh) ? 140 : 260;
-  if (!g.look && el > wait && Math.abs(g.turn) < 1.1 && Math.hypot(x - g.x0, y - g.y0) > 6) { g.look = true; lookDelta((x - g.x0) * 0.5, (y - g.y0) * 0.5); }
-  else if (g.look) lookDelta(x - g.lx, y - g.ly);
+  if (!g.look && !g.downT && el > wait && Math.abs(g.turn) < 1.1 && Math.hypot(x - g.x0, y - g.y0) > 6) { g.look = true; gestLook(g, (x - g.x0) * 0.5, (y - g.y0) * 0.5); }
+  else if (g.look && !g.downT) gestLook(g, x - g.lx, y - g.ly);
   g.lx = x; g.ly = y; g.cx = x; g.cy = y;
+  // a full circle counts the moment it closes, thumb still down; the rest of that stroke is then ignored
+  if (Math.abs(g.turn) > 5.0 && isCircle(g, x, y)) { g.done = true; gestUndoLook(g); gesture(g.turn > 0 ? 'cw' : 'ccw'); }
 });
+// circles may be wobbly, small or squashed: what counts is that the stroke goes round and encloses some area
+function gestLook(g, dx, dy) { const y0 = cam.yaw, a0 = cam.ap, p0 = cam.pitch; lookDelta(dx, dy); g.dyaw += cam.yaw - y0; g.dap += cam.ap - a0; g.dpi = (g.dpi || 0) + cam.pitch - p0; }
+function gestUndoLook(g) { cam.yaw -= g.dyaw; cam.ap = clamp(cam.ap - g.dap, -0.9, 0.9); cam.pitch = clamp(cam.pitch - (g.dpi || 0), 0.02, 1.25); g.dyaw = g.dap = g.dpi = 0; }
+function strokeArea(g, x, y) { return ((g.ax - g.x0) * (y - g.y0) - (x - g.x0) * (g.ay - g.y0)) / 2; }
+function isCircle(g, x, y) {
+  const area = g.area + strokeArea(g, x, y), per = g.len + Math.hypot(x - g.x0, y - g.y0), laps = Math.max(1, Math.abs(g.turn) / TAU);
+  return g.len > 50 && area * g.turn > 0 && 4 * Math.PI * Math.abs(area) * laps / (per * per) > 0.25;
+}
 // called every frame: a downward swipe that stays on the screen for a second means lie down
 function holdGestures() {
   const now = performance.now();
-  for (const g of gests.values()) { if (g.mouse || g.look || g.proned || g.cy === undefined) continue; const dx = g.cx - g.x0, dy = g.cy - g.y0; if (dy > 40 && dy > Math.abs(dx) * 1.3) { if (!g.downT) { g.downT = now; gesture('down'); } else if (now - g.downT > 900) { g.proned = true; gesture('prone'); } } }
+  for (const g of gests.values()) {
+    if (g.mouse || g.proned || g.done || Math.abs(g.turn || 0) > 1.6 || g.cy === undefined) continue;
+    if (g.look && !g.downT && now - g.t0 > 650) continue;
+    const dx = g.cx - g.x0, dy = g.cy - g.y0;
+    if (!g.downT && dy > 32 && dy > Math.abs(dx) * 1.4 && Math.abs(g.turn || 0) < 0.6) { g.downT = now; if (g.look) { gestUndoLook(g); g.look = false; } gesture('down'); }
+    else if (g.downT && now - g.downT > 800 && g.cy - g.y0 > 20) { g.proned = true; gesture('prone'); }
+  }
   if (IN.keys[' '] && IN.keys.j && P.downAt && G.time - P.downAt > 1 && P.stance === 'crouch') { P.downAt = 0; gesture('prone'); }
 }
 function endPointer(e) {
@@ -7048,10 +7065,13 @@ function endPointer(e) {
   const g = gests.get(e.pointerId); if (!g) return; gests.delete(e.pointerId);
   if (e.type === 'pointercancel') return;
   if (g.mouse) { if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 6 && performance.now() - g.t0 < 350) { press('sq'); release('sq'); } return; }
+  if (g.done) return;
+  if (Math.abs(g.turn) > 3.4 && isCircle(g, e.clientX, e.clientY)) { gestUndoLook(g); gesture(g.turn > 0 ? 'cw' : 'ccw'); return; }
+  // a downward swipe the frame loop had not caught yet still crouches, even if the camera had begun to follow it
+  if (!g.downT) { const ddx = e.clientX - g.x0, ddy = e.clientY - g.y0; if (ddy > 32 && ddy > Math.abs(ddx) * 1.4 && Math.abs(g.turn) < 0.6 && performance.now() - g.t0 < 900) { gestUndoLook(g); gesture('down'); return; } }
   if (g.look || g.downT) return;
   const dx = e.clientX - g.x0, dy = e.clientY - g.y0, dur = performance.now() - g.t0, disp = Math.hypot(dx, dy);
-  if (Math.abs(g.turn) > 4.3 && g.len > 110) gesture(g.turn > 0 ? 'cw' : 'ccw');
-  else if (dur < 450 && disp > 40) { if (Math.abs(dx) > Math.abs(dy)) gesture(dx > 0 ? 'right' : 'left'); else gesture(dy < 0 ? 'up' : 'down'); }
+  if (dur < 450 && disp > 40) { if (Math.abs(dx) > Math.abs(dy)) gesture(dx > 0 ? 'right' : 'left'); else gesture(dy < 0 ? 'up' : 'down'); }
 }
 layer.addEventListener('pointerup', endPointer); layer.addEventListener('pointercancel', endPointer);
 layer.addEventListener('contextmenu', e => e.preventDefault());
@@ -7144,10 +7164,10 @@ function openInventory() {
     else if (invTab === 'k') { const got = G.flags.cards || {}, ks = Object.keys(got); body = `<p class="small">${ks.length}/${CARDS.length} · Toca una tarjeta para oírla. <span class="en">Tap a card to hear it.</span></p>` + (ks.length ? `<div class="cards">${ks.map(i => `<button class="item" data-w="${i}"><b>${esc(CARDS[i][0])}</b><span>${esc(CARDS[i][1])}</span></button>`).join('')}</div>` : `<p class="small">Busca las tarjetas azules por el pueblo. <span class="en">Look for the blue cards around town.</span></p>`); }
     else if (invTab === 'c') body = `<div class="items">${CLOTHES.filter(c => !c.need || G.flags[c.need]).map(c => { const own = inv.owned[c.k] || !c.cost, on = inv.clothes === c.k; return `<button class="item ${on ? 'eq' : ''} ${own ? '' : 'lock'}" data-c="${c.k}"><b>${c.vi}</b><span>${c.en}</span>${on ? '<div class="badge">Llevas puesto · Wearing</div>' : own ? '' : `<div class="badge">${c.cost} monedas · ${L('tap to buy', 'toca para comprar')}</div>`}</button>`; }).join('')}</div><p class="small">Tienes ${G.coins} monedas. Tira cajas, sillas y robots para encontrar más. <span class="en">You have ${G.coins} coins. Knock over crates, stools and robots to find more.</span></p>`;
     else {
-      const keys = Object.keys(ITEMS).filter(k => ITEMS[k].cat === invTab && inv.has(k));
+      const keys = Object.keys(ITEMS).filter(k => ITEMS[k].cat === invTab && inv.has(k)); secItem();
       const extra = invTab === 'o' ? Object.keys(ITEMS).filter(k => ITEMS[k].cat === 'q' && (inv.has(k) || k === 'compass')) : [];
-      body = (keys.length || extra.length) ? `<div class="items">${keys.map(k => { const d = ITEMS[k], eq = inv.pri === k; const n = infAmmo(k) ? '∞' : inv.counts[k] > 1 ? '×' + inv.counts[k] : ''; return `<button class="item ${eq ? 'eq' : ''}" data-k="${k}"><b>${esc(d.vi)}</b><span>${esc(d.en)}</span><span class="n">${n}</span>${eq ? `<div class="badge">□ en la mano · in hand</div>` : d.use ? '<div class="badge">Toca para usar · tap to use</div>' : ''}</button>`; }).join('')}${extra.map(k => `<div class="item"><b>${esc(ITEMS[k].vi)}</b><span>${esc(ITEMS[k].en)}</span></div>`).join('')}</div>` : `<p class="small">Vacío. <span class="en">Empty.</span></p>`;
-      if (invTab === 'w') body += `<p class="small">Toca para cogerlo. Pulsa □ para apuntar y disparar o tirar. ○ siempre es picotear. <span class="en">Tap to hold. Press □ to aim and throw. ○ always pecks.</span></p>`;
+      body = (keys.length || extra.length) ? `<div class="items">${keys.map(k => { const d = ITEMS[k], alt = inv.alt === k, eq = inv.pri === k || alt; const n = infAmmo(k) ? '∞' : inv.counts[k] > 1 ? '×' + inv.counts[k] : ''; return `<button class="item ${eq ? 'eq' : ''}" data-k="${k}"><b>${esc(d.vi)}</b><span>${esc(d.en)}</span><span class="n">${n}</span>${alt ? `<div class="badge">○ segunda arma · on ○</div>` : eq ? `<div class="badge">□ en la mano · in hand</div>` : d.use ? '<div class="badge">Toca para usar · tap to use</div>' : ''}</button>`; }).join('')}${extra.map(k => `<div class="item"><b>${esc(ITEMS[k].vi)}</b><span>${esc(ITEMS[k].en)}</span></div>`).join('')}</div>` : `<p class="small">Vacío. <span class="en">Empty.</span></p>`;
+      if (invTab === 'w') body += `<p class="small">Toca un arma para cogerla: □ apunta y dispara, un círculo en el sentido del reloj mira por la mira, un círculo al revés recarga, ✕ la guarda. Toca una granada o una mina para ponerla en ○. <span class="en">Tap a gun to hold it: □ aims and fires, a clockwise circle looks down the sight, an anticlockwise circle reloads, ✕ puts it away. Tap a grenade or a mine to put it on ○ (your second weapon).</span></p>`;
     }
     openOv(`<div class="card"><div class="row" style="margin:0;justify-content:space-between;align-items:center"><div class="eyebrow">La bolsa <span class="en">Bag</span> · Salud <span class="en">energy</span> ${Math.round(P.hp)}% · ${G.coins} monedas</div><button class="btn sm" id="invClose">Cerrar <span class="en">Close</span></button></div><div class="tabs">${tabs.map(([k, v, e]) => `<button class="tab ${invTab === k ? 'on' : ''}" data-t="${k}">${v} <span class="en">${e}</span></button>`).join('')}</div>${body}</div>`);
     $('#invClose').onclick = () => closeOv();
@@ -7156,7 +7176,8 @@ function openInventory() {
       const k = b.dataset.k, d = ITEMS[k];
       if (d.potion) { usePotion(k); closeOv(); return; }
       if (d.use) { if (P.hp >= 100) { toast('No estás cansado.', 'You are not tired.'); return; } inv.take(k); P.hp = Math.min(100, P.hp + 40); SFX.play('ok'); render(); return; }
-      if (d.slot === 'pri') inv.pri = inv.pri === k ? null : k;
+      if (d.thr || d.mine) { inv.alt = k; if (inv.pri === k) inv.pri = null; }
+      else if (d.slot === 'pri') inv.pri = inv.pri === k ? null : k;
       if (!inv.pri) P.aim = false;
       Speech.say(d.vi, 1); render();
     });
@@ -7548,11 +7569,11 @@ function openHelp(back) {
     ['Swipe down', 'Deslizar hacia abajo', 'Crouch. Keep your thumb on the screen for a second to lie flat and crawl. Animals are less afraid of you low down.', 'Agacharse. Deja el dedo un segundo en la pantalla para tumbarte y gatear. Cuando estás abajo, los animales tienen menos miedo.'],
     ['Swipe left / right', 'Deslizar a izquierda / derecha', 'Dodge to the side.', 'Esquivar hacia un lado.'],
     ['Slow drag (right side)', 'Kéo chậm (bên phải)', 'Turn the camera.', 'Xoay camera.'],
-    ['Clockwise circle', 'Vẽ vòng thuận', 'Next song.', 'Đổi bài hát.'],
-    ['Anticlockwise circle', 'Vẽ vòng ngược', 'Whistle for your Cub. In a vehicle: headlights.', 'Huýt sáo gọi xe Cub. Trên xe: bật/tắt đèn.'],
-    ['✕', '✕', 'Action: talk, pick up, sit down for tea, get on any vehicle (even a moving one), read shop signs and notices. In a vehicle: hold to drive.', 'Hành động: nói chuyện, nhặt, ngồi uống trà, lên bất kỳ xe nào (kể cả xe đang chạy), đọc biển hiệu và thông báo. Trên xe: giữ để chạy.'],
+    ['Clockwise circle', 'Círculo en el sentido del reloj', 'With a gun: look down its sight (first person, zoomed in); circle again or press ✕ to stop. Every gun has its own sight. Without a gun: next song. Wobbly circles are fine.', 'Con un arma: mirar por la mira (primera persona, con zoom); otro círculo o ✕ para salir. Cada arma tiene su mira. Sin arma: la siguiente canción. Los círculos no tienen que ser perfectos.'],
+    ['Anticlockwise circle', 'Círculo al revés', 'With a gun: reload (an empty gun also reloads by itself). Without a gun: whistle for your Cub. In a vehicle: headlights.', 'Con un arma: recargar (un arma vacía también recarga sola). Sin arma: silbar a tu moto. En un vehículo: las luces.'],
+    ['✕', '✕', 'While aiming or looking through a sight: put the gun away. Otherwise, action: talk, pick up, sit down for tea, get on any vehicle (even a moving one), read shop signs and notices. In a vehicle: hold to drive.', 'Hành động: nói chuyện, nhặt, ngồi uống trà, lên bất kỳ xe nào (kể cả xe đang chạy), đọc biển hiệu và thông báo. Trên xe: giữ để chạy.'],
     ['□', '□', 'Tap once to aim, again to throw or fire what you hold (hold it with the rifle). At a tea stall: answer questions to rest. In a vehicle: brake or reverse; hold it while steering at speed to drift.', 'Bấm một lần để ngắm, lần nữa để ném hoặc bắn (giữ nút với súng trường). Ở quán trà: trả lời câu hỏi để nghỉ. Trên xe: phanh hoặc lùi; giữ nút khi đang đánh lái lúc chạy nhanh để drift.'],
-    ['○', '○', 'Peck. Press twice quickly to slap with your wings (harder, and it knocks people over). In a car: horn. On a motorbike: hold for a wheelie (tap for the horn). In a wheelie the bike takes off from the smallest bump, and letting go at speed makes it hop.', 'Mổ. Bấm nhanh hai lần để tát bằng cánh (mạnh hơn, làm người ta ngã). Trên ô tô: bóp còi. Trên xe máy: giữ để bốc đầu (bấm nhanh để bóp còi). Khi bốc đầu, xe bay lên ở mọi chỗ gồ ghề, và thả nút khi đang chạy nhanh thì xe nảy lên.'],
+    ['○', '○', 'Throw or set your second weapon (grenade, molotov, smoke, flash bang, sticky bomb, dynamite or mine; choose it in the bag). With none: peck. Press twice quickly to slap with your wings (harder, and it knocks people over). In a car: horn. On a motorbike: hold for a wheelie (tap for the horn). In a wheelie the bike takes off from the smallest bump, and letting go at speed makes it hop.', 'Mổ. Bấm nhanh hai lần để tát bằng cánh (mạnh hơn, làm người ta ngã). Trên ô tô: bóp còi. Trên xe máy: giữ để bốc đầu (bấm nhanh để bóp còi). Khi bốc đầu, xe bay lên ở mọi chỗ gồ ghề, và thả nút khi đang chạy nhanh thì xe nảy lên.'],
     ['△', '△', 'Jump; press again in the air to flap. Lying down: crouch, then stand, then jump (three quick taps). In a vehicle: get off.', 'Nhảy; bấm lần nữa khi đang nhảy để vỗ cánh. Khi nằm: ngồi dậy, đứng dậy, rồi nhảy (bấm nhanh ba lần). Trên xe: xuống xe.'],
     ['Bag', 'Túi', 'Map, things to use, objects, clothes, letters, word cards.', 'Bản đồ, đồ dùng, đồ vật, quần áo, thư, thẻ từ.']
   ];
@@ -9646,6 +9667,293 @@ drawCompass = function () {
   c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.fillStyle = '#f1e6cc'; c.fill(); c.restore();
 };
 
+// ===================== SCOPES, RELOADING AND THE SECOND WEAPON =====================
+// With a gun in your hand, a clockwise circle looks through its sight (first person, zoomed in). Every gun has its own
+// sight: iron sights, red dots, holographic windows, sniper lenses, shotgun beads, rocket rangefinders, bow pins and more.
+// An anticlockwise circle reloads. Guns hold a magazine; when it is empty they reload by themselves.
+// ✕ puts the gun away (aiming or scope). ○ throws or sets your second weapon: a grenade,
+// a molotov, smoke, a flash bang, a sticky bomb, dynamite or a mine. Choose it in the bag (Things to use).
+const SCOPES = {
+  pistol: { fov: 48, t: 'iron', v: 'notch', col: '#ffffff' }, revolver: { fov: 46, t: 'iron', v: 'bead', col: '#e8c050' },
+  deagle: { fov: 44, t: 'iron', v: 'dots3', col: '#7dff6a' }, magnum: { fov: 42, t: 'iron', v: 'tall', col: '#ff8a3a' },
+  dual: { fov: 50, t: 'iron', v: 'twin', col: '#ffffff' }, taser: { fov: 50, t: 'iron', v: 'bolt', col: '#f2e030' },
+  flare: { fov: 46, t: 'iron', v: 'wide', col: '#ff6a3a' },
+  uzi: { fov: 44, t: 'dot', v: 'red', col: '#ff2a2a' }, mpistol: { fov: 46, t: 'dot', v: 'green', col: '#3aff6a' },
+  p90: { fov: 40, t: 'dot', v: 'ring', col: '#ff3a3a' }, nailgun: { fov: 46, t: 'dot', v: 'nail', col: '#ffd21e' },
+  tommy: { fov: 42, t: 'open', v: 'ladder', col: '#d8b070' }, ak47: { fov: 40, t: 'open', v: 'hood', col: '#e8e0c8' },
+  m16: { fov: 34, t: 'open', v: 'carry', col: '#e8e8e8' },
+  rifle: { fov: 36, t: 'holo', v: 'circle', col: '#ff4a3a' }, scar: { fov: 30, t: 'holo', v: 'chevron', col: '#ff8a1e' },
+  mg: { fov: 38, t: 'holo', v: 'bigring', col: '#3aff8a' }, minigun: { fov: 44, t: 'holo', v: 'spin', col: '#5ad8ff', live: true },
+  sniper: { fov: 13, t: 'lens', v: 'mildot', col: '#0a0a0a', tint: 'rgba(40,90,140,.13)', ring: '#2a2a2a' },
+  bolt: { fov: 16, t: 'lens', v: 'post', col: '#0a0a0a', tint: 'rgba(140,110,40,.10)', ring: '#3a2a1a' },
+  lever: { fov: 24, t: 'lens', v: 'fine', col: '#1a1a1a', tint: 'rgba(160,120,60,.10)', ring: '#b08a40' },
+  shotgun: { fov: 50, t: 'ring', v: 'bead', col: '#ffffff' }, sawnoff: { fov: 54, t: 'ring', v: 'double', col: '#e8c050' },
+  autoshot: { fov: 50, t: 'ring', v: 'dots', col: '#ff5a5a' },
+  rpg: { fov: 34, t: 'range', v: 'stadia', col: '#141414' }, twinrpg: { fov: 36, t: 'range', v: 'twin', col: '#ff3a2a' },
+  gl: { fov: 40, t: 'range', v: 'leaf', col: '#f2e8c8' }, harpoon: { fov: 38, t: 'range', v: 'arrow', col: '#7ad8ff' },
+  bow: { fov: 40, t: 'bow', v: 'pins', col: '#f2e8c8' }, crossbow: { fov: 30, t: 'bow', v: 'chev', col: '#ff4a3a' },
+  laser: { fov: 34, t: 'sci', v: 'hex', col: '#5af0ff', live: true }, flame: { fov: 56, t: 'sci', v: 'heat', col: '#ff8a1e', live: true }
+};
+// how many shots a gun holds before it must reload, and how long reloading takes (seconds)
+const MAGS = {
+  pistol: [12, 1.2], revolver: [6, 1.8], deagle: [7, 1.4], magnum: [6, 1.9], dual: [30, 1.8], taser: [2, 1.4], flare: [1, 1.2],
+  uzi: [32, 1.5], mpistol: [25, 1.4], p90: [50, 1.8], nailgun: [60, 1.6], tommy: [50, 2.0], ak47: [30, 1.7], m16: [30, 1.6],
+  rifle: [30, 1.6], scar: [20, 1.7], mg: [100, 2.6], minigun: [200, 3.0], sniper: [5, 2.2], bolt: [5, 2.0], lever: [8, 2.0],
+  shotgun: [6, 2.0], sawnoff: [2, 1.3], autoshot: [10, 2.0], rpg: [1, 2.2], twinrpg: [2, 2.6], gl: [6, 2.2], harpoon: [1, 1.6],
+  bow: [1, 0.6], crossbow: [1, 1.6], laser: [40, 1.4], flame: [100, 2.2]
+};
+const SEC_ORDER = ['luudan', 'mine', 'molotov', 'humo', 'flash', 'lapa', 'dinamita'];
+P.scope = false; P.mags = {}; P.rl = null;
+const gunKey = () => { const d = inv.pri && ITEMS[inv.pri]; return d && d.gun && GUNS[d.gun] && !GUNS[d.gun].melee ? d.gun : null; };
+const scopeDef = () => SCOPES[gunKey()] || { fov: 40, t: 'dot', v: 'red', col: '#ff3a3a' };
+const magOf = gk => MAGS[gk] || [12, 1.5];
+function magLeft(k) {
+  const d = ITEMS[k], gk = d && d.gun; if (!gk) return 0; const size = magOf(gk)[0], have = infAmmo(k) ? 1e9 : (inv.counts[k] || 0);
+  if (P.mags[k] === undefined) P.mags[k] = Math.min(size, have); P.mags[k] = Math.min(P.mags[k], have); return P.mags[k];
+}
+// ---------- the scope ----------
+function scopeOn() {
+  if (!gunKey() || P.veh || P.tea || P.down) return false;
+  if (P.mode === 'fp') P.mode = null; P.aim = true; P.aimT = G.time; P.scope = true; cam.ap = clamp(cam.ap, -0.5, 0.5); SFX.play('pick');
+  if (!G.flags.tipScope) { G.flags.tipScope = 1; toast('Miras por la mira. □ dispara, otro círculo o ✕ para salir.', 'Looking down the sight. □ fires; another circle or ✕ to stop.'); }
+  return true;
+}
+function scopeOff() { P.scope = false; }
+function putAway() { const was = P.aim || P.scope || P.mode === 'fp'; P.scope = false; P.aim = false; if (P.mode === 'fp') P.mode = null; if (was) SFX.play('pick'); return was; }
+function scopeCheck() { if (P.scope && (!P.aim || !gunKey() || P.veh || P.tea || P.down || P.mode || G.mode !== 'play')) P.scope = false; }
+// ---------- reloading ----------
+function reloadStart(byHand) {
+  const k = inv.pri, gk = gunKey(); if (!gk || P.rl) return !!P.rl;
+  const size = magOf(gk)[0], m = magLeft(k), have = infAmmo(k) ? 1e9 : (inv.counts[k] || 0);
+  if (m >= size || have <= m) { if (byHand) toast(m >= size ? 'Ya está cargada.' : 'No tienes más balas.', m >= size ? 'It is already loaded.' : 'You have no more ammo.'); return false; }
+  P.rl = { k, t: 0, d: magOf(gk)[1] }; SFX.play('clank'); tutEvent('reload'); return true;
+}
+function reloadTick(dt) {
+  if (!P.rl) return; if (P.rl.k !== inv.pri || P.veh) { P.rl = null; return; }
+  P.rl.t += dt; if (P.rl.t < P.rl.d) return;
+  const k = P.rl.k, size = magOf(ITEMS[k].gun)[0]; P.mags[k] = Math.min(size, infAmmo(k) ? size : (inv.counts[k] || 0)); P.rl = null; SFX.play('pick');
+}
+// fire from the magazine; an empty one reloads by itself; looking through the sight makes the gun steadier
+const _fireGunR = fireGun;
+fireGun = function () {
+  const k = inv.pri, d = ITEMS[k], gk = gunKey(); if (!gk || P.veh) return _fireGunR();
+  if (P.rl) { if (!IN.held.sq || !GUNS[gk].auto) SFX.play('empty'); return; }
+  if (inv.has(k) && magLeft(k) <= 0) { SFX.play('empty'); reloadStart(false); return; }
+  const gd = GUNS[gk], s0 = gd.spread, t0 = P.lastShot; if (P.scope && s0) gd.spread = s0 * (gd.pellets ? 0.75 : 0.4);
+  try { _fireGunR(); } finally { gd.spread = s0; }
+  if (P.lastShot !== t0) { P.mags[k] = Math.max(0, magLeft(k) - 1); if (P.mags[k] <= 0 && inv.has(k)) setTimeout(() => { if (inv.pri === k && !P.rl) reloadStart(false); }, 250); }
+};
+// ---------- the second weapon on ○ ----------
+function secItem() {
+  let k = inv.alt; if (k && inv.has(k) && ITEMS[k] && (ITEMS[k].thr || ITEMS[k].mine)) return k;
+  k = SEC_ORDER.find(x => inv.has(x) && inv.pri !== x) || null; inv.alt = k; return k;
+}
+function useSecondary(k) {
+  const d = ITEMS[k], p = inv.pri, a = P.aim, ap = cam.ap;
+  if (d.mine) { if (G.time - (P.lastShot || -9) < 0.6) return; inv.pri = 'mine'; placeMine(); }
+  else { if (P.throwT > 0) return; inv.pri = k; P.yaw = cam.yaw + Math.PI; if (!a) cam.ap = 0.16; throwItem(k); cam.ap = ap; }
+  inv.pri = p === k ? (inv.has(k) ? k : null) : p; P.aim = a && !!inv.pri;
+  if (!inv.has(k)) { inv.alt = null; const n = secItem(); toast(n ? 'Ahora en ○: ' + ITEMS[n].vi : 'Ya no te quedan.', n ? 'Now on ○: ' + ITEMS[n].en : 'None left.'); }
+}
+const _actionOR = actionO;
+const _actionXR = actionX;
+actionX = function () { if (!P.veh && (P.aim || P.scope)) { putAway(); return; } return _actionXR(); };
+actionO = function () {
+  if (!P.veh && !P.tea && !P.mode && P.stun <= 0 && !P.down) { const k = secItem(); if (k) { useSecondary(k); return; } }
+  return _actionOR();
+};
+// ---------- circles ----------
+const _gestureR = gesture;
+gesture = function (g) {
+  if (G.mode !== 'play' || G.paused) return;
+  if (!P.veh && !P.tea && gunKey() && (g === 'cw' || g === 'ccw')) {
+    tutEvent('g_' + g);
+    if (g === 'cw') { if (P.scope) scopeOff(); else scopeOn(); return; }
+    if (!P.rl) reloadStart(true); return;
+  }
+  if (P.scope && (g === 'up' || g === 'left' || g === 'right')) return;
+  return _gestureR(g);
+};
+// looking round is slower the more the sight zooms in
+const _lookDeltaR = lookDelta;
+lookDelta = function (dx, dy) { if (P.scope) { const k = Math.max(0.2, scopeDef().fov / 62) * 1.1; return _lookDeltaR(dx * k, dy * k); } return _lookDeltaR(dx, dy); };
+// ---------- the first-person camera through the sight ----------
+const _updateCameraR = updateCamera;
+updateCamera = function (dt) {
+  scopeCheck();
+  if (!(G.mode === 'play' && P.scope && !(G.dcam && G.ov))) return _updateCameraR(dt);
+  const sd = scopeDef(), ey = P.y + eyeY() + 0.02, dx = -Math.sin(cam.yaw) * Math.cos(cam.ap), dy = Math.sin(cam.ap), dz = -Math.cos(cam.yaw) * Math.cos(cam.ap);
+  let cx = P.x + dx * 0.35, cy = ey, cz = P.z + dz * 0.35;
+  if (G.shake > 0.005) { const s = G.shake * 0.25; cx += rand(-s, s); cy += rand(-s, s); cz += rand(-s, s); G.shake *= Math.max(0, 1 - dt * 7); }
+  const tx = cx + dx * 10, ty = cy + dy * 10, tz = cz + dz * 10;
+  cam.fov += (sd.fov - cam.fov) * Math.min(1, dt * 9); cam.x = cx; cam.y = cy; cam.z = cz; cam.tx = tx; cam.ty = ty; cam.tz = tz; R.setCamera(cx, cy, cz, tx, ty, tz, cam.fov);
+};
+// ---------- drawing the sights ----------
+const SCV = { el: null, key: '', w: 0, h: 0 };
+function scopeCanvas() {
+  if (SCV.el) return SCV.el; const c = SCV.el = document.createElement('canvas'); c.id = 'scopeC';
+  c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none'; const hud = $('#hud'); hud.insertBefore(c, hud.firstChild); return c;
+}
+function drawScope(c, W, H, gk, t) {
+  if (!c.roundRect) c.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
+  const sd = SCOPES[gk] || scopeDef(), cx = W / 2, cy = H / 2, u = Math.min(W, H) / 100, col = sd.col;
+  c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
+  const ln = (x1, y1, x2, y2, w, s = col) => { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
+  const ring = (x, y, r, w, s = col, dash) => { c.strokeStyle = s; c.lineWidth = w; if (dash) c.setLineDash(dash); c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.setLineDash([]); };
+  const dot = (x, y, r, f = col, glow = 0) => { c.fillStyle = f; c.shadowColor = f; c.shadowBlur = glow; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.shadowBlur = 0; };
+  const poly = (pts, f) => { c.fillStyle = f; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) c.lineTo(p[0], p[1]); c.closePath(); c.fill(); };
+  const txt = (s, x, y, sz, f = col, al = 'center') => { c.fillStyle = f; c.font = `700 ${sz}px system-ui,sans-serif`; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y); };
+  const metal = (x, y, w, h, a = '#2a2c30', b = '#111214') => { const g = c.createLinearGradient(x, y, x, y + h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(x, y, w, h); };
+  // black all round a round lens, with a soft edge and a tinted glass
+  const lens = (r, tint, rim) => {
+    c.fillStyle = '#000'; c.beginPath(); c.rect(0, 0, W, H); c.arc(cx, cy, r, 0, TAU, true); c.fill();
+    const g = c.createRadialGradient(cx, cy, r * 0.8, cx, cy, r); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.85)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill();
+    if (tint) { c.fillStyle = tint; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill(); }
+    if (rim) ring(cx, cy, r + u * 0.6, u * 1.2, rim);
+  };
+  // a window you look through, with a thick frame (red dots and holographic sights)
+  const housing = (w, h, rad, frame, glass) => {
+    c.save(); c.fillStyle = frame; c.beginPath(); c.roundRect(cx - w / 2 - u * 3, cy - h / 2 - u * 3, w + u * 6, h + u * 6, rad + u * 2); c.roundRect(cx - w / 2, cy - h / 2, w, h, rad); c.fill('evenodd');
+    if (glass) { c.fillStyle = glass; c.beginPath(); c.roundRect(cx - w / 2, cy - h / 2, w, h, rad); c.fill(); }
+    metal(cx - u * 6, cy + h / 2 + u * 3, u * 12, H - (cy + h / 2 + u * 3), frame, '#0b0b0c'); c.restore();
+  };
+  // the back of the gun, coming up from the bottom of the screen
+  const slide = (w, a = '#26282c', b = '#0d0e10') => { w *= 0.7; metal(cx - w / 2, cy + u * 1.6, w, H - cy, a, b); };
+  const post = (w, top, f = '#141518') => { c.fillStyle = f; c.fillRect(cx - w / 2, cy + top, w, H * 0.3); };
+  if (sd.t === 'iron') {
+    if (sd.v === 'twin') {
+      for (const s of [-1, 1]) { const ox = cx + s * u * 16; metal(ox - u * 9, cy + u * 1.6, u * 7, H, '#26282c', '#0d0e10'); metal(ox + u * 2, cy + u * 1.6, u * 7, H, '#26282c', '#0d0e10'); c.fillStyle = '#141518'; c.fillRect(ox - u * 1, cy, u * 2, H * 0.3); dot(ox, cy + u * 0.6, u * 0.6, '#fff'); }
+      ring(cx, cy, u * 1.2, u * 0.35, 'rgba(255,255,255,.8)');
+    } else if (sd.v === 'bead') {
+      poly([[cx - u * 22, cy + u * 1.5], [cx - u * 3, cy + u * 1.5], [cx, cy + u * 5], [cx + u * 3, cy + u * 1.5], [cx + u * 22, cy + u * 1.5], [cx + u * 22, H], [cx - u * 22, H]], '#2a2420');
+      post(u * 1.2, u * 1.2, '#3a3a3a'); dot(cx, cy + u * 0.4, u * 1.1, col, u * 2);
+    } else if (sd.v === 'tall') {
+      slide(u * 46); c.fillStyle = '#000'; c.beginPath(); c.arc(cx, cy + u * 1.6, u * 4, 0, Math.PI); c.fill();
+      poly([[cx - u * 1.4, cy], [cx + u * 1.4, cy], [cx + u * 2.4, cy + u * 12], [cx - u * 2.4, cy + u * 12]], '#141518'); c.fillStyle = col; c.fillRect(cx - u * 0.9, cy + u * 0.6, u * 1.8, u * 3);
+    } else if (sd.v === 'wide') {
+      slide(u * 52, '#5a2414', '#200a06'); c.fillStyle = '#000'; c.beginPath(); c.arc(cx, cy + u * 1.6, u * 7, 0, Math.PI); c.fill(); ring(cx, cy, u * 7, u * 0.8, col);
+      c.fillStyle = '#141518'; c.fillRect(cx - u * 2, cy, u * 4, H * 0.3); dot(cx, cy + u * 0.8, u * 1, col, u * 2);
+    } else if (sd.v === 'bolt') {
+      slide(u * 40, '#3a3a14', '#121206'); for (const s of [-1, 1]) { c.fillStyle = col; c.fillRect(cx + s * u * 10 - u * 1, cy - u * 8, u * 2, u * 16); }
+      ring(cx, cy, u * 3, u * 0.5, col); txt('⚡ 11 m', cx, cy - u * 12, u * 3.4);
+    } else {
+      slide(u * 44); c.fillStyle = '#000'; c.fillRect(cx - u * 2.6, cy + u * 1.6, u * 5.2, u * 4); post(u * 2.2, 0);
+      if (sd.v === 'dots3') { dot(cx, cy + u * 1, u * 0.9, col, u * 2.5); dot(cx - u * 6, cy + u * 3.5, u * 0.9, col, u * 2.5); dot(cx + u * 6, cy + u * 3.5, u * 0.9, col, u * 2.5); }
+      else dot(cx, cy + u * 1, u * 0.8, '#fff');
+    }
+  } else if (sd.t === 'dot') {
+    if (sd.v === 'ring') { housing(u * 34, u * 24, u * 8, '#1c1f1a', 'rgba(255,120,80,.06)'); ring(cx, cy, u * 4, u * 0.45, col); dot(cx, cy, u * 0.6, col, u * 3); }
+    else if (sd.v === 'nail') { housing(u * 28, u * 28, u * 14, '#a88a10', 'rgba(255,220,60,.05)'); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a); ln(cx + ca * u * 3, cy + sa * u * 3, cx + ca * u * 8, cy + sa * u * 8, u * 0.6); poly([[cx + ca * u * 2, cy + sa * u * 2], [cx + ca * u * 3.4 - sa * u, cy + sa * u * 3.4 + ca * u], [cx + ca * u * 3.4 + sa * u, cy + sa * u * 3.4 - ca * u]], col); } }
+    else { housing(u * 26, u * 26, u * 13, '#16181a', 'rgba(120,180,255,.05)'); dot(cx, cy, u * 0.75, col, u * 3); if (sd.v === 'green') for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; ln(cx + Math.cos(a) * u * 3, cy + Math.sin(a) * u * 3, cx + Math.cos(a) * u * 5, cy + Math.sin(a) * u * 5, u * 0.45); } }
+  } else if (sd.t === 'open') {
+    if (sd.v === 'carry') {
+      c.fillStyle = 'rgba(12,12,14,.93)'; c.beginPath(); c.rect(0, 0, W, H); c.arc(cx, cy, u * 22, 0, TAU, true); c.fill(); ring(cx, cy, u * 22, u * 1.2, '#2a2c30');
+      for (const s of [-1, 1]) poly([[cx + s * u * 3.2, cy - u * 1], [cx + s * u * 4.2, cy - u * 1], [cx + s * u * 6, cy + u * 15], [cx + s * u * 4.2, cy + u * 15]], '#141518');
+      c.fillStyle = '#141518'; c.fillRect(cx - u * 0.8, cy, u * 1.6, u * 15);
+    } else if (sd.v === 'hood') {
+      slide(u * 50, '#3a2a1c', '#120c06'); c.fillStyle = '#000'; c.beginPath(); c.moveTo(cx - u * 4, cy + u * 1.6); c.lineTo(cx, cy + u * 4); c.lineTo(cx + u * 4, cy + u * 1.6); c.fill();
+      c.strokeStyle = '#141518'; c.lineWidth = u * 1.2; c.beginPath(); c.arc(cx, cy + u * 1.6, u * 5, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); post(u * 1.4, 0);
+    } else {
+      slide(u * 20, '#3a2c1c', '#120c06'); c.strokeStyle = col; c.lineWidth = u * 0.9; c.strokeRect(cx - u * 6, cy - u * 14, u * 12, u * 16);
+      for (let k = 1; k < 5; k++) { ln(cx - u * 6, cy - u * 14 + k * u * 3.2, cx - u * 3.5, cy - u * 14 + k * u * 3.2, u * 0.5); txt(String(k * 100), cx + u * 9, cy - u * 14 + k * u * 3.2, u * 2.4, col, 'left'); }
+      post(u * 1.6, 0); dot(cx, cy, u * 0.5, col);
+    }
+  } else if (sd.t === 'holo') {
+    housing(u * 44, u * 28, u * 3, '#1a1c1f', 'rgba(140,200,255,.06)'); c.shadowColor = col; c.shadowBlur = u * 2;
+    if (sd.v === 'circle') { ring(cx, cy, u * 6, u * 0.45); dot(cx, cy, u * 0.6); }
+    else if (sd.v === 'chevron') { c.strokeStyle = col; c.lineWidth = u * 0.6; c.beginPath(); c.moveTo(cx - u * 3, cy + u * 2.4); c.lineTo(cx, cy); c.lineTo(cx + u * 3, cy + u * 2.4); c.stroke(); for (let k = 1; k <= 3; k++) ln(cx - u * (2.2 - k * 0.4), cy + u * (3 + k * 2.4), cx + u * (2.2 - k * 0.4), cy + u * (3 + k * 2.4), u * 0.4); }
+    else if (sd.v === 'bigring') { ring(cx, cy, u * 10, u * 0.5); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; ln(cx + Math.cos(a) * u * 10, cy + Math.sin(a) * u * 10, cx + Math.cos(a) * u * 7, cy + Math.sin(a) * u * 7, u * 0.5); } dot(cx, cy, u * 0.5); }
+    else { c.save(); c.translate(cx, cy); c.rotate(t * 5); for (let k = 0; k < 6; k++) { c.rotate(TAU / 6); ln(u * 6, 0, u * 9, 0, u * 0.8); } c.restore(); ring(cx, cy, u * 11, u * 0.35, col, [u, u]); dot(cx, cy, u * 0.6); }
+    c.shadowBlur = 0;
+  } else if (sd.t === 'lens') {
+    const r = u * 44; lens(r, sd.tint, sd.ring);
+    if (sd.v === 'mildot') {
+      ln(cx - r, cy, cx + r, cy, u * 0.18, col); ln(cx, cy - r, cx, cy + r, u * 0.18, col);
+      for (const s of [-1, 1]) { ln(cx + s * r * 0.55, cy, cx + s * r, cy, u * 1.4, col); ln(cx, cy + s * r * 0.55, cx, cy + s * r, u * 1.4, col); }
+      for (let k = 1; k <= 5; k++) for (const s of [-1, 1]) { dot(cx + s * k * u * 4, cy, u * 0.45, col); dot(cx, cy + s * k * u * 4, u * 0.45, col); }
+      for (let k = 1; k <= 4; k++) txt(String(k * 2), cx + u * 2.4, cy + k * u * 4, u * 2, col, 'left');
+    } else if (sd.v === 'post') {
+      poly([[cx - u * 1.6, cy + r], [cx - u * 1.6, cy + u * 3], [cx, cy], [cx + u * 1.6, cy + u * 3], [cx + u * 1.6, cy + r]], col);
+      for (const s of [-1, 1]) c.fillRect(Math.min(cx + s * r, cx + s * u * 8), cy - u * 1.1, Math.abs(r - u * 8), u * 2.2);
+      ln(cx - u * 8, cy, cx + u * 8, cy, u * 0.25, col);
+    } else { ln(cx - r, cy, cx + r, cy, u * 0.25, col); ln(cx, cy - r, cx, cy + r, u * 0.25, col); ring(cx, cy, u * 2.4, u * 0.3, col); }
+  } else if (sd.t === 'ring') {
+    if (sd.v === 'dots') {
+      c.fillStyle = 'rgba(10,10,12,.9)'; c.beginPath(); c.arc(cx, cy, u * 22, 0, TAU); c.arc(cx, cy, u * 13, 0, TAU, true); c.fill();
+      post(u * 1.8, 0); dot(cx, cy + u * 0.6, u * 0.8, col, u * 3); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; dot(cx + Math.cos(a) * u * 8, cy + Math.sin(a) * u * 8, u * 0.5, 'rgba(255,255,255,.7)'); }
+    } else {
+      const two = sd.v === 'double'; poly([[cx - u * 1.6, cy + u * 0.8], [cx + u * 1.6, cy + u * 0.8], [cx + u * (two ? 12 : 9), H], [cx - u * (two ? 12 : 9), H]], '#1a1b1e');
+      if (two) for (const s of [-1, 1]) { c.fillStyle = '#0a0a0b'; c.beginPath(); c.ellipse(cx + s * u * 9, H, u * 8, u * 5, 0, Math.PI, TAU); c.fill(); }
+      else for (let k = 1; k < 7; k++) { const y = cy + u * 0.8 + (H - cy) * (k / 7) ** 1.6; ln(cx - u * (1.6 + 7.4 * (k / 7) ** 1.6), y, cx + u * (1.6 + 7.4 * (k / 7) ** 1.6), y, u * 0.3, '#3a3c40'); }
+      dot(cx, cy + u * 0.4, u * (two ? 1.1 : 0.9), col, u * 1.5); ring(cx, cy, u * (two ? 16 : 10), u * 0.3, 'rgba(255,255,255,.35)', [u * 1.2, u * 1.2]);
+    }
+  } else if (sd.t === 'range') {
+    if (sd.v === 'stadia') {
+      lens(u * 38, 'rgba(90,130,60,.16)', '#222'); poly([[cx - u * 2.2, cy + u * 2.2], [cx, cy], [cx + u * 2.2, cy + u * 2.2]], col);
+      for (let k = 1; k <= 4; k++) { const y = cy + k * u * 5; ln(cx - u * 2, y, cx + u * 2, y, u * 0.4, col); txt(String(k + 1), cx - u * 4.4, y, u * 2.2, col); }
+      ln(cx - u * 16, cy, cx - u * 6, cy, u * 0.4, col); ln(cx + u * 6, cy, cx + u * 16, cy, u * 0.4, col);
+      c.strokeStyle = col; c.lineWidth = u * 0.4; c.beginPath(); c.moveTo(cx - u * 26, cy - u * 10); c.quadraticCurveTo(cx - u * 20, cy + u * 6, cx - u * 12, cy + u * 18); c.stroke();
+    } else if (sd.v === 'twin') {
+      c.fillStyle = 'rgba(0,0,0,.92)'; c.beginPath(); c.rect(0, 0, W, H); c.moveTo(cx - u * 14 + u * 15, cy); c.arc(cx - u * 14, cy, u * 15, 0, TAU); c.moveTo(cx + u * 14 + u * 15, cy); c.arc(cx + u * 14, cy, u * 15, 0, TAU); c.fill('evenodd');
+      for (const s of [-1, 1]) { ring(cx + s * u * 14, cy, u * 4, u * 0.45); dot(cx + s * u * 14, cy, u * 0.5); }
+      ln(cx - u * 2, cy, cx + u * 2, cy, u * 0.5); ln(cx, cy - u * 2, cx, cy + u * 2, u * 0.5);
+    } else if (sd.v === 'leaf') {
+      slide(u * 16, '#3a3a2c', '#121208'); c.strokeStyle = col; c.lineWidth = u * 0.8; c.strokeRect(cx - u * 9, cy - u * 2, u * 18, u * 22);
+      for (let k = 0; k < 5; k++) { const y = cy + k * u * 4.4; ln(cx - u * 9, y, cx - u * 5, y, u * 0.5); ln(cx + u * 5, y, cx + u * 9, y, u * 0.5); txt(String(50 + k * 50), cx + u * 12, y, u * 2.2, col, 'left'); }
+      dot(cx, cy, u * 0.6, col);
+    } else {
+      const g = c.createRadialGradient(cx, cy, u * 20, cx, cy, Math.max(W, H) * 0.7); g.addColorStop(0, 'rgba(20,80,120,0)'); g.addColorStop(1, 'rgba(20,80,120,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      ring(cx, cy, u * 8, u * 0.6); poly([[cx, cy - u * 1.2], [cx - u * 1.6, cy + u * 2.4], [cx + u * 1.6, cy + u * 2.4]], col); ln(cx, cy + u * 2.4, cx, cy + u * 14, u * 0.6);
+    }
+  } else if (sd.t === 'bow') {
+    if (sd.v === 'pins') {
+      c.fillStyle = '#3a2614'; c.fillRect(cx - u * 30, 0, u * 7, H); ring(cx, cy + u * 4, u * 12, u * 1.6, '#1a1a1a');
+      const pins = [['#5aff6a', 10], ['#ffe23a', 20], ['#ff4a3a', 30]]; pins.forEach(([f, m], i) => { const y = cy + i * u * 4; ln(cx - u * 12, y, cx - u * 0.8, y, u * 0.5, '#888'); dot(cx, y, u * 0.8, f, u * 2); txt(m + ' m', cx + u * 4, y, u * 2.2, f, 'left'); });
+      ln(cx, H, cx, cy + u * 14, u * 1.2, '#c8b890'); poly([[cx, cy + u * 12], [cx - u * 1.4, cy + u * 15], [cx + u * 1.4, cy + u * 15]], '#8a8e94');
+    } else {
+      lens(u * 36, 'rgba(255,60,40,.05)', '#2a2420'); ln(cx - u * 36, cy, cx - u * 4, cy, u * 0.3, '#111'); ln(cx + u * 4, cy, cx + u * 36, cy, u * 0.3, '#111');
+      for (let k = 0; k < 4; k++) { const y = cy + k * u * 4.5; c.strokeStyle = col; c.lineWidth = u * 0.5; c.beginPath(); c.moveTo(cx - u * 2, y + u * 1.6); c.lineTo(cx, y); c.lineTo(cx + u * 2, y + u * 1.6); c.stroke(); if (k) txt(String(10 + k * 10), cx + u * 4, y + u * 0.6, u * 2, col, 'left'); }
+    }
+  } else if (sd.t === 'sci') {
+    if (sd.v === 'hex') {
+      const g = c.createRadialGradient(cx, cy, u * 24, cx, cy, Math.max(W, H) * 0.7); g.addColorStop(0, 'rgba(0,40,60,0)'); g.addColorStop(1, 'rgba(0,30,50,.7)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.shadowColor = col; c.shadowBlur = u * 2; c.strokeStyle = col; c.lineWidth = u * 0.4; c.beginPath(); for (let k = 0; k <= 6; k++) { const a = k * TAU / 6 + Math.PI / 6; c.lineTo(cx + Math.cos(a) * u * 9, cy + Math.sin(a) * u * 9); } c.stroke();
+      c.save(); c.translate(cx, cy); c.rotate(-t * 1.5); for (let k = 0; k < 3; k++) { c.rotate(TAU / 3); c.beginPath(); c.arc(0, 0, u * 14, 0, 0.6); c.stroke(); } c.restore();
+      dot(cx, cy, u * 0.5, col, u * 3); c.shadowBlur = 0; c.fillStyle = 'rgba(90,240,255,.05)'; for (let y = 0; y < H; y += u * 1.2) c.fillRect(0, y, W, u * 0.3);
+      txt('LÁSER · ' + (40 + Math.round(Math.sin(t * 3) * 4)) + ' °C', cx, cy + u * 20, u * 2.4);
+    } else {
+      const f = 0.5 + Math.sin(t * 13) * 0.08, g = c.createRadialGradient(cx, cy, u * 14, cx, cy, Math.max(W, H) * 0.65); g.addColorStop(0, 'rgba(255,120,20,0)'); g.addColorStop(1, `rgba(255,90,10,${f})`); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      ring(cx, cy, u * 12, u * 0.6, col, [u * 2, u]); ring(cx, cy + u * 40, u * 14, u * 4, '#2a1a10'); dot(cx, cy, u * 0.6, col); txt('9 m', cx, cy - u * 15, u * 2.6);
+    }
+  }
+}
+function scopeDraw() {
+  const c = scopeCanvas(), on = G.mode === 'play' && P.scope && !G.ov, gk = on ? gunKey() : null;
+  if (!on || !gk) { if (c.style.display !== 'none') c.style.display = 'none'; SCV.key = ''; return; }
+  const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; SCV.key = ''; }
+  c.style.display = '';
+  const key = gk + W + 'x' + H; if (key === SCV.key && !SCOPES[gk]?.live) return; SCV.key = key;
+  drawScope(c.getContext('2d'), W, H, gk, performance.now() / 1000);
+}
+// ---------- what's in the magazine, what's on ○ (under the coins) ----------
+let AMMO_KEY = '';
+function ammoHUD() {
+  let el = $('#ammoBox'); if (!el) { el = document.createElement('div'); el.id = 'ammoBox'; el.style.cssText = 'font-size:12px;line-height:1.5;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums'; $('#topl').appendChild(el); }
+  let h = ''; const k = inv.pri, gk = gunKey();
+  if (G.mode === 'play' && !P.veh) {
+    if (gk) { const m = magLeft(k), rest = infAmmo(k) ? '∞' : Math.max(0, (inv.counts[k] || 0) - m); h += P.rl ? `<b style="color:#ffd27a">⟲ Recargando… <span class="en">Reloading</span> ${Math.round(P.rl.t / P.rl.d * 100)}%</b>` : `<b style="color:${m ? '#f1e6cc' : '#ff6a5a'}">▮ ${m}</b> / ${rest}${m ? '' : ' · <span style="color:#ff6a5a">↺</span>'}`; }
+    const s = secItem(); if (s) h += `${h ? '<br>' : ''}<span style="color:var(--cir)">○</span> ${esc(ITEMS[s].vi)} ×${inv.counts[s] || 0}`;
+  }
+  if (h !== AMMO_KEY) { AMMO_KEY = h; el.innerHTML = h; el.hidden = !h; }
+}
+const _updateHUDR = updateHUD;
+updateHUD = function (dt) {
+  _updateHUDR(dt); if (G.mode !== 'play') { scopeDraw(); return; }
+  scopeCheck(); if (!G.paused) reloadTick(dt); scopeDraw(); ammoHUD();
+  if (P.scope) $('#cross').hidden = true;
+};
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -9721,7 +10029,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
