@@ -947,7 +947,7 @@ viejas|old (feminine plural)|Con muchos años.
 viejos|old (plural)
 viene|comes|Del verbo venir.
 vienen|they come|Del verbo venir.
-viva|alive (feminine)
+viva|alive (feminine)|Que no está muerta.
 vivas|alive (feminine plural)
 vive|lives|Del verbo vivir: su casa está en un lugar.
 viven|they live|Del verbo vivir.
@@ -1114,7 +1114,7 @@ pollito|little chicken|Un pollo muy pequeño.
 el ganso|goose|Un pájaro grande blanco.
 el pato|duck|Un pájaro que nada.
 el gato|cat|Un animal pequeño que dice "miau".
-el perro|dog|
+el perro|dog|Un animal de casa. Dice «guau».
 el robot|robot|Una máquina que se mueve sola.
 el trabajo|job, work|Lo que haces para ganar dinero.
 trabajar|to work|Hacer un trabajo.
@@ -3149,6 +3149,35 @@ olvidan|they forget|Del verbo olvidar: ellos olvidan.
 cariño|darling, love|Una palabra bonita para tu amor.
 quería|wanted|Del verbo querer: él o ella quería.
 vende|sells|Del verbo vender: él o ella vende.
+vecina|neighbour (woman)|La mujer que vive en la casa de al lado.
+tu vecina|your neighbour|La mujer que vive al lado de tu casa.
+dejaron|they left|Del verbo dejar: ellos dejaron algo en un sitio.
+dueño|owner|La persona que tiene algo.
+su dueño|its owner|La persona que tiene el animal.
+paseo|walk, ride|Ir por la calle sin prisa.
+da un paseo|go for a walk|Sal a andar o a pasear.
+busques|(you) look for|Del verbo buscar: no la busques.
+no la busques|don't look for her|No intentes encontrarla.
+marisa|Marisa (a woman's name)|Un nombre de mujer. Es la madre de Beni.
+bisnieto|great-grandson|El hijo de tu nieto.
+decimos|we say|Del verbo decir: nosotros decimos.
+decimos adiós|we say goodbye|Nos despedimos.
+funeral|funeral|Cuando la familia dice adiós a un muerto.
+el funeral|the funeral|Cuando la familia dice adiós a un muerto.
+encuentro|I find|Del verbo encontrar: yo encuentro.
+llaves|keys|Cosas pequeñas de metal para abrir la puerta.
+rompieron|they broke|Del verbo romper: ellos rompieron.
+gritaban|they were shouting|Del verbo gritar: hablaban muy alto.
+podía|could|Del verbo poder: nadie podía.
+llevaron|they took away|Del verbo llevar: ellos se llevaron a alguien.
+se llevaron|they took away|Cogieron a alguien y se fueron.
+sigues|you follow|Del verbo seguir: tú sigues.
+debajo|under, underneath|En la parte de abajo.
+debajo de|under|En la parte de abajo de algo.
+próximo|next|El que viene después.
+la próxima|the next one|La que viene después.
+la mesa|table|Un mueble para comer o escribir.
+buscar|to look for|Intentar encontrar algo.
 `;
 const DICT = {};
 DICT_RAW.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); if (w && e) DICT[w.normalize('NFC').toLowerCase()] = { w, en: e, vi: v || '' }; });
@@ -14806,8 +14835,9 @@ function m4Place() {
   if (f.m === 4 && f.s === 3) { at('lucia', mk.x + 3, mk.z + 2, 2.4, 'idle'); T.on = false; return; }
   if (f.m === 4 && f.s === 4) { at('lucia', mk.x + 3, mk.z + 2, 2.4, 'idle'); at('tito', sc.x + 1.5, sc.z + 1, 0.4, 'idle'); return; }
   if (f.m === 4 && f.s === 5) { const s = m4Stand(); at('lucia', s.x, s.z, Math.atan2(SPOT.ba.x - s.x, SPOT.ba.z - s.z), 'idle'); at('tito', sc.x + 1.5, sc.z + 1, 0.4, 'idle'); return; }
-  // after mission 4: Lucía sells flowers at the market, Tito plays at home
-  at('lucia', mk.x + 3, mk.z + 2, 2.4, 'idle'); at('tito', h.x + 0.4, h.z - 1.6, -0.6, 'hips');
+  // after mission 4: Lucía sells flowers at the market, Tito plays at home, until the Hawks come
+  if (f.m === 5 && f.s === 0) { at('lucia', mk.x + 3, mk.z + 2, 2.4, 'idle'); at('tito', h.x + 0.4, h.z - 1.6, -0.6, 'hips'); return; }
+  L.on = false; T.on = false;
 }
 const _initCast4 = initCast;
 initCast = function () {
@@ -14943,6 +14973,175 @@ jobDraw = function (dt) {
   else { const a = M4S.pa; a.x = P.x + 0.9; a.z = P.z + 0.5; a.y = groundY(a.x, a.z); a.anim = 'idle'; a.roll = a.pitch = 0; a.yaw = P.yaw; poseActor(a, dt); drawActor(a); }
 };
 
+// ===================== CHAPTER 2, MISSION 5 "LA NOTA EN LA MESA" (THE NOTE ON THE TABLE) =====================
+// While Beni is out, the Hawks raid his compound. A neighbour texts him to come home. Nothing is shown: the house smokes,
+// the neighbour tells him in short sentences, Grandma gives him the note Dámaso left. He chases the Hawks' van and loses
+// it. Then the funeral at the church, with Grandma, Uncle Sixto and the neighbour. Sixto offers to show him the tunnels.
+const VECINA = ST('Doña Paz', 'Cô Ngân'), MAMA = ST('Marisa', 'Mai');
+CAST.vecina = { f: 3, swim: { top: 0x6a7a9a, bot: 0x6a7a9a, one: true, hip: 1.2, bust: 1.15 }, fat: 1.3, scale: 0.86, hat: 'non' };
+const M5S = { van: null, t: 0, smokeT: 0, key: '' };
+function m5W(lx, lz) {
+  const h = m4Home(), c = h.c; if (!c) return { x: h.x + lx, z: h.z + lz };
+  const g = [[0, -1], [1, 0], [0, 1], [-1, 0]][c.gate], bx = -g[0], bz = -g[1];
+  return { x: c.x + bx * lz + bz * lx, z: c.z + bz * lz - bx * lx };
+}
+const m5Church = () => m5Church.s || (m5Church.s = freeSpot(-10, -288, 1));
+// the neighbour, Grandma and Uncle Sixto appear where the story needs them
+function m5Place() {
+  const V = NPCS.vecina, A = NPCS.ba2, S = NPCS.sx2, f = G.flags.story || { m: 1, s: 0 }; if (!V || !A || !S) return;
+  const key = f.m + ':' + f.s + ':' + (m4Home().c ? m4Home().c.i : 'x'); if (key === M5S.key) return; M5S.key = key;
+  const at = (id, p, yaw, anim) => { const q = freeSpot(p.x, p.z, 0.6); placeNPC(id, q.x, q.z, yaw, anim); };
+  V.on = A.on = S.on = false;
+  if (f.m === 5 && f.s >= 2 && f.s <= 4) { at('vecina', m5W(4, -6), 0, 'idle'); at('ba2', m5W(-4, 2), 0, 'sit'); return; }
+  if (f.m === 5 && f.s === 5) { const c = m5Church(); at('ba2', { x: c.x - 1.5, z: c.z }, 0, 'idle'); at('sx2', { x: c.x + 1.5, z: c.z }, 0, 'idle'); at('vecina', { x: c.x, z: c.z + 1.8 }, Math.PI, 'idle'); }
+}
+const _initCast5 = initCast;
+initCast = function () {
+  _initCast5();
+  if (!NPCS.vecina) { addNPC('vecina', 'vecina', VECINA, { x: 0, z: -12, yaw: 0 }, 'idle', false); NPCS.vecina.en = ST('Mrs. Paz', 'Mrs. Ngân'); }
+  if (!NPCS.ba2) { addNPC('ba2', 'ba', gmName(), { x: 0, z: -12, yaw: 0 }, 'idle', false); NPCS.ba2.en = 'Grandma'; }
+  if (!NPCS.sx2) { addNPC('sx2', 'o5', SIXTO_NAME, { x: 0, z: -12, yaw: 0 }, 'idle', false); NPCS.sx2.en = 'Uncle ' + ST('Sixto', 'Sáu'); }
+  M5S.key = '';
+};
+SPEAKER[VECINA] = 'vecina';
+
+const M5_TEXT = () => [ST('Beni, soy Paz, tu vecina. Ven a casa. Ahora. Ha pasado algo muy malo.', 'Bin, cô Ngân hàng xóm đây. Về nhà ngay. Có chuyện rất tệ.'), ME + ', it is ' + ST('Paz', 'Ngân') + ', your neighbour. Come home. Now. Something very bad has happened.'];
+const M5_VECINA = () => [
+  [VECINA, ST('Beni… Lo siento mucho.', 'Bin… Cô rất tiếc.'), ME + '… I am so sorry.'],
+  [VECINA, ST('Esta mañana vinieron Los Halcones. Eran muchos, con pistolas.', 'Sáng nay bọn Diều Hâu đến. Rất đông, có súng.'), 'This morning the Hawks came. There were a lot of them, with guns.'],
+  [VECINA, ST('Rompieron la puerta. Gritaban mucho. Nadie podía hacer nada.', 'Chúng phá cửa. Chúng la hét. Không ai làm gì được.'), 'They broke the door. They shouted a lot. Nobody could do anything.'],
+  [ME, ST('¿Dónde está Lucía? ¿Y Tito? ¿Y mi madre?', 'Lan đâu? Bé Tí đâu? Mẹ con đâu?'), 'Where is ' + LUCIA + '? And ' + ST('Tito', 'Tí') + '? And my mother?'],
+  [VECINA, ST('Se llevaron a Lucía en una furgoneta.', 'Chúng bắt Lan đi bằng một chiếc xe tải.'), 'They took ' + LUCIA + ' away in a van.'],
+  [VECINA, ST('Tu madre y Tito… están muertos, Beni. Lo siento.', 'Mẹ con và bé Tí… đã chết rồi, Bin. Cô xin lỗi.'), 'Your mother and ' + ST('Tito', 'Tí') + '… are dead, ' + ME + '. I am sorry.'],
+  [VECINA, ST('Tu abuela está viva. Está dentro. Ve con ella.', 'Bà con còn sống. Bà ở trong nhà. Vào với bà đi.'), 'Your grandmother is alive. She is inside. Go to her.']
+];
+const M5_GMA = () => [
+  [gmName(), ST('Beni… mi niño.', 'Bin… cháu của bà.'), ME + '… my boy.'],
+  [gmName(), ST('Dejaron esto en la mesa. Es para ti.', 'Chúng để cái này trên bàn. Cho con.'), 'They left this on the table. It is for you.']
+];
+const M5_AFTER = () => [
+  [ME, ST('Dámaso…', 'Đạt…'), ST('Dámaso', 'Đạt') + '…'],
+  [VECINA, ST('¡Beni! ¡La furgoneta de Los Halcones! ¡Está en la carretera!', 'Bin! Xe tải của bọn Diều Hâu! Nó đang ở ngoài đường!'), ME + "! The Hawks' van! It is on the road!"]
+];
+const M5_LOST = () => [
+  [ME, ST('¡No! ¡Se ha ido!', 'Không! Nó chạy mất rồi!'), 'No! It is gone!'],
+  [ME, ST('Lucía… Te voy a encontrar.', 'Lan… Anh sẽ tìm thấy em.'), LUCIA + '… I am going to find you.']
+];
+const M5_FUNERAL = () => [
+  [gmName(), ST('Marisa era mi hija. Tito era mi bisnieto. Hoy les decimos adiós.', 'Mai là con gái của bà. Bé Tí là chắt của bà. Hôm nay mình tiễn họ.'), MAMA + ' was my daughter. ' + ST('Tito', 'Tí') + ' was my great-grandson. Today we say goodbye to them.'],
+  [VECINA, ST('Marisa siempre me daba pan. Tito siempre cantaba.', 'Mai lúc nào cũng cho cô bánh. Bé Tí lúc nào cũng hát.'), MAMA + ' always gave me bread. ' + ST('Tito', 'Tí') + ' was always singing.'],
+  [SIXTO_NAME, ST('Beni. Ahora eres el último hombre de la familia.', 'Bin. Bây giờ cháu là người đàn ông cuối cùng của gia đình.'), ME + '. Now you are the last man of the family.'],
+  [ME, ST('Voy a buscar a Lucía. Pero Los Halcones son muchos.', 'Cháu sẽ đi tìm Lan. Nhưng bọn Diều Hâu rất đông.'), 'I am going to look for ' + LUCIA + '. But there are a lot of Hawks.'],
+  [SIXTO_NAME, ST('Yo no veo, pero recuerdo los túneles. Hay un túnel debajo de su base.', 'Chú không nhìn thấy, nhưng chú nhớ các địa đạo. Có một địa đạo ở dưới căn cứ của chúng.'), 'I cannot see, but I remember the tunnels. There is a tunnel under their base.'],
+  [SIXTO_NAME, ST('Es el mismo túnel. El túnel del humo. Te enseño el camino.', 'Đó chính là cái địa đạo ấy. Địa đạo đầy khói. Chú sẽ chỉ đường cho cháu.'), 'It is the same tunnel. The tunnel of the smoke. I will show you the way.']
+];
+LETTERS.mesa = {
+  title: ST('La nota en la mesa', 'Mảnh giấy trên bàn'), en_title: 'The note on the table',
+  vocab: ST([['la tierra', 'land'], ['ahora', 'now'], ['saber', 'to know'], ['de quién', 'whose'], ['buscar', 'to look for'], ['seguir', 'to follow'], ['el próximo', 'the next one'], ['mandar', 'to be the boss, to rule']],
+    [['đất', 'land'], ['bây giờ', 'now'], ['biết', 'to know'], ['của ai', 'whose'], ['tìm', 'to look for'], ['đi theo', 'to follow'], ['tiếp theo', 'next'], ['làm chủ', 'to own, to rule']]),
+  quiz: ST([
+    { q: '¿De ___ es este coche? Es de mi padre.', a: 'quién', opts: ['quién', 'dónde', 'nunca', 'ahora'], en: 'Whose car is this? It is my father\'s.' },
+    { q: 'No encuentro mis llaves. Las ___ por toda la casa.', a: 'busco', opts: ['busco', 'sigo', 'mando', 'quemo'], en: 'I cannot find my keys. I look for them all over the house.' },
+    { q: 'El perro ___ a su dueño por la calle.', a: 'sigue', opts: ['sigue', 'busca', 'sabe', 'escribe'], en: 'The dog follows its owner along the street.' },
+    { q: 'En la granja, la ___ es buena para el arroz.', a: 'tierra', opts: ['tierra', 'nota', 'mesa', 'puerta'], en: 'On the farm, the land is good for rice.' },
+    { q: '¿Quién ___ aquí? El jefe.', a: 'manda', opts: ['manda', 'sigue', 'busca', 'vende'], en: 'Who is the boss here? The chief.' }
+  ], [
+    { q: 'Chiếc xe này ___? Của bố tôi.', a: 'của ai', opts: ['của ai', 'ở đâu', 'bây giờ', 'đừng'], en: "Whose car is this? My father's." },
+    { q: 'Tôi không thấy chìa khóa. Tôi ___ khắp nhà.', a: 'tìm', opts: ['tìm', 'đi theo', 'làm chủ', 'đốt'], en: 'I cannot see my keys. I look for them all over the house.' },
+    { q: 'Con chó ___ chủ của nó trên đường.', a: 'đi theo', opts: ['đi theo', 'tìm', 'biết', 'viết'], en: 'The dog follows its owner along the road.' },
+    { q: 'Ở trang trại, ___ rất tốt cho lúa.', a: 'đất', opts: ['đất', 'mảnh giấy', 'cái bàn', 'cửa'], en: 'On the farm, the land is very good for rice.' },
+    { q: 'Ai ___ ở đây? Ông chủ.', a: 'làm chủ', opts: ['làm chủ', 'đi theo', 'tìm', 'bán'], en: 'Who is the boss here? The owner.' }
+  ]),
+  match: ST([['la tierra', 'land'], ['buscar', 'to look for'], ['seguir', 'to follow'], ['saber', 'to know'], ['ahora', 'now']], [['đất', 'land'], ['tìm', 'to look for'], ['đi theo', 'to follow'], ['biết', 'to know'], ['bây giờ', 'now']]),
+  vi: ST(['Beni:', 'Ahora sabes de quién es esta tierra.', 'Es nuestra. Siempre fue nuestra.', 'Lucía está con nosotros. No la busques.', 'Si nos sigues, tu abuela es la próxima.', 'D.'],
+    ['Bin,', 'Bây giờ mày biết đất này là của ai rồi đấy.', 'Đất này là của bọn tao. Từ trước đến nay vẫn là của bọn tao.', 'Lan ở với bọn tao. Đừng tìm nó.', 'Nếu mày đi theo bọn tao, bà mày sẽ là người tiếp theo.', 'Đ.']),
+  en: [ME + ',', 'Now you know whose land this is.', 'It is ours. It was always ours.', LUCIA + ' is with us. Do not look for her.', 'If you follow us, your grandmother is next.', ST('D.', 'Đ.')],
+  stamp: [ST('LOS HALCONES', 'DIỀU HÂU'), 'THE HAWKS'],
+  comp: ST([
+    { q: '¿Quién escribe la nota?', a: 'Dámaso', opts: ['Dámaso', 'Lucía', 'La abuela'], en: 'Who writes the note?', aen: 'Dámaso' },
+    { q: '¿De quién es la tierra, según la nota?', a: 'De Los Halcones', opts: ['De Los Halcones', 'De Beni', 'De la policía'], en: 'Whose land is it, according to the note?', aen: 'The Hawks\'' },
+    { q: '¿Dónde está Lucía?', a: 'Con Los Halcones', opts: ['Con Los Halcones', 'En el mercado', 'En la escuela'], en: 'Where is Lucía?', aen: 'With the Hawks' },
+    { q: '¿Qué pasa si Beni los sigue?', a: 'La abuela es la próxima', opts: ['La abuela es la próxima', 'Le dan dinero', 'Nada'], en: 'What happens if Beni follows them?', aen: 'Grandma is next' }
+  ], [
+    { q: 'Ai viết mảnh giấy?', a: 'Đạt', opts: ['Đạt', 'Lan', 'Bà'], en: 'Who writes the note?', aen: 'Đạt' },
+    { q: 'Theo mảnh giấy, đất này là của ai?', a: 'Của Diều Hâu', opts: ['Của Diều Hâu', 'Của Bin', 'Của cảnh sát'], en: 'Whose land is it, according to the note?', aen: "The Hawks'" },
+    { q: 'Lan ở đâu?', a: 'Ở với bọn Diều Hâu', opts: ['Ở với bọn Diều Hâu', 'Ở chợ', 'Ở trường'], en: 'Where is Lan?', aen: 'With the Hawks' },
+    { q: 'Nếu Bin đi theo bọn chúng thì sao?', a: 'Bà sẽ là người tiếp theo', opts: ['Bà sẽ là người tiếp theo', 'Chúng cho tiền', 'Không có gì'], en: 'What happens if Bin follows them?', aen: 'Grandma is next' }
+  ])
+};
+const M5 = [
+  { obj: () => [ST('Haz un trabajo en el pueblo, o da un paseo.', 'Làm một việc trong thị trấn, hoặc đi dạo.'), 'Do a job in town, or go for a ride.'], t: () => SPOT.market || { x: 0, z: -10 } },
+  { obj: () => [ST('Vuelve a casa. ¡Rápido!', 'Về nhà. Nhanh lên!'), 'Go home. Quickly!'], t: () => { const h = m4Home(); return { x: h.x, z: h.z }; } },
+  { obj: () => [ST('Habla con ' + VECINA + '.', 'Nói chuyện với ' + VECINA + '.'), 'Talk to ' + ST('Mrs. Paz', 'Mrs. Ngân') + '.'], t: () => NPCS.vecina ? { x: NPCS.vecina.a.x, z: NPCS.vecina.a.z } : m4Home() },
+  { obj: () => [ST('Habla con la abuela.', 'Nói chuyện với bà.'), 'Talk to Grandma.'], t: () => NPCS.ba2 ? { x: NPCS.ba2.a.x, z: NPCS.ba2.a.z } : m4Home() },
+  { obj: () => [ST('¡Sigue la furgoneta de Los Halcones!', 'Đuổi theo xe tải của bọn Diều Hâu!'), "Chase the Hawks' van!"], t: () => M5S.van && VS.indexOf(M5S.van) >= 0 ? { x: M5S.van.x, z: M5S.van.z } : m4Home() },
+  { obj: () => [ST('Ve a la iglesia. Es el funeral.', 'Đến nhà thờ. Đó là đám tang.'), 'Go to the church. It is the funeral.'], t: m5Church }
+];
+const _storyObjective5 = storyObjective;
+storyObjective = function () {
+  const o = _storyObjective5(); if (o || !stOn()) return o; const f = stF();
+  if (f.m !== 5 || !M5[f.s]) return null; const [vi, en] = M5[f.s].obj(); return { vi, en, t: M5[f.s].t(), story: true };
+};
+// a text message from the neighbour
+function m5Text() {
+  ringTone(); const [es, en] = M5_TEXT();
+  openOv(`<div class="card story"><div class="eyebrow">💬 ${ST('Mensaje', 'Tin nhắn')} · ${esc(VECINA)}</div><p style="font-size:20px">${glossHTML(es)}</p><p class="en">${esc(en)}</p><div class="row" style="justify-content:center"><button class="btn pri" id="m5Ok">${ST('¡Voy!', 'Về ngay!')}</button></div></div>`);
+  ov.dataset.lock = '1'; Speech.say(es, 2);
+  $('#m5Ok').onclick = () => { Speech.stop(); closeOv(); stSet(1); };
+}
+// the Hawks' van leaves the compound gate, races to the nearest road and then drives off along the roads
+function m5Van() {
+  const h = m4Home(); let be = null, bs = 0, bd = 1e18;
+  for (const e of EDGES) { if (e.kind === 'bridge') continue; for (let s = 4; s < e.len - 4; s += 8) { edgePos(e, s, 0, _ep); const d = Math.hypot(_ep.x - h.x, _ep.z - h.z); if (d > 30 && d < bd) { bd = d; be = e; bs = s; } } }
+  if (!be) return; const g = m5W(0, -24), p = freeSpot(g.x, g.z, 2); edgePos(be, bs, 2.05, _ep);
+  const v = newVehicle('van', 3, p.x, p.z, Math.atan2(_ep.x - p.x, _ep.z - p.z), 'hawk'); v.locked = true; v.thief = true;
+  v.road = { e: be, s: bs, x: _ep.x, z: _ep.z }; M5S.van = v; M5S.t = 0;
+}
+function m5VanStep(v, dt) {
+  if (v.role !== 'hawk') return;
+  updateSeek(v, v.road.x, v.road.z, 15, dt);
+  if (Math.hypot(v.x - v.road.x, v.z - v.road.z) < 7) { v.role = 'traffic'; v.ai = { e: v.road.e, s: v.road.s, dir: 1, lane: 2.05, honkT: 0 }; }
+}
+const _talkTo5 = talkTo;
+talkTo = function (id) {
+  if (stOn()) {
+    const f = stF();
+    if (f.m === 5 && f.s === 2 && id === 'vecina') { PRE.pending = id; dialog(M5_VECINA(), () => stSet(3)); return; }
+    if (f.m === 5 && f.s === 3 && id === 'ba2') { PRE.pending = id; dialog(M5_GMA(), () => letterFlow('mesa', () => dialog(M5_AFTER(), () => { m5Van(); stSet(4); }))); return; }
+    if (f.m === 5 && f.s === 5 && (id === 'ba2' || id === 'sx2' || id === 'vecina')) { PRE.pending = id; m5Funeral(); return; }
+  }
+  if (id === 'vecina') { dialog([[VECINA, ST('Si necesitas algo, Beni, estoy aquí al lado.', 'Bin, nếu cần gì thì cô ở ngay bên cạnh.'), 'If you need anything, ' + ME + ', I am right next door.']]); return; }
+  if (id === 'ba2') { dialog([[gmName(), ST('Estoy cansada, hijo. Déjame un poco.', 'Bà mệt rồi, con à. Để bà nghỉ một chút.'), 'I am tired, dear. Leave me for a bit.']]); return; }
+  if (id === 'sx2') { dialog([[SIXTO_NAME, ST('Ven a mi cueva cuando estés listo.', 'Khi nào sẵn sàng thì lên hang của chú.'), 'Come to my cave when you are ready.']]); return; }
+  return _talkTo5(id);
+};
+function m5Funeral() {
+  const f = stF();
+  dialog(M5_FUNERAL(), () => { f.m = 6; f.s = 0; f.m5 = 1;
+    missionCard(5, 'La nota en la mesa', 'Mảnh giấy trên bàn', 'The note on the table', 200, 'Tu madre y Tito ya no están. Lucía está con Los Halcones. Muy pronto, la misión 6: el mapa de los túneles.', 'Mẹ và bé Tí không còn nữa. Lan đang ở với bọn Diều Hâu. Sắp tới, nhiệm vụ 6: bản đồ địa đạo.', 'Your mother and ' + ST('Tito', 'Tí') + ' are gone. ' + LUCIA + ' is with the Hawks. Coming soon, mission 6: the tunnel map.'); });
+}
+const _questUpdate5 = questUpdate;
+questUpdate = function (dt) {
+  _questUpdate5(dt);
+  if (!NPCS.vecina) return; m5Place();
+  if (!stOn()) return; const f = stF(); if (f.m !== 5) return;
+  const h = m4Home();
+  if (f.s === 0 && !G.ov) { f.t5 = (f.t5 || 0) + dt; if (f.t5 > 100) { f.t5 = 0; m5Text(); } }
+  // smoke over the house from the moment the neighbour texts until the chase
+  if (f.s >= 1 && f.s <= 4 && pdist(h.x, h.z) < 160) { M5S.smokeT -= dt; if (M5S.smokeT < 0) { M5S.smokeT = 0.25; const p = m5W(-4, 8); puff(p.x + rand(-2, 2), groundY(p.x, p.z) + 4, p.z + rand(-2, 2), 2, [70, 66, 62], 2.2, 2); } }
+  if (f.s === 1 && pdist(h.x, h.z) < 22) { stSet(2); stBanner('La puerta está rota. Hay humo. Habla con ' + VECINA + '.', 'Cửa bị phá. Có khói. Nói chuyện với ' + VECINA + '.', 'The door is broken. There is smoke. Talk to ' + ST('Mrs. Paz', 'Mrs. Ngân') + '.'); }
+  if (f.s === 4) {
+    if (!M5S.van || VS.indexOf(M5S.van) < 0) { if (!M5S.van) m5Van(); else M5S.van = null; }
+    M5S.t += dt; const v = M5S.van; if (v) m5VanStep(v, dt);
+    // the van always gets away: after 45 seconds, or as soon as it is far ahead
+    if (!G.ov && (M5S.t > 45 || (v && M5S.t > 15 && pdist(v.x, v.z) > 160) || !v)) {
+      if (v) { const i = VS.indexOf(v); if (i >= 0) VS.splice(i, 1); } M5S.van = null;
+      stSet(5); dialog(M5_LOST(), () => stBanner('Mañana es el funeral, en la iglesia.', 'Ngày mai là đám tang, ở nhà thờ.', 'Tomorrow is the funeral, at the church.'));
+    }
+  }
+  if (f.s === 5 && !G.ov && !f.fun) { const c = m5Church(); if (pdist(c.x, c.z) < 9) { f.fun = 1; m5Funeral(); } }
+};
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -15021,7 +15220,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
