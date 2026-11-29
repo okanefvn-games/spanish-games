@@ -11454,6 +11454,63 @@ function openBigMap() {
   bmDraw(); setTimeout(bmDraw, 60);
 }
 addEventListener('resize', () => { if ($('#bigmap')) bmRedraw(); });
+// ===================== AMMO, NOT GUNS: BOXES OF BULLETS LIE AROUND; THE PISTOL HOLDS SIX AND A QUESTION RELOADS IT =====================
+// Guns found lying in streets, houses, farms and tunnels become ammo boxes. A few set places (the army bases, the armoury
+// spots) still have guns, and fallen enemies sometimes drop one. The starting pistol is the only gun that never runs dry:
+// it holds six shots, and one right answer loads six more. The ammo cheat skips the question.
+PROPS.ammobox = { r: 0, m: 0, make: g => { g.color(0x4a5a34); g.box(0, 0.14, 0, 0.5, 0.28, 0.26); g.color(0xf2c230); g.box(0, 0.2, 0.135, 0.3, 0.06, 0.01); g.box(0, 0.2, -0.135, 0.3, 0.06, 0.01); g.color(0x2a2c30); g.box(0, 0.3, 0, 0.16, 0.03, 0.05); } };
+ITEMS.balas = { vi: 'La caja de munición', en: 'Ammo box (bullets for your guns)', cat: 'w', mesh: 'ammobox' };
+ITEMS.sung.en = 'Pistol (6 shots; answer a question for 6 more)';
+MAGS.pistol = [6, 1.2];
+const AG = { keep: 0, drop: 0 }, AG_RARE = ['flame', 'laserMG', 'rpg', 'twinrpg', 'gl', 'minigun'];
+const isGunItem = k => { const d = ITEMS[k]; return !!(d && d.gun && GUNS[d.gun] && !GUNS[d.gun].melee); };
+const ammoGun = k => isGunItem(k) && k !== 'sung';
+const _addItemAG = addItem;
+addItem = function (item, x, z, o = {}) {
+  if (isGunItem(item) && !o.drop && (item === 'sung' || (AG.keep ? !AG_RARE.includes(item) && Math.random() < 0.65 : !AG.drop || Math.random() < 0.65))) { item = 'balas'; o = Object.assign({}, o, { count: 1, mesh: 'ammobox' }); }
+  return _addItemAG.call(this, item, x, z, o);
+};
+for (const name of ['placeWeapons', 'placeMoreWeapons']) {
+  const f = name === 'placeWeapons' ? placeWeapons : placeMoreWeapons, w = function () { AG.keep++; try { return f.apply(this, arguments); } finally { AG.keep--; } };
+  if (name === 'placeWeapons') placeWeapons = w; else placeMoreWeapons = w;
+}
+const _dropLootAG = dropLoot;
+dropLoot = function () { AG.drop++; try { return _dropLootAG.apply(this, arguments); } finally { AG.drop--; } };
+// a box fills the gun in your hand with a full pack, and your other guns with half a pack each
+function feedAmmo(boxes) {
+  const own = Object.keys(inv.counts).filter(k => inv.counts[k] > 0 && ammoGun(k)); if (!own.length) return null;
+  const main = ammoGun(inv.pri) ? inv.pri : own[0]; let got = 0;
+  for (const k of own) { const n = Math.max(1, Math.round((AMMO_PACK[k] || 10) * (k === main ? 1 : 0.5) * boxes)); inv.add(k, n); if (k === main) got = n; }
+  return { k: main, n: got, more: own.length - 1 };
+}
+const _takeItemAG = takeItem;
+takeItem = function (it) {
+  if (it.item !== 'balas') {
+    const r = _takeItemAG.apply(this, arguments);
+    if (G.flags.ammoBank && ammoGun(it.item)) { const n = G.flags.ammoBank; G.flags.ammoBank = 0; const f = feedAmmo(n); if (f) setTimeout(() => toast(`Cargas tu munición guardada: ${ITEMS[f.k].vi} +${f.n}`, `Your saved ammo goes in: ${ITEMS[f.k].en} +${f.n}`), 1500); }
+    return r;
+  }
+  PK.items = PK.items.filter(q => q !== it); SFX.play('pick');
+  const f = feedAmmo(it.count || 1);
+  if (f) toast(`Munición: ${ITEMS[f.k].vi} +${f.n}${f.more ? ' (y tus otras armas)' : ''}`, `Ammo: ${ITEMS[f.k].en} +${f.n}${f.more ? ' (and your other guns)' : ''}`);
+  else { G.flags.ammoBank = (G.flags.ammoBank || 0) + (it.count || 1); toast('Coges la munición. Sirve para la próxima arma que encuentres.', 'You take the ammo. It will load the next gun you find.'); }
+};
+// the pistol: six shots, then one question for six more
+function pistolQuiz() {
+  SFX.play('empty'); IN.held.sq = false;
+  runQs(quickItems(1), { title: L('Reload the pistol', 'Nạp đạn'), sub: L('Answer one question correctly to load six more shots.', 'Trả lời đúng một câu để nạp sáu viên đạn.') },
+    () => { P.mags.sung = 6; closeOv(); SFX.play('pick'); toast('Pistola cargada: seis balas.', 'Pistol loaded: six shots.'); });
+}
+const _reloadStartAG = reloadStart;
+reloadStart = function (byHand) {
+  const k = inv.pri;
+  if (k === 'sung' && G.flags.infPistol && !CHEAT.ammo && gunKey()) {
+    const m = magLeft(k); if (m >= 6) { if (byHand) toast('Ya está cargada.', 'It is already loaded.'); return false; }
+    if (G.ov || G.mode !== 'play' || P.down || QZ) return true;
+    pistolQuiz(); return true;
+  }
+  return _reloadStartAG.apply(this, arguments);
+};
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -11529,7 +11586,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
