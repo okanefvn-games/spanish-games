@@ -515,7 +515,7 @@ búscalo|look for it
 cada|each, every|Todos, uno por uno.
 cada vez|every time
 caen|they fall|Del verbo caer.
-caes|you fall
+caes|you fall|Vas al suelo sin querer.
 café|coffee|Una bebida negra y caliente.
 calientes|hot (plural)
 calles|streets|Caminos en la ciudad.
@@ -3065,6 +3065,18 @@ lento|slow|No rápido.
 inés|Inés (a woman's name)|Un nombre de mujer.
 han|they have (done)|Del verbo haber: "han saltado".
 kim|Kim (a name)|Parte de un nombre: Kim Hoa.
+finca|farm, compound|Una casa en el campo con tierra alrededor.
+la finca|the farm, the compound|Una casa en el campo con tierra alrededor.
+mi finca|my compound|La finca que es tuya.
+tu finca|your compound|La finca que es tuya.
+bajando|lowering|Llevando algo de arriba hacia abajo.
+bandera|flag|Una tela de colores en un palo. Cada país tiene una.
+la bandera|the flag|Una tela de colores en un palo. Cada país tiene una.
+tu bandera|your flag|La bandera que es tuya.
+quédate|stay|Haz el favor de no irte.
+mástil|flagpole, mast|Un palo alto para la bandera.
+del mástil|from the flagpole|Del palo alto de la bandera.
+alejado|moved away, far away|Que está lejos.
 `;
 const DICT = {};
 DICT_RAW.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); if (w && e) DICT[w.normalize('NFC').toLowerCase()] = { w, en: e, vi: v || '' }; });
@@ -14274,6 +14286,167 @@ initCast = function () {
 };
 SPEAKER[SIXTO_NAME] = 'sixto';
 
+// ===================== CO-OP 1: A COMPOUND FOR EVERY PLAYER, FLAGPOLES, AND WAKING UP UNDER YOUR OWN FLAG =====================
+// Ten small fenced compounds in the countryside around Grandma's town, one for each player (the host's game decides
+// who gets which, by name, and remembers it). Every compound, and FreeLand, has a flagpole. Raise your flag on a
+// pole and that pole is where you wake up after everybody goes down. Somebody else's flag must be lowered first, and
+// while you take another player's pole the armed group of that area keeps sending men until your flag is at the top.
+const COMP = { list: [], own: {}, said: false };
+const FLAGS = [];   // { x, z, y, ci (compound, or -1), owner: name or null, h: 0 (bottom) .. 1 (top) }
+const FLAG_UP = 6, FLAG_DOWN = 4, POLE_H = 7.5;
+const myName = () => (NET.on ? NET.name : store.get('name', '')) || ME;
+const flagCol = owner => { const ci = COMP.own[owner]; return ci === undefined ? 6 : ci % PCOL.length; };
+Object.assign(PROPS, Object.fromEntries(PCOL.map((c, i) => ['flag' + i, { r: 0, m: 0, make: g => { g.color((c[0] << 16) | (c[1] << 8) | c[2]); g.box(0.85, -0.55, 0, 1.6, 1.0, 0.05); g.color(0xf4f0e6); g.box(0.85, -0.55, 0, 0.5, 0.5, 0.07); } }])));
+// ---------- where the compounds go: flat dry land near the town, off the roads, away from houses (the same on every phone) ----------
+function planCompounds() {
+  const rng = RNG(9173), cx = SAFE_TOWN.x, cz = SAFE_TOWN.zz, out = [];
+  const flat = (x, z) => { let lo = 1e9, hi = -1e9; for (const a of [-16, 0, 16]) for (const b of [-16, 0, 16]) { const h = terrainH0(x + a, z + b); lo = Math.min(lo, h); hi = Math.max(hi, h); } return [lo, hi]; };
+  for (let t = 0; t < 40000 && out.length < 10; t++) {
+    const a = rng() * TAU, r = 160 + Math.sqrt(rng()) * 700, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+    if (x > coastX(z) - 45 || x < WORLD.x0 + 80 || z < WORLD.z0 + 80 || z > WORLD.z1 - 80) continue;
+    const [lo, hi] = flat(x, z); if (lo < 1.2 || hi > 42 || hi - lo > 4.5) continue;
+    const rd = roadDist(x, z); if (rd < 24 || rd > 150) continue;
+    if (basinAt(x, z) || inFarm(x, z, 120)) continue;
+    if (AVOID.some(q => x > q.x0 - 22 && x < q.x1 + 22 && z > q.z0 - 22 && z < q.z1 + 22)) continue;
+    if (HOUSES.some(h => Math.abs(h.x - x) < 40 && Math.abs(h.z - z) < 40)) continue;
+    if (HAMLETS.some(q => Math.hypot(q.x - x, q.z - z) < 90) || out.some(q => Math.hypot(q.x - x, q.z - z) < 75)) continue;
+    // the gate faces the nearest road
+    let best = 0, bd = 1e9; [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dz], k) => { const d = roadDist(x + dx * 30, z + dz * 30); if (d < bd) { bd = d; best = k; } });
+    out.push({ i: out.length, x, z, gate: best, h: (lo + hi) / 2 });
+  }
+  return out;
+}
+function buildCompound(c) {
+  const hw = 14, X = c.x, Z = c.z, sides = { 0: [X - hw, Z - hw, X + hw, Z - hw], 1: [X + hw, Z - hw, X + hw, Z + hw], 2: [X - hw, Z + hw, X + hw, Z + hw], 3: [X - hw, Z - hw, X - hw, Z + hw] };
+  BASINS.push({ k: 'comp', x: X, z: Z, rx: 24, rz: 24, h: c.h, rough: 0 });
+  AVOID.push({ x0: X - hw - 6, z0: Z - hw - 6, x1: X + hw + 6, z1: Z + hw + 6 }); ZONES.push({ x0: X - hw, z0: Z - hw, x1: X + hw, z1: Z + hw, k: 0.8 });
+  for (const k in sides) { const [a, b, e, d] = sides[k]; fence(a, b, e, d, +k === c.gate ? 4 : 0); }
+  // local frame: +lz points away from the gate (the back of the compound)
+  const g = [[0, -1], [1, 0], [0, 1], [-1, 0]][c.gate], bx = -g[0], bz = -g[1], W = (lx, lz) => [X + bx * lz + bz * lx, Z + bz * lz - bx * lx], yaw = Math.atan2(-bx, -bz);
+  house(...W(-4, 8), yaw, 8, 6, 1, { pitched: true, col: [0xe8dcc0, 0xd8c8a0, 0xe0d0b0, 0xd0c0a8][c.i % 4] });
+  barn(...W(8, 6), yaw + Math.PI / 2, 7, 5, 3.4);
+  const [chx, chz] = W(-4, 3.4); farmChest(chx, chz, yaw); c.chest = { x: chx, z: chz };
+  pile(...W(-10, -8), 1.8, 1.3, 'sand');
+  const [px, pz] = W(3, -2); c.pole = { x: px, z: pz }; flagpole(px, pz, c.i);
+  LAND.push({ x: X, z: Z, vi: ST('La finca', 'Trang trại') + ' ' + (c.i + 1), en: 'Compound ' + (c.i + 1) });
+}
+function flagpole(x, z, ci) {
+  const y = groundY(x, z), g = wg('atl', x, z), T = ATL.t; g.push(x, y, z, 0);
+  g.tile(T.stone).color(0xc8c0b0); g.box(0, 0.15, 0, 1.1, 0.3, 1.1); g.tile(T.metal).color(0xd8dce0); g.cyl(0, 0.3, 0, 0.07, 0.05, POLE_H, 8, 0);
+  g.color(0xe8c040); g.box(0, POLE_H + 0.35, 0, 0.18, 0.18, 0.18); g.pop(); addCircle(x, z, 0.25, y + POLE_H);
+  FLAGS.push({ x, z, y, ci, owner: null, h: 0 });
+}
+const _buildHamlets0c = buildHamlets;
+buildHamlets = function () {
+  _buildHamlets0c();
+  COMP.list = planCompounds(); for (const c of COMP.list) buildCompound(c);
+  const fx = FARM.x + 6, fz = FARM.z - 10; flagpole(fx, fz, -1);   // FreeLand's pole, in front of the big farmhouse
+};
+// ---------- who has which compound (the host decides and remembers) ----------
+function coopState() { return { own: COMP.own, fl: FLAGS.map(f => [f.owner, +f.h.toFixed(2)]) }; }
+function coopApply(m) { if (!m) return; COMP.own = m.own || {}; (m.fl || []).forEach((v, i) => { const f = FLAGS[i]; if (f) { f.owner = v[0]; f.h = v[1]; } }); }
+function coopSave() { if (isHost()) { G.flags.coop = coopState(); } }
+function coopSend() { coopSave(); if (NET.on && NET.host) NET.all({ t: 'coop', st: coopState() }); }
+function assignComp(name) {
+  if (!name || COMP.own[name] !== undefined) return;
+  const used = new Set(Object.values(COMP.own)); let i = 0; while (used.has(i) && i < COMP.list.length) i++;
+  if (i >= COMP.list.length) return; COMP.own[name] = i;
+  const f = FLAGS.find(o => o.ci === i); if (f && !f.owner) { f.owner = name; f.h = 1; }
+  coopSend();
+}
+const myComp = () => COMP.list[COMP.own[myName()]];
+const _startGame0c = startGame;
+startGame = function (cont) {
+  _startGame0c(cont);
+  if (!isHost()) return;
+  for (const f of FLAGS) { f.owner = null; f.h = 0; } COMP.own = {};
+  if (G.flags.coop) coopApply(G.flags.coop);
+  assignComp(myName()); if (NET.on) for (const k in NET.players) assignComp(NET.players[k].name);
+  coopSend();
+};
+const _addPlayer0c = NET.addPlayer;
+NET.addPlayer = function (pid, name) {
+  const r = _addPlayer0c.apply(this, arguments);
+  if (this.host && G.mode === 'play') { assignComp(name); setTimeout(() => this.sendTo(pid, { t: 'coop', st: coopState() }), 1500); }
+  return r;
+};
+{ const _onHostC = NET.onHost; NET.onHost = function (m) { if (m && m.t === 'coop') { coopApply(m.st); return; } if (m && m.t === 'flag') { flagRx(m); return; } return _onHostC.call(this, m); };
+  const _onGuestC = NET.onGuest; NET.onGuest = function (pid, m) {
+    if (m && m.t === 'flag') { flagRx(m); this.all(m, pid); coopSave(); return; }
+    if (m && m.t === 'flagfoes') { flagFoes(m.x, m.z); return; }
+    if (m && m.t === 'coopreq') { const r = this.players[pid]; if (r) assignComp(r.name); this.sendTo(pid, { t: 'coop', st: coopState() }); return; }
+    return _onGuestC.apply(this, arguments);
+  }; }
+function flagRx(m) { const f = FLAGS[m.i]; if (!f) return; f.owner = m.o; f.h = m.h; }
+function flagSend(i) { const f = FLAGS[i]; const m = { t: 'flag', i, o: f.owner, h: +f.h.toFixed(2) }; if (NET.on) NET.share(m); coopSave(); }
+// ---------- raising and lowering ----------
+const FACT = { i: -1, sendT: 0, foeT: 0, n: 0 };
+function flagStart(i) {
+  const f = FLAGS[i], me = myName(); FACT.i = i; FACT.sendT = 0; FACT.foeT = 3; FACT.n = 0;
+  if (f.owner && f.owner !== me) {
+    const vi = ST(`¡${me} está bajando la bandera de ${f.owner}!`, `${me} đang hạ cờ của ${f.owner}!`), en = `${me} is lowering ${f.owner}'s flag!`;
+    if (isHost()) tellAll(vi, en, 'danger'); else { NET.send({ t: 'toast', vi, en, kind: 'danger' }); toast(vi, en, 'danger'); }
+  } else toast(ST('Subes tu bandera. Quédate cerca del mástil.', 'Bạn kéo cờ lên. Hãy đứng gần cột cờ.'), 'You are raising your flag. Stay close to the pole.');
+}
+function flagFoes(x, z) {
+  const g = zoneOf(x, z); if (g < 0 || !GANGS[g]) return;
+  const near = UNITS.filter(u => u.side === 'mil' && Math.hypot(u.a.x - x, u.a.z - z) < 80).length; if (near >= 8) return;
+  const a = rand(0, TAU), us = spawnMilitia(g, x + Math.cos(a) * 45, z + Math.sin(a) * 45, 2, { free: true }); for (const u of us) u.alert = true;
+}
+function flagUpdate(dt) {
+  if (FACT.i < 0) return; const f = FLAGS[FACT.i], me = myName(), px = P.veh ? P.veh.x : P.x, pz = P.veh ? P.veh.z : P.z;
+  if (P.down || P.veh || Math.hypot(px - f.x, pz - f.z) > 4.5) { toast(ST('Te has alejado del mástil.', 'Bạn đã đi xa cột cờ.'), 'You moved away from the pole.'); flagSend(FACT.i); FACT.i = -1; return; }
+  const theirs = f.owner && f.owner !== me;
+  if (theirs) { f.h -= dt / FLAG_DOWN; if (f.h <= 0) { f.h = 0; f.owner = null; } }
+  else { f.owner = me; f.h = Math.min(1, f.h + dt / FLAG_UP); }
+  // taking another player's compound: the armed group of the area keeps coming
+  if (f.ci >= 0 && COMP.own[me] !== f.ci && (FACT.foeT -= dt) <= 0) { FACT.foeT = 9; if (isHost()) flagFoes(f.x, f.z); else NET.send({ t: 'flagfoes', x: f.x, z: f.z }); }
+  if ((FACT.sendT -= dt) <= 0) { FACT.sendT = 0.4; flagSend(FACT.i); }
+  if (f.owner === me && f.h >= 1) { flagSend(FACT.i); FACT.i = -1; SFX.play('win'); toast(ST('¡Tu bandera está arriba! Si caes, despiertas aquí.', 'Cờ của bạn đã lên cao! Nếu bị ngã, bạn sẽ tỉnh dậy ở đây.'), 'Your flag is at the top! If you go down, you wake up here.', 'good'); saveGame(); }
+}
+EXTRA_IA.push(add => {
+  if (G.mode !== 'play' || P.veh || P.down || FACT.i >= 0) return; const me = myName();
+  FLAGS.forEach((f, i) => {
+    if (Math.abs(f.x - P.x) > 4 || Math.abs(f.z - P.z) > 4) return;
+    if (f.owner === me && f.h >= 1) return;
+    if (f.owner && f.owner !== me) add('x', f.x, f.z, 2.6, ST(`Bajar la bandera de ${f.owner}`, `Hạ cờ của ${f.owner}`), `Lower ${f.owner}'s flag`, () => flagStart(i), true, 3);
+    else add('x', f.x, f.z, 2.6, ST('Subir tu bandera', 'Kéo cờ của bạn lên'), 'Raise your flag', () => flagStart(i), true, 3);
+  });
+});
+// the flags themselves, drawn every frame (each one in its owner's colour)
+const _warLocal0c = warLocal;
+warLocal = function (dt) {
+  _warLocal0c(dt); if (G.mode !== 'play') return; flagUpdate(dt);
+  for (const f of FLAGS) { if (!f.owner || pdist(f.x, f.z) > 220) continue; const y = f.y + 1.6 + f.h * (POLE_H - 1.6); m4trs(PR.m, f.x, y, f.z, Math.sin(G.time * 0.9 + f.x) * 0.6 + 0.4, 0, 0, 1); R.draw(propMesh('flag' + flagCol(f.owner)), MAT.prop, PR.m.slice()); }
+  // the first time: tell the player they have a compound
+  const c = myComp(); if (c && !COMP.said && !G.ov && G.time > 4) { COMP.said = true; if (!G.flags.compSaid) { G.flags.compSaid = 1; toast(ST('Tienes una finca. Toca la brújula y elige «Mi finca».', 'Bạn có một trang trại. Chạm vào la bàn và chọn «Trang trại của tôi».'), 'You have a compound. Tap the compass and choose "My compound".', 'good'); } }
+};
+// ---------- waking up: under your own flag, the nearest one to where you fell ----------
+const _wakeAtSafe0c = wakeAtSafe;
+wakeAtSafe = function () {
+  const me = myName(), fx = P.x, fz = P.z; let b = null, bd = 1e18;
+  for (const f of FLAGS) if (f.owner === me && f.h >= 0.99) { const d = Math.hypot(f.x - fx, f.z - fz); if (d < bd) { bd = d; b = f; } }
+  _wakeAtSafe0c();
+  if (b) { const s = freeSpot(b.x + 2.5, b.z + 1.5); P.x = s.x; P.z = s.z; P.y = groundY(s.x, s.z); P.safeX = P.x; P.safeZ = P.z; NET.sendMe && NET.sendMe(true); toast(ST('Te despiertas bajo tu bandera.', 'Bạn tỉnh dậy dưới lá cờ của mình.'), 'You wake up under your flag.', 'good'); }
+};
+// ---------- the chest in your compound is your store too; the compass can take you home ----------
+EXTRA_IA.push(add => {
+  if (G.mode !== 'play' || P.veh) return;
+  for (const c of COMP.list) if (c.chest && Math.abs(c.chest.x - P.x) < 3 && Math.abs(c.chest.z - P.z) < 3) add('x', c.chest.x, c.chest.z, 2.0, ST('Cofre: guardar cosas', 'Rương: cất đồ'), 'Chest: store things', () => openStash(SAFE0), true, 3);
+});
+const _objective0c = objective;
+objective = function () {
+  if (COMPASS.mode === 'home') { const c = myComp(); if (c) return { vi: ST('Ve a tu finca.', 'Đi về trang trại của bạn.'), en: 'Go to your compound.', t: { x: c.x, z: c.z } }; }
+  return _objective0c();
+};
+const _compassMenu0c = compassMenu;
+compassMenu = function () {
+  _compassMenu0c(); const box = ov.querySelector('.items'); if (!box || !myComp()) return;
+  const b = document.createElement('button'); b.className = 'item'; b.innerHTML = `<b>🏠 ${ST('Mi finca', 'Trang trại của tôi')}</b><span>${glossHTML(ST('La flecha va a tu finca.', 'Mũi tên chỉ đến trang trại của bạn.'))}</span>`;
+  b.onclick = () => { COMPASS.mode = 'home'; COMPASS.pid = null; closeOv(); objectiveChanged(); toast(ST('La brújula va a tu finca.', 'La bàn chỉ đến trang trại của bạn.'), 'The compass points to your compound.'); };
+  box.appendChild(b);
+};
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -14352,7 +14525,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
