@@ -7207,7 +7207,7 @@ function drawMap() {
     const g = c.createLinearGradient(X(-1290), 0, X(-1650), 0); g.addColorStop(0, 'rgba(110,100,80,.2)'); g.addColorStop(1, 'rgba(110,100,80,.85)'); c.fillStyle = g; c.fillRect(X(-1650), 0, X(-1290) - X(-1650), S);
     for (const h of HILLS) { c.fillStyle = 'rgba(60,90,50,.5)'; c.beginPath(); c.arc(X(h.x), Z(h.z), h.r1 * k, 0, TAU); c.fill(); }
     c.fillStyle = 'rgba(120,110,90,.8)'; c.beginPath(); c.arc(X(CLIFF.x), Z(CLIFF.z), CLIFF.r1 * k * 1.4, 0, TAU); c.fill();
-    c.fillStyle = '#3f8fa8'; c.beginPath(); c.arc(X(LAKE.x), Z(LAKE.z), LAKE.r * k, 0, TAU); c.fill();
+    c.fillStyle = '#3f8fa8'; c.beginPath(); c.arc(X(LAKE.x), Z(LAKE.z), LAKE.r * k, 0, TAU); c.fill(); for (const q of LAKES2) { c.beginPath(); c.arc(X(q.x), Z(q.z), q.r * k, 0, TAU); c.fill(); }
   }
   // sea, river, hills
   c.fillStyle = '#3f8fa8'; c.beginPath(); c.moveTo(S, 0); for (let z = W.z0 - 60; z <= W.z1 + 60; z += 10) c.lineTo(X(coastX(z) - 16), Z(z)); c.lineTo(S, S); c.fill();
@@ -10239,6 +10239,170 @@ initCast = function () {
   const f = freeSpot(coastX(-140) - 30, -140); addItem('laserMG', f.x, f.z, { count: 80 });
 };
 
+// ===================== LAKES, TEMPLES, CAVES AND WATERFALLS =====================
+// Small lakes in the lowland (four with a temple on an island), temples up the mountains at the top of stone stairs,
+// caves that run right through the mountains and come out behind a waterfall on the far side, and more waterfalls.
+const LAKES2 = [[-640, -430, 34, 1], [-1270, -400, 24], [-1060, -250, 22], [-970, -70, 24], [-1270, -10, 26], [-760, 290, 30, 1], [-340, 350, 24], [-1000, 350, 30, 1],
+  [-670, 470, 24], [140, -1450, 40, 1], [260, -1120, 30], [-250, 1370, 30], [230, 1370, 24]].map(([x, z, r, isl], i) => ({ x, z, r, isl: !!isl, ph: i * 1.7 + 0.4 }));
+const STAIRS = [], PADS = [], PONDS = [];
+const _terrainH0V = terrainH0;
+terrainH0 = function (x, z) {
+  let h = _terrainH0V(x, z);
+  for (const L of LAKES2) { const dx = x - L.x, dz = z - L.z; if (dx * dx + dz * dz > L.r * L.r * 2.6) continue; const a = Math.atan2(dz, dx), re = L.r * (1 + 0.16 * Math.sin(3 * a + L.ph) + 0.08 * Math.sin(5 * a + L.ph * 2)), dd = Math.hypot(dx, dz), d = dd / re;
+    if (d < 1.4) h = Math.min(h, lerp(-5.2 + fbm(x / 20, z / 20) * 1.2, h, sstep(0.65, 1.38, d))); if (L.isl && dd < 15) h = Math.max(h, lerp(h, SEA + 2.6 + fbm(x / 6, z / 6) * 0.4, sstep(15, 6, dd))); }
+  for (const s of STAIRS) { if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue; const rx = x - s.ax, rz = z - s.az, t = clamp((rx * s.ux + rz * s.uz) / s.L, 0, 1), d = Math.hypot(rx - s.ux * s.L * t, rz - s.uz * s.L * t); if (d < s.w + 7) h = lerp(lerp(s.ah, s.bh, t), h, sstep(s.w, s.w + 7, d)); }
+  for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 10) h = lerp(p.h, h, sstep(p.r, p.r + 10, d)); }
+  for (const p of PONDS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r * 1.35) h = Math.min(h, lerp(p.floor, h, sstep(p.r * 0.6, p.r * 1.3, d))); }
+  return h;
+};
+// march from a foot point in a direction until the ground has risen by `rise`
+function upSlope(x, z, dx, dz, rise, max = 220) { const h0 = _terrainH0V(x, z); for (let s = 2; s < max; s += 1) { const h = _terrainH0V(x + dx * s, z + dz * s); if (h >= h0 + rise) return { x: x + dx * s, z: z + dz * s, h, s, h0 }; } return { x: x + dx * max, z: z + dz * max, h: _terrainH0V(x + dx * max, z + dz * max), s: max, h0 }; }
+const TEMPLE_FACTS = [
+  ['Templo del lago', 'Temple in the Lake', 'La pagoda Trấn Quốc está en una isla pequeña del Lago del Oeste, en Hanói.\nEs la pagoda más antigua de Hanói. Tiene casi mil quinientos años.', 'Trấn Quốc Pagoda is on a small island in West Lake, in Hanoi.\nIt is the oldest pagoda in Hanoi, almost 1,500 years old.'],
+  ['Templo de la isla', 'Island Temple', 'En el centro de Hanói hay un lago. En una isla está el templo Ngọc Sơn.\nPara llegar, cruzas un puente rojo: el puente Thê Húc.', 'In the centre of Hanoi there is a lake. On an island is Ngọc Sơn Temple.\nTo get there you cross a red bridge: the Thê Húc bridge.'],
+  ['Pagoda del loto', 'Lotus Pagoda', 'La Pagoda del Pilar Único, en Hanói, es del año mil cuarenta y nueve.\nEstá sobre una columna, en un estanque. Parece una flor de loto.', 'The One Pillar Pagoda in Hanoi is from 1049.\nIt stands on one column in a pond. It looks like a lotus flower.'],
+  ['Templo de las linternas', 'Lantern Temple', 'En mayo, los budistas celebran el nacimiento de Buda.\nLa gente pone linternas de papel en el agua del lago por la noche.', "In May, Buddhists celebrate the Buddha's birthday.\nPeople put paper lanterns on the lake water at night."],
+  ['Templo de la colina', 'Hill Temple', 'La pagoda Thiên Mụ está en una colina, al lado del río Perfume, en Huế.\nEs del año mil seiscientos uno. Su torre tiene siete pisos.', 'Thiên Mụ Pagoda is on a hill beside the Perfume River, in Huế.\nIt is from 1601. Its tower has seven floors.'],
+  ['Templo de la cumbre', 'Summit Temple', 'Yên Tử es una montaña sagrada en el norte de Vietnam.\nUn rey, Trần Nhân Tông, dejó su palacio y vivió allí como monje.', 'Yên Tử is a sacred mountain in the north of Vietnam.\nA king, Trần Nhân Tông, left his palace and lived there as a monk.'],
+  ['Templo del gran Buda', 'Great Buddha Temple', 'Bái Đính, en Ninh Bình, es el complejo budista más grande de Vietnam.\nTiene muchas escaleras, muchas estatuas y una campana enorme.', 'Bái Đính, in Ninh Bình, is the biggest Buddhist complex in Vietnam.\nIt has many stairs, many statues and an enormous bell.'],
+  ['Templo de la Señora', 'Lady Buddha Temple', 'En Đà Nẵng, en la montaña Sơn Trà, hay una estatua blanca muy alta.\nEs la Dama Buda. Mide sesenta y siete metros y mira al mar.', 'In Đà Nẵng, on Sơn Trà mountain, there is a very tall white statue.\nIt is the Lady Buddha. It is 67 metres tall and looks at the sea.'],
+  ['Templo de colores', 'Colourful Temple', 'En Tây Ninh está el gran templo Cao Đài. Es de muchos colores.\nEl caodaísmo es una religión vietnamita. Empezó en mil novecientos veintiséis.', 'In Tây Ninh is the great Cao Đài temple. It has many colours.\nCaodaism is a Vietnamese religion. It began in 1926.'],
+  ['Templo de la cueva', 'Cave Temple', 'La Pagoda del Perfume está dentro de una cueva grande, cerca de Hanói.\nPara llegar, vas en barca por un río y luego subes la montaña.', 'The Perfume Pagoda is inside a big cave near Hanoi.\nTo get there you go by boat along a river, then climb the mountain.'],
+  ['Altar de la cueva', 'Cave Altar', 'Cerca de Đà Nẵng están las Montañas de Mármol. Son cinco montañas.\nDentro hay cuevas con altares, estatuas y escaleras.', 'Near Đà Nẵng are the Marble Mountains. There are five of them.\nInside there are caves with altars, statues and stairs.'],
+  ['Santuario escondido', 'Hidden Shrine', 'En Vietnam, casi todas las casas tienen un altar para los abuelos muertos.\nLa gente quema incienso y deja fruta para sus antepasados.', 'In Vietnam almost every home has an altar for the grandparents who have died.\nPeople burn incense and leave fruit for their ancestors.']
+];
+// --- the places (feet of slopes found on the height map, with the direction uphill) ---
+const MOUTHS = [[-900, -620, 0, -1], [-800, 580, 0, 1], [-1290, -150, -1, 0], [-200, -400, 0, -1], [-2600, -300, -1, 0], [-1510, 1180, -0.383, 0.924],   // caves right through a mountain
+  [-1100, -300, -0.707, 0.707], [-2350, 320, 0, 1], [-1280, -1120, -0.924, -0.383], [-700, 1110, 0.924, 0.383], [300, -500, 1, 0]];                       // caves with treasure
+const FALLS_AT = [[-760, -1000, 1, 0], [-730, 900, 0.707, -0.707], [-1880, -200, 1, 0], [-200, -1600, 0, 1], [-3400, -370, -1, 0], [-1550, 1550, 0, 1], [-40, -410, 0, -1], [-1290, 340, -1, 0]];
+const MTEMPLES = [[-450, -500, 0.924, -0.383], [-520, 560, 0.707, 0.707], [280, -1470, 0.924, -0.383], [-2120, -380, 0.383, -0.924], [-1400, 1230, -0.383, 0.924]];
+const CAVES = [], WFALLS = [], TEMPLES2 = [], HALLS = [];
+for (const [x, z, dx, dz] of FALLS_AT) { const f = upSlope(x, z, dx, dz, 3), real = f.h0 < 4, px = f.x - dx * 12, pz = f.z - dz * 12, top = f.h + 20;
+  const w = { x: f.x, z: f.z, dx, dz, top, base: f.h, rot: Math.atan2(-dx, -dz), pool: { x: px, z: pz, r: 10, real, y: real ? SEA : f.h0 - 0.45 } }; WFALLS.push(w);
+  PONDS.push({ x: px, z: pz, r: 10, floor: real ? -3.2 : f.h0 - 1.3 }); }
+MOUTHS.forEach(([x, z, dx, dz], i) => { const m = upSlope(x, z, dx, dz, 5); CAVES.push({ x: m.x, z: m.z, dx, dz, yaw: Math.atan2(-dx, -dz), hall: i }); });
+MTEMPLES.forEach(([x, z, dx, dz], i) => { const fx = x - dx * 12, fz = z - dz * 12, a = upSlope(x, z, dx, dz, 26), qx = a.x + dx * 6, qz = a.z + dz * 6, ph = a.h + 1;
+  PADS.push({ x: qx, z: qz, r: 10, h: ph }); const sx = qx - dx * 9, sz = qz - dz * 9, L = Math.hypot(sx - fx, sz - fz), w = 2.6, ah = _terrainH0V(fx, fz);
+  STAIRS.push({ ax: fx, az: fz, ah, bx: sx, bz: sz, bh: ph, w, L, ux: (sx - fx) / L, uz: (sz - fz) / L, x0: Math.min(fx, sx) - 12, x1: Math.max(fx, sx) + 12, z0: Math.min(fz, sz) - 12, z1: Math.max(fz, sz) + 12 });
+  TEMPLES2.push({ id: 'mt' + i, x: qx, z: qz, rot: Math.atan2(-dx, -dz), fact: TEMPLE_FACTS[4 + i], kind: 'mountain' }); });
+LAKES2.filter(L => L.isl).forEach((L, i) => TEMPLES2.push({ id: 'lt' + i, x: L.x, z: L.z, rot: i * 1.3, fact: TEMPLE_FACTS[i], kind: 'island' }));
+// the halls inside the mountains, far off the map and high up (like the rooms of the houses)
+for (let i = 0; i < MOUTHS.length; i++) { const through = i < 6, H = { i, x: 1200 + (i % 4) * 70, z: -1850 + Math.floor(i / 4) * 90, y: 420, W: 46, D: 34, falls: through ? WFALLS[i] : null, cave: CAVES[i], temple: through && i % 2 === 0 ? TEMPLE_FACTS[9 + i / 2] : null };
+  HALLS.push(H); if (H.temple) TEMPLES2.push({ id: 'ct' + i, x: H.x, z: H.z - H.D / 2 + 5, rot: 0, fact: H.temple, kind: 'cave', y: H.y, inHall: true }); }
+
+// ---------- building it all ----------
+function waterDisc(x, z, y, r, rz = r) { const w = new Geo(); w.r = 150; w.g = w.b = 0; const c = w.v(x, y, z, 0, 1, 0, 0, 0), ring = []; for (let j = 0; j <= 20; j++) { const a = j / 20 * TAU; w.r = 250; ring.push(w.v(x + Math.sin(a) * r, y, z + Math.cos(a) * rz, 0, 1, 0, 0, 0)); } for (let j = 0; j < 20; j++) w.tri(c, ring[j], ring[j + 1]); R.addStatic(w.mesh(), MAT.water, 1e9, false); }
+function temple2(t) {
+  const T = ATL.t, y = t.y !== undefined ? t.y : groundY(t.x, t.z), g = wg('atl', t.x, t.z), big = t.kind === 'mountain'; g.push(t.x, y, t.z, t.rot);
+  g.tile(T.stone).color(0xd8d0c0); g.box(0, 0.4, 0, big ? 16 : 12, 0.8, big ? 14 : 11); g.box(0, 0.25, 6.4, 5, 0.5, 2.6);
+  g.tile(T.pagWall).color(0xffffff); let ty = hallTier(g, 0.8, big ? 9 : 7, big ? 7 : 6, 3, 2.2, 1.4); ty = hallTier(g, ty - 0.3, big ? 5.4 : 4.2, big ? 4.4 : 3.6, 1.8, 1.6, 1.0); if (big) hallTier(g, ty - 0.3, 3, 2.6, 1.4, 1.3, 0.8);
+  g.tile(T.dark).color(0x3a1a10); g.box(0, 2.0, (big ? 3.5 : 3) + 0.02, 1.8, 2.4, 0.1);
+  g.tile(T.white).color(0xb08a3a); g.cyl(0, 0.8, 5.2, 0.55, 0.7, 0.8, 10, 1); g.color(0x8a2a1a); for (const s of [-1, 1]) { g.cyl(s * 3.6, 0.8, 5, 0.18, 0.18, 2.2, 6, 1); g.color(0xf2c230); g.box(s * 3.6, 3.1, 5, 0.6, 0.5, 0.6); g.color(0x8a2a1a); }
+  g.pop(); const c = Math.cos(t.rot), s = Math.sin(t.rot); addBox(t.x, t.z, big ? 4.6 : 3.6, big ? 3.6 : 3.1, t.rot, y + 9, y - 2);
+  t.px = t.x + s * 5.6; t.pz = t.z + c * 5.6; t.py = y; t.incense = { x: t.x + s * 5.2, y: y + 1.7, z: t.z + c * 5.2 };
+  if (!t.inHall) LAND.push({ x: t.x, z: t.z, vi: t.fact[0], en: t.fact[1] });
+}
+function stairway(s) {
+  const T = ATL.t, n = Math.max(4, Math.round(s.L / 0.7)), yaw = Math.atan2(s.ux, s.uz), g = wg('atl', (s.ax + s.bx) / 2, (s.az + s.bz) / 2); g.tile(T.stone).color(0xc8c0b0);
+  for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = s.ax + s.ux * s.L * t, z = s.az + s.uz * s.L * t, y = lerp(s.ah, s.bh, t); g.push(x, y, z, yaw); g.box(0, -0.1, 0, s.w * 2, 0.5, s.L / n + 0.08); g.pop(); }
+  g.tile(T.white).color(0xc8322a); for (let k = 0; k <= n; k += 12) { const t = k / n, x = s.ax + s.ux * s.L * t, z = s.az + s.uz * s.L * t, y = lerp(s.ah, s.bh, t); for (const sd of [-1, 1]) { const lx = x + s.uz * (s.w + 0.5) * sd, lz = z - s.ux * (s.w + 0.5) * sd; g.cyl(lx, y, lz, 0.12, 0.12, 1.6, 5, 1); g.color(0xf2c230); g.box(lx, y + 1.8, lz, 0.4, 0.5, 0.4); g.color(0xc8322a); } }
+  // a gate at the bottom
+  { const yy = s.ah; g.push(s.ax, yy, s.az, yaw); g.color(0xc8322a); for (const sd of [-1, 1]) g.cyl(sd * (s.w + 0.7), 0, 0, 0.25, 0.25, 4.4, 8, 1); g.box(0, 4.3, 0, s.w * 2 + 3.2, 0.4, 0.5); g.tile(T.pagRoof).color(0xffffff); g.box(0, 4.75, 0, s.w * 2 + 4, 0.35, 1.2); g.pop(); for (const sd of [-1, 1]) addCircle(s.ax + s.uz * (s.w + 0.7) * sd, s.az - s.ux * (s.w + 0.7) * sd, 0.3, yy + 4.5); }
+}
+function cliffFalls(w) {
+  const T = ATL.t, g = wg('atl', w.x, w.z), cx = w.x + w.dx * 7, cz = w.z + w.dz * 7, y0 = w.base - 4, H = w.top - y0, rng = RNG(Math.floor(w.x * 3 + w.z));
+  g.push(cx, y0, cz, w.rot); g.tile(T.stone).color(0x8a8478); g.box(0, H / 2, 0, 24, H, 14); for (let k = 0; k < 9; k++) g.sph(-12 + k * 3, H - 1 + rng() * 2, -2 + rng() * 6, 3, 2 + rng() * 2, 3, 7, 5);
+  for (const sd of [-1, 1]) { g.box(sd * 13.5, H * 0.4, 1, 5, H * 0.8, 12); g.sph(sd * 13.5, H * 0.8, 1, 3.4, 3, 6, 7, 5); }
+  g.tile(T.leafA || T.white).color(0x3f7a2a); for (let k = 0; k < 10; k++) g.sph(-12 + rng() * 24, H + 0.5, -6 + rng() * 10, 2.4, 1.4, 2.4, 6, 4);
+  g.color(0x7a7468); for (let k = 0; k < 14; k++) { const sd = k % 2 ? 1 : -1, lx = sd * (6 + rng() * 6), ly = rng() * H; g.sph(lx, ly, 7, 2 + rng() * 2.5, 2 + rng() * 2.5, 1.6, 7, 5); }
+  g.tile(T.dark).color(0x0c0a08); g.box(0, 2.6, 7.02, 4, 5, 0.1); g.pop();   // the dark gap behind the falling water
+  addBox(cx, cz, 15.5, 7, w.rot, w.top + 2, y0);
+  if (!w.pool.real) waterDisc(w.pool.x, w.pool.z, w.pool.y, w.pool.r * 0.95);
+  LAND.push({ x: w.pool.x, z: w.pool.z, vi: 'La cascada', en: 'Waterfall' });
+}
+function caveHall(H) {
+  const T = ATL.t, g = wg('atl', H.x, H.z), y = H.y, W = H.W, D = H.D, rng = RNG(77 + H.i * 13); DECKS.push({ x0: H.x - W / 2, x1: H.x + W / 2, z0: H.z - D / 2, z1: H.z + D / 2, y });
+  g.tile(T.stone).color(0x5a544c); g.box(H.x, y - 1, H.z, W + 10, 2, D + 10);
+  for (let k = 0; k < 30; k++) { const a = k / 30 * TAU; g.sph(H.x + Math.cos(a) * (W / 2 + 4), y + 5 + rng() * 2, H.z + Math.sin(a) * (D / 2 + 4), 7 + rng() * 2, 10, 7, 8, 6); }
+  g.color(0x4a453e); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) g.sph(H.x + i * 11, y + 15 + rng() * 2, H.z + j * 8.5, 9, 3.5, 7, 8, 5);
+  g.color(0x7a7266); for (let k = 0; k < 26; k++) { const x = H.x + (rng() - 0.5) * W, z = H.z + (rng() - 0.5) * D; g.cyl(x, y + 7 + rng() * 4, z, 0.04, 0.5 + rng() * 0.4, 3 + rng() * 4, 6, 1); }
+  for (let k = 0; k < 10; k++) { const x = H.x + (rng() - 0.5) * W * 0.9, z = H.z + (rng() < 0.5 ? -1 : 1) * (D / 2 - 2 - rng() * 3); g.cyl(x, y, z, 0.7, 0.05, 1.5 + rng() * 2.5, 6, 1); addCircle(x, z, 0.6, y + 2); }
+  // crystals and their glow
+  H.glow = []; const cols = [[0x5af0ff, [90, 240, 255]], [0xc070ff, [190, 110, 255]], [0x70ff9a, [110, 255, 150]]];
+  for (let k = 0; k < 7; k++) { const a = rng() * TAU, x = H.x + Math.cos(a) * (W / 2 - 2.5), z = H.z + Math.sin(a) * (D / 2 - 2.5), [hx, rgb] = cols[k % 3]; g.tile(T.white).color(hx); for (let q = 0; q < 4; q++) { g.push(x, y, z, rng() * TAU, (rng() - 0.5) * 0.9, (rng() - 0.5) * 0.9); g.cyl(0, 0, 0, 0.3, 0.02, 1.4 + rng() * 1.6, 5, 1); g.pop(); } H.glow.push({ x, y: y + 1.2, z, rgb }); }
+  // the doors: back to the cave mouth (west end), and out behind the waterfall (east end)
+  g.tile(T.dark).color(0x050505); g.box(H.x - W / 2 - 0.5, y + 2.4, H.z, 0.4, 4.8, 4); if (H.falls) { g.tile(T.white).color(0xd8f0ff); g.box(H.x + W / 2 + 0.5, y + 2.4, H.z, 0.4, 4.8, 4); }
+  for (const [x, z, a, b] of [[H.x, H.z - D / 2, W / 2, 0.5], [H.x, H.z + D / 2, W / 2, 0.5], [H.x - W / 2, H.z, 0.5, D / 2], [H.x + W / 2, H.z, 0.5, D / 2]]) addBox(x, z, a, b, 0, y + 12, y - 2);
+  // an underground pool under a ribbon of water from the roof
+  H.pool = { x: H.x + W / 2 - 10, z: H.z + D / 2 - 8 }; waterDisc(H.pool.x, H.pool.z, y + 0.06, 5, 4); g.tile(T.stone).color(0x6a6258); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.sph(H.pool.x + Math.sin(a) * 5.4, y, H.pool.z + Math.cos(a) * 4.4, 0.9, 0.45, 0.9, 6, 4); }
+  if (!H.temple) { chest(H.x + 4, H.z - D / 2 + 3, 90 + H.i * 10, 0); if (H.i % 2) egg(H.x - 8, H.z + 6, y); }
+  else chest(H.x - W / 2 + 6, H.z + D / 2 - 4, 60, Math.PI);
+}
+function buildLand() {
+  const T = ATL.t;
+  for (const L of LAKES2) { let n = 0; for (let k = 0; k < 40 && n < 10; k++) { const a = wr() * TAU, r = L.r * wrand(1.4, 1.9), x = L.x + Math.cos(a) * r, z = L.z + Math.sin(a) * r; if (inWater(x, z) || roadDist(x, z) < 6 || avoided(x, z, 3)) continue; tree(wpick(['bamboo', 'round', 'palm', 'banana', 'bush']), x, z, wrand(0.9, 1.4)); n++; }
+    if (L.isl) { for (let k = 0; k < 3; k++) { const a = k * 2.1 + 0.5; tree('palm', L.x + Math.cos(a) * 9, L.z + Math.sin(a) * 9, 1); } } }
+  for (const s of STAIRS) stairway(s);
+  for (const t of TEMPLES2) temple2(t);
+  for (const w of WFALLS) cliffFalls(w);
+  for (const c of CAVES) { caveMouth(c.x, c.z, c.yaw); LAND.push({ x: c.x, z: c.z, vi: 'La cueva', en: 'Cave' }); }
+  for (const H of HALLS) caveHall(H);
+}
+const _buildHamletsV = buildHamlets;
+buildHamlets = function () { _buildHamletsV.apply(this, arguments); buildLand(); };
+// a basket boat at the edge of each island lake
+const _initCastV = initCast;
+initCast = function () {
+  _initCastV.apply(this, arguments);
+  for (const L of LAKES2) if (L.isl) for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, x = L.x + Math.cos(a) * L.r * 0.8, z = L.z + Math.sin(a) * L.r * 0.8; if (inWater(x, z) && !inWater(x + Math.cos(a) * 12, z + Math.sin(a) * 12)) { newVehicle('basket', k, x, z, a + Math.PI); break; } }
+};
+// ---------- going in and out, praying ----------
+let CAVE_IN = null;
+function caveGo(x, z, y, yaw, hall, msg) {
+  fadeOut(); SFX.play('whoosh');
+  setTimeout(() => { CAVE_IN = hall; P.x = x; P.z = z; P.y = y; P.vy = 0; P.swim = false; P.dive = 0; P.air = false; P.yaw = yaw; cam.yaw = yaw + Math.PI; if (msg) toast(msg[0], msg[1]); fadeIn(); }, 420);
+}
+function enterHall(H, fromFalls) { const yaw = fromFalls ? -Math.PI / 2 : Math.PI / 2; caveGo(H.x + (fromFalls ? H.W / 2 - 3 : -H.W / 2 + 3), H.z, H.y, yaw, H, ['Estás dentro de la montaña. Está oscuro.', 'You are inside the mountain. It is dark.']); }
+function leaveHall(H, toFalls) {
+  if (toFalls) { const w = H.falls, x = w.x - w.dx * 2.6, z = w.z - w.dz * 2.6; caveGo(x, z, groundY(x, z), Math.atan2(-w.dx, -w.dz), null, ['¡Sales detrás de una cascada!', 'You come out behind a waterfall!']); }
+  else { const c = H.cave, x = c.x - c.dx * 4, z = c.z - c.dz * 4; caveGo(x, z, groundY(x, z), c.yaw, null); }
+}
+function prayAt(t) {
+  P.hp = 100; SFX.play('pick'); const k = 'pray_' + t.id, first = !G.flags[k]; G.flags[k] = 1;
+  for (let i = 0; i < 14; i++) fxEmit({ x: t.incense.x + rand(-0.2, 0.2), y: t.incense.y, z: t.incense.z + rand(-0.2, 0.2), vy: rand(0.4, 1), life: 3, s0: 0.2, s1: 1, r: 220, g: 220, b: 220, a: 0.5 });
+  if (first) { addCoins(25); const [vi, en] = [t.fact[2], t.fact[3]];
+    openOv(`<div class="card story culture"><div class="eyebrow">${L('Culture', 'Cultura')} · ${esc(t.fact[0])}</div><p>${vi.split('\n').map(glossHTML).join('<br>')}</p><p class="en">${esc(en).replace(/\n/g, '<br>')}</p><p class="small">${glossHTML('Rezas. Estás curado. +25 monedas.')} <span class="en">You pray. You are healed. +25 coins.</span></p><div class="row"><button class="btn" id="tpSay">🔊 ${L('Read aloud', 'Leer')}</button><button class="btn pri" id="tpOk">OK</button></div></div>`);
+    wireTrans(ov); $('#tpSay').onclick = () => Speech.say(vi.replace(/\n/g, ' '), 3); Speech.say(vi.split('\n')[0], 3); $('#tpOk').onclick = () => { Speech.stop(); closeOv(); }; saveGame(); }
+  else toast('Rezas en silencio. Te sientes mucho mejor.', 'You pray quietly. You feel much better.');
+}
+EXTRA_IA.push(add => {
+  if (P.veh) return;
+  if (CAVE_IN) { const H = CAVE_IN; if (Math.abs(P.x - H.x) > 40 || Math.abs(P.z - H.z) > 30 || Math.abs(P.y - H.y) > 20) { CAVE_IN = null; return; }
+    add('x', H.x - H.W / 2 + 1.5, H.z, 3, 'Salir de la cueva', 'Leave the cave', () => leaveHall(H, false), true, 2);
+    if (H.falls) add('x', H.x + H.W / 2 - 1.5, H.z, 3, 'Salir por la cascada', 'Go out through the waterfall', () => leaveHall(H, true), true, 2); }
+  else {
+    for (const c of CAVES) if (Math.abs(c.x - P.x) < 8 && Math.abs(c.z - P.z) < 8) add('x', c.x - c.dx * 1.5, c.z - c.dz * 1.5, 4, 'Entrar en la cueva', 'Go into the cave', () => enterHall(HALLS[c.hall], false), true, 0.6);
+    WFALLS.forEach((w, i) => { if (i < 6 && Math.abs(w.x - P.x) < 8 && Math.abs(w.z - P.z) < 8) add('x', w.x - w.dx * 1.2, w.z - w.dz * 1.2, 4, 'Entrar detrás de la cascada', 'Go in behind the waterfall', () => enterHall(HALLS[i], true), true, 0.6); });
+  }
+  for (const t of TEMPLES2) if (t.px !== undefined && Math.abs(t.px - P.x) < 6 && Math.abs(t.pz - P.z) < 6 && Math.abs(t.py - P.y) < 6) add('x', t.px, t.pz, 3, 'Rezar en el templo', 'Pray at the temple', () => prayAt(t), !G.ov, 0.7);
+});
+// ---------- falling water, glowing crystals, incense ----------
+const _regionLifeV = regionLife;
+regionLife = function (dt) {
+  _regionLifeV.apply(this, arguments); if (G.mode !== 'play') return;
+  for (const w of WFALLS) { if (pdist(w.x, w.z) > 260) continue; const px = w.dz, pz = -w.dx, ys = w.pool.y, life = (w.top - ys) / 11;
+    const Hh = w.top - ys, n = Math.ceil(Hh / 2.2), t = G.time;   // a curtain of water: sprites sliding down
+    for (let c = 0; c < 6; c++) { const u = -5 + c * 2 + Math.sin(c * 7.3) * 0.4; for (let r = 0; r < n; r++) { const f = ((r * 2.2 + t * 9 + c * 1.37) % Hh), y = w.top - f, out = 0.6 + f * 0.05; sprite(false, 'smoke', w.x - w.dx * out + px * u, y, w.z - w.dz * out + pz * u, 2.8 + f * 0.04, 225, 240, 255, 0.85); } }
+    if (FX.p.length < 600 && Math.random() < 0.5) fxEmit({ x: w.x - w.dx * 1.5 + px * rand(-5, 5), y: ys + 0.2, z: w.z - w.dz * 1.5 + pz * rand(-5, 5), vy: rand(2, 4), vx: rand(-1, 1), life: 1.2, s0: 1.5, s1: 3.5, r: 250, g: 252, b: 255, a: 0.55 });
+    if (FX.p.length < 600 && Math.random() < 0.7) { const u = rand(-5, 5), d = rand(2, 5); fxEmit({ x: w.x - w.dx * d + px * u, y: ys + 0.3, z: w.z - w.dz * d + pz * u, vy: rand(1, 3), vx: rand(-1, 1), life: 1.4, s0: 1.2, s1: 3.2, r: 245, g: 250, b: 255, a: 0.5 }); } }
+  for (const t of TEMPLES2) if (t.incense && pdist(t.x, t.z) < 80 && Math.random() < dt * 3) fxEmit({ x: t.incense.x, y: t.incense.y, z: t.incense.z, vy: rand(0.4, 0.8), vx: rand(-0.2, 0.2), life: 3.5, s0: 0.15, s1: 0.9, r: 210, g: 210, b: 210, a: 0.35 });
+  const H = CAVE_IN; if (H) { const t = G.time;
+    for (const c of H.glow) sprite(true, 'glow', c.x, c.y, c.z, 5, c.rgb[0], c.rgb[1], c.rgb[2], 0.35 + 0.1 * Math.sin(t * 2 + c.x));
+    for (let k = 0; k < 2; k++) fxEmit({ x: H.pool.x + rand(-0.6, 0.6), y: H.y + 14, z: H.pool.z + rand(-0.3, 0.3), vy: -12, life: 1.15, s0: 0.6, s1: 1.2, r: 200, g: 230, b: 255, a: 0.5 });
+    if (Math.random() < 0.5) fxEmit({ x: H.pool.x + rand(-1, 1), y: H.y + 0.3, z: H.pool.z + rand(-1, 1), vy: rand(1, 2), life: 0.9, s0: 0.6, s1: 1.6, r: 230, g: 245, b: 255, a: 0.45 });
+    sprite(true, 'glow', H.x + H.W / 2 - 1, H.y + 2.4, H.z, 6, 220, 240, 255, H.falls ? 0.5 : 0);
+    sprite(true, 'glow', H.x, H.y + 6, H.z, 30, 60, 50, 40, 0.25); }
+};
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -10314,7 +10478,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
