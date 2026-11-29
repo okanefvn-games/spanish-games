@@ -11511,6 +11511,363 @@ reloadStart = function (byHand) {
   }
   return _reloadStartAG.apply(this, arguments);
 };
+// ===================== LESSONS: HISTORY AT MUSEUMS, RELIGIONS AT TEMPLES, POETRY AT LIBRARIES, SLANG AT BARS, SWEARING AT CLUBS, CULTURE AT SCHOOLS =====================
+// Each subject has short reading lessons in easy Spanish with English one tap away, then three questions. Finishing a subject gives a special item.
+// The Vietnamese track (Vietnamese history, poetry forms such as lục bát, and so on) comes with the per-player language choice.
+// lesson: [title es, title en, [[paragraph es, en], ...], [[question es, question en, answer, wrong, wrong, wrong], ...]]
+const LESSONS_ES = {
+  hist: [
+    ["Los pueblos antiguos", "The ancient peoples", [
+      ["Hace tres mil años, en la península ibérica vivían los íberos y los celtas.", "Three thousand years ago the Iberians and the Celts lived on the Iberian Peninsula."],
+      ["En el año 218 antes de Cristo llegaron los romanos. Llamaron a la tierra Hispania.", "In 218 BC the Romans arrived. They called the land Hispania."],
+      ["Los romanos trajeron el latín. Del latín nació el español.", "The Romans brought Latin. Spanish was born from Latin."],
+      ["Todavía hoy hay puentes, teatros y un acueducto romano muy famoso en Segovia.", "Today there are still Roman bridges, theatres and a very famous aqueduct in Segovia."]],
+      [["¿Qué lengua trajeron los romanos?", "Which language did the Romans bring?", "el latín", "el árabe", "el inglés", "el griego"],
+       ["¿Cómo llamaron los romanos a la tierra?", "What did the Romans call the land?", "Hispania", "Iberia Nueva", "Castilla", "Andalucía"],
+       ["¿Dónde hay un acueducto romano famoso?", "Where is there a famous Roman aqueduct?", "en Segovia", "en Madrid", "en Lima", "en Cuba"]]],
+    ["Al-Ándalus", "Al-Andalus", [
+      ["En el año 711 llegaron los musulmanes del norte de África.", "In 711 Muslims arrived from North Africa."],
+      ["Llamaron a su tierra Al-Ándalus. Córdoba fue una de las ciudades más grandes del mundo.", "They called their land Al-Andalus. Córdoba was one of the biggest cities in the world."],
+      ["En Granada construyeron la Alhambra, un palacio con jardines y fuentes.", "In Granada they built the Alhambra, a palace with gardens and fountains."],
+      ["Muchas palabras españolas vienen del árabe: aceite, azúcar, almohada, ojalá.", "Many Spanish words come from Arabic: oil, sugar, pillow, hopefully."]],
+      [["¿En qué año llegaron los musulmanes?", "In which year did the Muslims arrive?", "711", "1492", "218", "1810"],
+       ["¿Qué palabra viene del árabe?", "Which word comes from Arabic?", "azúcar", "mesa", "perro", "libro"],
+       ["¿En qué ciudad está la Alhambra?", "Which city is the Alhambra in?", "Granada", "Toledo", "Sevilla", "Barcelona"]]],
+    ["El año 1492", "The year 1492", [
+      ["Isabel y Fernando, los Reyes Católicos, unieron los reinos de España.", "Isabella and Ferdinand, the Catholic Monarchs, united the kingdoms of Spain."],
+      ["En 1492 tomaron Granada, la última ciudad de Al-Ándalus.", "In 1492 they took Granada, the last city of Al-Andalus."],
+      ["El mismo año, Cristóbal Colón cruzó el océano y llegó a América.", "The same year Christopher Columbus crossed the ocean and reached America."],
+      ["Así empezó un gran imperio. Hoy unos quinientos millones de personas hablan español.", "So a great empire began. Today about five hundred million people speak Spanish."]],
+      [["¿Quién llegó a América en 1492?", "Who reached America in 1492?", "Colón", "Bolívar", "Cortés", "Franco"],
+       ["¿Cómo se llaman Isabel y Fernando?", "What are Isabella and Ferdinand called?", "los Reyes Católicos", "los Reyes Magos", "los Incas", "los Romanos"],
+       ["¿Cuántas personas hablan español hoy?", "How many people speak Spanish today?", "unos 500 millones", "unos 5 millones", "unos 50 millones", "unos 5000 millones"]]],
+    ["Los imperios de América", "The empires of America", [
+      ["Antes de los españoles, en América había grandes pueblos.", "Before the Spanish, America had great peoples."],
+      ["Los aztecas vivían en Tenochtitlan. Hoy allí está la Ciudad de México.", "The Aztecs lived in Tenochtitlan. Mexico City stands there today."],
+      ["Los mayas hicieron pirámides, un calendario y una escritura.", "The Maya built pyramids and made a calendar and a writing system."],
+      ["Los incas vivían en los Andes. Su capital era Cuzco. Construyeron Machu Picchu.", "The Incas lived in the Andes. Their capital was Cuzco. They built Machu Picchu."],
+      ["Hernán Cortés conquistó a los aztecas en 1521 y Francisco Pizarro a los incas en 1532.", "Hernán Cortés conquered the Aztecs in 1521 and Francisco Pizarro the Incas in 1532."]],
+      [["¿Qué ciudad está hoy donde estaba Tenochtitlan?", "Which city stands today where Tenochtitlan was?", "Ciudad de México", "Lima", "Cuzco", "Madrid"],
+       ["¿Quién construyó Machu Picchu?", "Who built Machu Picchu?", "los incas", "los aztecas", "los romanos", "los mayas"],
+       ["¿Quién conquistó a los aztecas?", "Who conquered the Aztecs?", "Hernán Cortés", "Francisco Pizarro", "Simón Bolívar", "Cristóbal Colón"]]],
+    ["Las independencias", "Independence", [
+      ["Entre 1810 y 1825 casi toda América dejó de ser española.", "Between 1810 and 1825 almost all of America stopped being Spanish."],
+      ["En México, el cura Miguel Hidalgo dio el Grito de Dolores en 1810.", "In Mexico the priest Miguel Hidalgo gave the Cry of Dolores in 1810."],
+      ["Simón Bolívar luchó en el norte de Sudamérica. Bolivia lleva su nombre.", "Simón Bolívar fought in the north of South America. Bolivia carries his name."],
+      ["José de San Martín cruzó los Andes y liberó Argentina, Chile y Perú.", "José de San Martín crossed the Andes and freed Argentina, Chile and Peru."]],
+      [["¿Qué país lleva el nombre de Bolívar?", "Which country carries Bolívar's name?", "Bolivia", "Venezuela", "Colombia", "Chile"],
+       ["¿En qué año empezó la independencia de México?", "In which year did Mexican independence begin?", "1810", "1492", "1936", "711"],
+       ["¿Quién cruzó los Andes?", "Who crossed the Andes?", "San Martín", "Hidalgo", "Colón", "Cortés"]]],
+    ["El siglo veinte", "The twentieth century", [
+      ["En España hubo una guerra civil terrible entre 1936 y 1939.", "Spain had a terrible civil war between 1936 and 1939."],
+      ["Después, el general Franco gobernó como dictador hasta su muerte en 1975.", "Afterwards General Franco ruled as a dictator until his death in 1975."],
+      ["En 1978 España votó una constitución y volvió la democracia.", "In 1978 Spain voted for a constitution and democracy came back."],
+      ["En América Latina también hubo revoluciones y dictaduras. Hoy casi todos los países votan.", "Latin America also had revolutions and dictatorships. Today almost every country votes."]],
+      [["¿Cuándo empezó la guerra civil española?", "When did the Spanish Civil War begin?", "en 1936", "en 1492", "en 1978", "en 1810"],
+       ["¿En qué año murió Franco?", "In which year did Franco die?", "1975", "1939", "1999", "1950"],
+       ["¿Qué votó España en 1978?", "What did Spain vote for in 1978?", "una constitución", "un rey nuevo", "una guerra", "un imperio"]]]
+  ],
+  rel: [
+    ["El budismo", "Buddhism", [
+      ["El budismo nació en la India hace unos dos mil quinientos años.", "Buddhism was born in India about two and a half thousand years ago."],
+      ["Un príncipe, Siddhartha, dejó su palacio para entender el dolor. Lo llamaron Buda, el despierto.", "A prince, Siddhartha, left his palace to understand suffering. They called him Buddha, the awakened one."],
+      ["Buda enseñó que el deseo trae sufrimiento, y que la meditación calma la mente.", "The Buddha taught that desire brings suffering, and that meditation calms the mind."],
+      ["En los templos la gente quema incienso, deja fruta y flores, y reza en silencio.", "In temples people burn incense, leave fruit and flowers, and pray in silence."]],
+      [["¿Dónde nació el budismo?", "Where was Buddhism born?", "en la India", "en España", "en México", "en Roma"],
+       ["¿Qué quema la gente en los templos?", "What do people burn in temples?", "incienso", "papel moneda", "madera", "velas negras"],
+       ["Según Buda, ¿qué calma la mente?", "According to the Buddha, what calms the mind?", "la meditación", "el dinero", "la guerra", "el café"]]],
+    ["El catolicismo", "Catholicism", [
+      ["En España y en América Latina, la religión más común es el catolicismo.", "In Spain and Latin America the most common religion is Catholicism."],
+      ["Los domingos hay misa en la iglesia. El cura da la misa.", "On Sundays there is Mass in church. The priest says Mass."],
+      ["La vida tiene fiestas religiosas: el bautizo, la primera comunión y la boda.", "Life has religious celebrations: baptism, first communion and the wedding."],
+      ["Cada pueblo tiene un santo patrón y una fiesta con música, comida y procesión.", "Every town has a patron saint and a festival with music, food and a procession."]],
+      [["¿Quién da la misa?", "Who says Mass?", "el cura", "el alcalde", "el abuelo", "el monje"],
+       ["¿Qué día hay misa?", "Which day is there Mass?", "el domingo", "el martes", "el jueves", "el lunes"],
+       ["¿Qué tiene cada pueblo?", "What does every town have?", "un santo patrón", "un rey", "una pirámide", "un templo budista"]]],
+    ["La Semana Santa", "Holy Week", [
+      ["La Semana Santa es en marzo o en abril, antes de la Pascua.", "Holy Week is in March or April, before Easter."],
+      ["Por las calles pasan procesiones con pasos: grandes figuras de Jesús y de la Virgen.", "Processions pass through the streets with floats: big figures of Jesus and the Virgin."],
+      ["Los nazarenos llevan túnicas y gorros altos en punta, los capirotes.", "The penitents wear robes and tall pointed hats, the capirotes."],
+      ["Sevilla es muy famosa por su Semana Santa. En casa se comen torrijas.", "Seville is very famous for its Holy Week. At home people eat torrijas."]],
+      [["¿Cuándo es la Semana Santa?", "When is Holy Week?", "en marzo o abril", "en diciembre", "en agosto", "en enero"],
+       ["¿Qué ciudad es muy famosa por su Semana Santa?", "Which city is very famous for its Holy Week?", "Sevilla", "Bilbao", "Buenos Aires", "Cuzco"],
+       ["¿Qué dulce se come en Semana Santa?", "Which sweet is eaten in Holy Week?", "torrijas", "churros", "turrón", "pan de muerto"]]],
+    ["Las tres culturas", "The three cultures", [
+      ["En la Edad Media, en España vivían cristianos, musulmanes y judíos.", "In the Middle Ages, Christians, Muslims and Jews lived in Spain."],
+      ["Toledo se llama la ciudad de las tres culturas. Tiene iglesias, mezquitas y sinagogas.", "Toledo is called the city of the three cultures. It has churches, mosques and synagogues."],
+      ["En Córdoba hay una gran mezquita. Hoy, dentro de la mezquita, hay una catedral.", "In Córdoba there is a great mosque. Today there is a cathedral inside the mosque."],
+      ["En 1492 los Reyes Católicos expulsaron a los judíos. Fue un día muy triste.", "In 1492 the Catholic Monarchs expelled the Jews. It was a very sad day."]],
+      [["¿Qué ciudad es la de las tres culturas?", "Which city is the city of the three cultures?", "Toledo", "Madrid", "Lima", "Valencia"],
+       ["¿Qué hay dentro de la mezquita de Córdoba?", "What is inside the mosque of Córdoba?", "una catedral", "un mercado", "un museo de coches", "una piscina"],
+       ["¿Dónde rezan los judíos?", "Where do Jews pray?", "en la sinagoga", "en la mezquita", "en la pagoda", "en el bar"]]],
+    ["El Día de Muertos", "The Day of the Dead", [
+      ["En México, el 1 y el 2 de noviembre se celebra el Día de Muertos.", "In Mexico the Day of the Dead is celebrated on 1 and 2 November."],
+      ["Las familias hacen altares con fotos, velas y flores naranjas de cempasúchil.", "Families make altars with photos, candles and orange marigold flowers."],
+      ["Ponen pan de muerto, calaveras de azúcar y la comida favorita de sus muertos.", "They put out bread of the dead, sugar skulls and their dead's favourite food."],
+      ["La fiesta mezcla la religión azteca y la católica. No es triste: los muertos vuelven de visita.", "The festival mixes the Aztec and the Catholic religions. It isn't sad: the dead come back to visit."]],
+      [["¿Cuándo es el Día de Muertos?", "When is the Day of the Dead?", "el 1 y 2 de noviembre", "el 25 de diciembre", "el 6 de enero", "el 7 de julio"],
+       ["¿De qué color son las flores de cempasúchil?", "What colour are marigold flowers?", "naranjas", "azules", "negras", "blancas"],
+       ["¿Qué religiones mezcla la fiesta?", "Which religions does the festival mix?", "la azteca y la católica", "la budista y la judía", "la romana y la celta", "la maya y la musulmana"]]],
+    ["Los antepasados", "The ancestors", [
+      ["Aquí, en muchas casas hay un altar para los antepasados: los abuelos y los padres que ya murieron.", "Here many homes have an altar for the ancestors: the grandparents and parents who have died."],
+      ["En el altar hay fotos, incienso, fruta y a veces una copa de té.", "On the altar there are photos, incense, fruit and sometimes a cup of tea."],
+      ["Cada año, la familia celebra el aniversario de la muerte con una gran comida.", "Every year the family marks the anniversary of the death with a big meal."],
+      ["La gente habla con sus muertos y les cuenta las noticias de la familia.", "People talk to their dead and tell them the family news."]],
+      [["¿Qué hay en muchas casas?", "What is there in many homes?", "un altar", "una piscina", "una pirámide", "un caballo"],
+       ["¿Qué celebra la familia cada año?", "What does the family mark every year?", "el aniversario de la muerte", "el día del niño", "el fin de la guerra", "la boda del rey"],
+       ["¿Qué se pone en el altar?", "What is put on the altar?", "fotos e incienso", "zapatos", "dinero falso", "armas"]]]
+  ],
+  poes: [
+    ["Contar sílabas", "Counting syllables", [
+      ["En un poema no contamos letras: contamos sílabas. Ca-sa tiene dos. Ma-ri-po-sa tiene cuatro.", "In a poem we don't count letters, we count syllables. Ca-sa has two. Ma-ri-po-sa has four."],
+      ["Sinalefa: si una palabra termina en vocal y la siguiente empieza por vocal, se unen en una sílaba. \"Mi alma\" suena \"mial-ma\".", "Synalepha: if one word ends in a vowel and the next starts with a vowel, they join into one syllable. \"Mi alma\" sounds like \"mial-ma\"."],
+      ["Si el verso termina en palabra aguda, como \"amor\", sumamos una sílaba. Si termina en esdrújula, como \"pájaro\", restamos una.", "If a line ends in a stressed-last-syllable word like \"amor\", add one syllable. If it ends in a word like \"pájaro\", take one away."]],
+      [["¿Cuántas sílabas tiene \"mariposa\"?", "How many syllables does \"mariposa\" have?", "cuatro", "tres", "cinco", "ocho"],
+       ["¿Qué es la sinalefa?", "What is synalepha?", "unir dos vocales de palabras distintas", "una rima triste", "un poema corto", "una palabra árabe"],
+       ["Si el verso termina en \"amor\", ¿qué hacemos?", "If the line ends in \"amor\", what do we do?", "sumamos una sílaba", "restamos una sílaba", "no cambia nada", "quitamos la palabra"]]],
+    ["La rima", "Rhyme", [
+      ["La rima consonante repite todas las letras desde la última vocal fuerte: amor y dolor, camino y destino.", "Full rhyme repeats every letter from the last stressed vowel: amor and dolor, camino and destino."],
+      ["La rima asonante repite solo las vocales: casa y llama, luna y duda.", "Assonant rhyme repeats only the vowels: casa and llama, luna and duda."],
+      ["Para ver la rima, mira el final de cada verso y pon letras: A, B, A, B.", "To see the rhyme, look at the end of each line and give it letters: A, B, A, B."],
+      ["El verso libre no tiene rima ni número fijo de sílabas.", "Free verse has no rhyme and no fixed number of syllables."]],
+      [["\"Camino\" y \"destino\" tienen rima...", "\"Camino\" and \"destino\" have...", "consonante", "asonante", "libre", "ninguna"],
+       ["\"Luna\" y \"duda\" tienen rima...", "\"Luna\" and \"duda\" have...", "asonante", "consonante", "libre", "doble"],
+       ["¿Qué poema no tiene rima fija?", "Which poem has no fixed rhyme?", "el verso libre", "el soneto", "la décima", "la copla"]]],
+    ["El soneto", "The sonnet", [
+      ["El soneto viene de Italia. Tiene catorce versos.", "The sonnet comes from Italy. It has fourteen lines."],
+      ["Los versos son endecasílabos: de once sílabas. Por ejemplo: \"En el silencio de la noche clara\".", "The lines are hendecasyllables, eleven syllables each. For example: \"En el silencio de la noche clara\"."],
+      ["Tiene dos cuartetos (cuatro versos) y dos tercetos (tres versos). La rima suele ser ABBA ABBA CDC DCD.", "It has two quatrains (four lines) and two tercets (three lines). The rhyme is usually ABBA ABBA CDC DCD."],
+      ["Garcilaso, Quevedo y Sor Juana Inés de la Cruz escribieron sonetos sobre el amor, el tiempo y la muerte.", "Garcilaso, Quevedo and Sor Juana Inés de la Cruz wrote sonnets about love, time and death."],
+      ["Para reconocerlo: cuenta catorce versos y once sílabas en cada uno.", "To recognise one: count fourteen lines and eleven syllables in each."]],
+      [["¿Cuántos versos tiene un soneto?", "How many lines does a sonnet have?", "catorce", "diez", "ocho", "cuatro"],
+       ["¿Cuántas sílabas tiene un endecasílabo?", "How many syllables does a hendecasyllable have?", "once", "ocho", "siete", "catorce"],
+       ["¿Qué partes tiene un soneto?", "What parts does a sonnet have?", "dos cuartetos y dos tercetos", "diez versos iguales", "tres haikus", "un estribillo"]]],
+    ["El romance", "The ballad", [
+      ["El romance es el poema más antiguo de España. La gente lo cantaba y lo aprendía de memoria.", "The ballad is Spain's oldest kind of poem. People sang it and learned it by heart."],
+      ["Tiene versos de ocho sílabas, octosílabos, y muchos versos: no tiene un número fijo.", "It has eight-syllable lines, octosyllables, and many lines: there is no fixed number."],
+      ["Riman los versos pares con rima asonante. Los impares quedan libres.", "The even lines rhyme with assonant rhyme. The odd lines stay free."],
+      ["Los romances cuentan historias: guerras, amores y muertes. Lorca escribió el Romancero gitano.", "Ballads tell stories: wars, loves and deaths. Lorca wrote the Gypsy Ballads."]],
+      [["¿Cuántas sílabas tiene el verso del romance?", "How many syllables does a ballad line have?", "ocho", "once", "cinco", "catorce"],
+       ["¿Qué versos riman en el romance?", "Which lines rhyme in a ballad?", "los pares", "todos", "ninguno", "el primero y el último"],
+       ["¿Qué hacen los romances?", "What do ballads do?", "cuentan historias", "dan recetas", "explican números", "venden cosas"]]],
+    ["Copla, décima y haiku", "Copla, décima and haiku", [
+      ["La copla tiene cuatro versos de ocho sílabas. Riman el segundo y el cuarto. Se canta en el flamenco.", "The copla has four eight-syllable lines. The second and fourth rhyme. It is sung in flamenco."],
+      ["La décima tiene diez versos de ocho sílabas, con rima ABBAACCDDC. En Cuba y Puerto Rico la improvisan cantando.", "The décima has ten eight-syllable lines, rhyming ABBAACCDDC. In Cuba and Puerto Rico people improvise them in song."],
+      ["El haiku viene de Japón: tres versos de cinco, siete y cinco sílabas. Habla de la naturaleza y de un momento.", "The haiku comes from Japan: three lines of five, seven and five syllables. It is about nature and a moment."]],
+      [["¿Cuántos versos tiene una décima?", "How many lines does a décima have?", "diez", "cuatro", "catorce", "tres"],
+       ["¿Cuántos versos tiene una copla?", "How many lines does a copla have?", "cuatro", "diez", "tres", "ocho"],
+       ["¿Cuántas sílabas tiene un haiku en total?", "How many syllables does a haiku have in all?", "diecisiete", "catorce", "once", "veinte"]]],
+    ["Los temas", "The themes", [
+      ["Los grandes temas de la poesía son el amor, la muerte, el tiempo y la naturaleza.", "The great themes of poetry are love, death, time and nature."],
+      ["\"Carpe diem\" es latín: \"vive el momento\". La juventud pasa rápido, dice el poeta.", "\"Carpe diem\" is Latin: \"seize the day\". Youth passes quickly, says the poet."],
+      ["Bécquer escribió las Rimas, sobre el amor. Antonio Machado escribió sobre los campos de Castilla y el tiempo.", "Bécquer wrote the Rimas, about love. Antonio Machado wrote about the fields of Castile and time."],
+      ["Gabriela Mistral, de Chile, fue la primera escritora de América Latina con el Premio Nobel, en 1945.", "Gabriela Mistral, from Chile, was the first Latin American writer to win the Nobel Prize, in 1945."],
+      ["Para encontrar el tema, pregunta: ¿de qué habla el poema, y qué siente el poeta?", "To find the theme, ask: what is the poem about, and what does the poet feel?"]],
+      [["¿Qué significa \"carpe diem\"?", "What does \"carpe diem\" mean?", "vive el momento", "come pescado", "reza mucho", "duerme bien"],
+       ["¿Quién escribió las Rimas?", "Who wrote the Rimas?", "Bécquer", "Bolívar", "Colón", "Franco"],
+       ["¿Quién fue la primera escritora latinoamericana con el Nobel?", "Who was the first Latin American woman writer with the Nobel?", "Gabriela Mistral", "Sor Juana", "Isabel la Católica", "Frida Kahlo"]]]
+  ],
+  jerga: [
+    ["España: ¡qué guay!", "Spain: how cool!", [
+      ["\"¡Qué guay!\" y \"¡Me mola!\" significan que algo es muy bueno.", "\"¡Qué guay!\" and \"¡Me mola!\" mean something is really good."],
+      ["\"Tío\" y \"tía\" son \"amigo\" o \"chico\": \"¿Qué pasa, tío?\"", "\"Tío\" and \"tía\" mean mate or guy: \"What's up, mate?\""],
+      ["\"Currar\" es trabajar. \"La pasta\" es el dinero. \"Flipar\" es quedarse muy sorprendido.", "\"Currar\" is to work. \"La pasta\" is money. \"Flipar\" is to be amazed."],
+      ["\"Vale\" es OK. \"Quedar\" es verse con amigos: \"¿Quedamos a las ocho?\"", "\"Vale\" is OK. \"Quedar\" is meeting up: \"Shall we meet at eight?\""]],
+      [["En España, \"la pasta\" es...", "In Spain, \"la pasta\" is...", "el dinero", "la comida", "el coche", "la casa"],
+       ["\"Currar\" significa...", "\"Currar\" means...", "trabajar", "correr", "comer", "dormir"],
+       ["\"¡Me mola!\" significa...", "\"¡Me mola!\" means...", "me gusta mucho", "me duele", "tengo hambre", "estoy cansado"]]],
+    ["México: ¡qué chido!", "Mexico: how cool!", [
+      ["\"¡Qué chido!\" y \"¡Qué padre!\" significan \"¡qué bueno!\".", "\"¡Qué chido!\" and \"¡Qué padre!\" mean \"how great!\"."],
+      ["\"Güey\" es \"tío\" o \"amigo\": \"¿Qué onda, güey?\" es \"¿Qué pasa?\"", "\"Güey\" means dude: \"¿Qué onda, güey?\" is \"What's up?\""],
+      ["\"¿Neta?\" es \"¿de verdad?\". \"La chamba\" es el trabajo. \"La lana\" es el dinero.", "\"¿Neta?\" is \"really?\". \"La chamba\" is work. \"La lana\" is money."],
+      ["\"¡Aguas!\" significa \"¡cuidado!\".", "\"¡Aguas!\" means \"watch out!\"."]],
+      [["En México, \"¡aguas!\" significa...", "In Mexico, \"¡aguas!\" means...", "¡cuidado!", "¡tengo sed!", "¡llueve!", "¡hola!"],
+       ["\"La chamba\" es...", "\"La chamba\" is...", "el trabajo", "la fiesta", "la novia", "la playa"],
+       ["\"¿Neta?\" significa...", "\"¿Neta?\" means...", "¿de verdad?", "¿cuánto cuesta?", "¿dónde estás?", "¿tienes hambre?"]]],
+    ["Argentina: che", "Argentina: che", [
+      ["En Argentina se usa \"vos\" en vez de \"tú\": \"vos tenés\", \"vos sos\".", "In Argentina people use \"vos\" instead of \"tú\": \"vos tenés\", \"vos sos\"."],
+      ["\"Che\" es \"oye\". \"Boludo\" es \"tío\" entre amigos, pero también puede ser un insulto.", "\"Che\" is \"hey\". \"Boludo\" is \"mate\" among friends, but it can also be an insult."],
+      ["\"El laburo\" es el trabajo. \"El quilombo\" es un lío. \"El bondi\" es el autobús.", "\"El laburo\" is work. \"El quilombo\" is a mess. \"El bondi\" is the bus."],
+      ["\"Re\" significa \"muy\": \"re lindo\" es \"muy bonito\".", "\"Re\" means \"very\": \"re lindo\" is \"very pretty\"."]],
+      [["En Argentina, \"el bondi\" es...", "In Argentina, \"el bondi\" is...", "el autobús", "el bocadillo", "el banco", "el bar"],
+       ["\"Un quilombo\" es...", "\"Un quilombo\" is...", "un lío", "un kilo", "un amigo", "un regalo"],
+       ["¿Qué se usa en vez de \"tú\"?", "What is used instead of \"tú\"?", "vos", "usted", "vosotros", "él"]]],
+    ["En el bar", "In the bar", [
+      ["En España, \"una caña\" es un vaso pequeño de cerveza. \"Ir de cañas\" es ir de bar en bar.", "In Spain \"una caña\" is a small glass of beer. \"Ir de cañas\" is going from bar to bar."],
+      ["Con la bebida llegan las tapas: un poco de comida, a veces gratis.", "Tapas come with the drink: a little food, sometimes free."],
+      ["\"Esta ronda la pago yo\" o \"Te invito\" significa que tú pagas.", "\"This round is on me\" or \"Te invito\" means you are paying."],
+      ["Para brindar se dice \"¡Salud!\". Para pagar: \"La cuenta, por favor\".", "To make a toast you say \"¡Salud!\". To pay: \"The bill, please\"."]],
+      [["\"Una caña\" es...", "\"Una caña\" is...", "una cerveza pequeña", "un café", "un plato grande", "un taxi"],
+       ["¿Qué dices para brindar?", "What do you say for a toast?", "¡Salud!", "¡Aguas!", "¡Vale!", "¡Che!"],
+       ["\"Te invito\" significa...", "\"Te invito\" means...", "yo pago", "tú pagas", "vamos a casa", "no tengo dinero"]]]
+  ],
+  tacos: [
+    ["Los tacos de España", "Swearing in Spain", [
+      ["En España la gente dice muchos tacos. Las palabrotas son normales entre amigos, pero no con tu jefe.", "In Spain people swear a lot. Swear words are normal among friends, but not with your boss."],
+      ["\"¡Joder!\" es muy común: sirve para la sorpresa o el enfado. Es como \"damn\" o \"fuck\".", "\"¡Joder!\" is very common: for surprise or anger. It is like \"damn\" or \"fuck\"."],
+      ["\"¡Hostia!\" es sorpresa: \"¡Hostia, qué coche!\". \"¡Coño!\" también es sorpresa o enfado.", "\"¡Hostia!\" is surprise: \"Wow, what a car!\". \"¡Coño!\" is also surprise or anger."],
+      ["\"Gilipollas\" es idiota. \"Cabrón\" es un insulto fuerte, pero entre amigos a veces es cariñoso.", "\"Gilipollas\" is idiot or jerk. \"Cabrón\" is a strong insult, but between friends it can be affectionate."]],
+      [["\"Gilipollas\" significa...", "\"Gilipollas\" means...", "idiota", "amigo", "policía", "cerveza"],
+       ["\"¡Hostia, qué coche!\" expresa...", "\"¡Hostia, qué coche!\" expresses...", "sorpresa", "tristeza", "hambre", "miedo"],
+       ["¿Con quién no debes decir tacos?", "Who shouldn't you swear in front of?", "con tu jefe", "con tus amigos", "en el bar", "en el fútbol"]]],
+    ["Las groserías de México", "Swearing in Mexico", [
+      ["En México los tacos se llaman groserías.", "In Mexico swear words are called groserías."],
+      ["\"¡No mames!\" significa \"¡no puede ser!\". Es vulgar pero muy común entre jóvenes.", "\"¡No mames!\" means \"no way!\". It is vulgar but very common among young people."],
+      ["\"Pinche\" va delante de una palabra: \"este pinche coche\" es \"this damn car\".", "\"Pinche\" goes before a word: \"este pinche coche\" is \"this damn car\"."],
+      ["\"Pendejo\" es idiota. \"Madre\" es peligrosa: \"¡qué padre!\" es bueno, pero \"¡qué poca madre!\" es \"¡qué vergüenza!\".", "\"Pendejo\" is idiot. \"Madre\" is risky: \"¡qué padre!\" is good, but \"¡qué poca madre!\" means \"how shameless!\"."]],
+      [["\"¡No mames!\" significa...", "\"¡No mames!\" means...", "¡no puede ser!", "¡buen provecho!", "¡buenas noches!", "¡gracias!"],
+       ["\"Este pinche coche\" es...", "\"Este pinche coche\" is...", "este maldito coche", "este coche nuevo", "este coche rojo", "este coche bonito"],
+       ["\"¡Qué padre!\" es...", "\"¡Qué padre!\" is...", "bueno", "un insulto", "triste", "una pregunta"]]],
+    ["Tacos suaves", "Mild swearing", [
+      ["Delante de niños y abuelos usamos tacos suaves.", "In front of children and grandparents we use mild swear words."],
+      ["\"¡Ostras!\" en vez de \"¡hostia!\". \"¡Jo!\" en vez de \"¡joder!\". \"¡Miércoles!\" en vez de \"¡mierda!\".", "\"¡Ostras!\" instead of \"¡hostia!\". \"¡Jo!\" instead of \"¡joder!\". \"¡Miércoles!\" instead of \"¡mierda!\"."],
+      ["\"¡Caramba!\" y \"¡Híjole!\" (en México) son sorpresa sin palabrotas.", "\"¡Caramba!\" and \"¡Híjole!\" (in Mexico) are surprise without swearing."],
+      ["Insultos suaves: tonto, bobo, payaso. Son para bromas.", "Mild insults: silly, dummy, clown. They are for jokes."]],
+      [["¿Qué dices en vez de \"¡mierda!\"?", "What do you say instead of \"¡mierda!\"?", "¡Miércoles!", "¡Martes!", "¡Hostia!", "¡Salud!"],
+       ["\"¡Ostras!\" es la forma suave de...", "\"¡Ostras!\" is the mild form of...", "¡hostia!", "¡joder!", "¡coño!", "¡cabrón!"],
+       ["\"¡Híjole!\" es de...", "\"¡Híjole!\" is from...", "México", "España", "Argentina", "Chile"]]],
+    ["Cuidado con las palabras", "Careful with words", [
+      ["Una palabra normal en un país puede ser vulgar en otro.", "A normal word in one country can be rude in another."],
+      ["En España \"coger\" es tomar: \"coger el autobús\". En México y Argentina es vulgar: significa tener sexo.", "In Spain \"coger\" means take: \"take the bus\". In Mexico and Argentina it is vulgar: it means to have sex."],
+      ["En México \"pinche\" es vulgar, pero en España \"pinche\" es el ayudante de cocina.", "In Mexico \"pinche\" is rude, but in Spain a \"pinche\" is a kitchen helper."],
+      ["Nunca digas tacos a la policía, a los mayores ni en el trabajo.", "Never swear at the police, at elders or at work."]],
+      [["En México, en vez de \"coger el autobús\", di...", "In Mexico, instead of \"coger el autobús\", say...", "tomar el autobús", "coger el bondi", "pillar el autobús", "comer el autobús"],
+       ["En España, un \"pinche\" es...", "In Spain, a \"pinche\" is...", "un ayudante de cocina", "un insulto", "un policía", "un coche"],
+       ["¿A quién no debes decir tacos?", "Who should you not swear at?", "a la policía", "a tus amigos", "a tu perro", "a nadie del bar"]]]
+  ],
+  cult: [
+    ["Saludar", "Greeting people", [
+      ["En España la gente se saluda con dos besos, uno en cada mejilla.", "In Spain people greet each other with two kisses, one on each cheek."],
+      ["En América Latina normalmente se da un beso. Los hombres se dan la mano o un abrazo.", "In Latin America people usually give one kiss. Men shake hands or hug."],
+      ["Con los amigos usamos \"tú\". Con personas mayores o desconocidas, \"usted\".", "With friends we use \"tú\". With older people or strangers, \"usted\"."],
+      ["\"¿Qué tal?\" es \"¿cómo estás?\". \"Buenas\" sirve a cualquier hora.", "\"¿Qué tal?\" means \"how are you?\". \"Buenas\" works at any time of day."]],
+      [["¿Cuántos besos se dan en España?", "How many kisses are given in Spain?", "dos", "uno", "tres", "ninguno"],
+       ["¿Con quién usas \"usted\"?", "Who do you use \"usted\" with?", "con una persona mayor", "con tu hermano", "con tu perro", "con tus amigos"],
+       ["\"¿Qué tal?\" significa...", "\"¿Qué tal?\" means...", "¿cómo estás?", "¿cuánto cuesta?", "¿qué hora es?", "¿dónde vives?"]]],
+    ["Los horarios", "Daily timetable", [
+      ["En España el desayuno es pequeño: un café y una tostada.", "In Spain breakfast is small: a coffee and some toast."],
+      ["La comida, la más grande del día, es a las dos o a las tres.", "Lunch, the biggest meal of the day, is at two or three."],
+      ["Algunas tiendas cierran por la tarde, de dos a cinco. Es la hora de la siesta.", "Some shops close in the afternoon, from two to five. It's siesta time."],
+      ["La cena es tarde: a las nueve o a las diez de la noche.", "Dinner is late: at nine or ten at night."]],
+      [["¿Cuál es la comida más grande en España?", "Which is the biggest meal in Spain?", "la comida", "el desayuno", "la merienda", "la cena"],
+       ["¿A qué hora se cena en España?", "What time is dinner in Spain?", "a las nueve o diez", "a las cinco", "a las seis", "a mediodía"],
+       ["¿Qué es la siesta?", "What is the siesta?", "un descanso después de comer", "una fiesta", "un plato", "un baile"]]],
+    ["Las fiestas", "Festivals", [
+      ["En la Tomatina, en Buñol, la gente se tira tomates en agosto.", "At the Tomatina in Buñol, people throw tomatoes at each other in August."],
+      ["En San Fermín, en Pamplona, la gente corre delante de los toros el 7 de julio.", "At San Fermín in Pamplona, people run in front of the bulls on 7 July."],
+      ["En Nochevieja se comen doce uvas con las doce campanadas.", "On New Year's Eve people eat twelve grapes with the twelve chimes."],
+      ["El 6 de enero llegan los Reyes Magos con regalos. En América Latina, la quinceañera es la gran fiesta de una chica de quince años.", "On 6 January the Three Kings bring presents. In Latin America the quinceañera is the big party for a girl turning fifteen."]],
+      [["¿Qué se tira en la Tomatina?", "What is thrown at the Tomatina?", "tomates", "naranjas", "agua", "flores"],
+       ["¿Cuántas uvas se comen en Nochevieja?", "How many grapes are eaten on New Year's Eve?", "doce", "diez", "siete", "veinte"],
+       ["¿Quién trae regalos el 6 de enero?", "Who brings presents on 6 January?", "los Reyes Magos", "el cura", "los toros", "la abuela"]]],
+    ["La comida", "Food", [
+      ["La paella es de Valencia: arroz con pollo, verduras o marisco.", "Paella is from Valencia: rice with chicken, vegetables or seafood."],
+      ["La tortilla de patatas lleva huevos, patatas y a veces cebolla. El gazpacho es una sopa fría.", "Spanish omelette has eggs, potatoes and sometimes onion. Gazpacho is a cold soup."],
+      ["En México comen tacos con tortillas de maíz. En Perú, ceviche: pescado crudo con limón.", "In Mexico they eat tacos with corn tortillas. In Peru, ceviche: raw fish with lime."],
+      ["En Argentina hay asado los domingos y beben mate, un té amargo, con una bombilla.", "In Argentina there's a barbecue on Sundays and they drink mate, a bitter tea, through a metal straw."]],
+      [["¿De dónde es la paella?", "Where is paella from?", "de Valencia", "de México", "de Perú", "de Argentina"],
+       ["¿Qué es el gazpacho?", "What is gazpacho?", "una sopa fría", "un postre", "una bebida caliente", "un pan"],
+       ["¿Qué se bebe en Argentina con una bombilla?", "What is drunk in Argentina through a metal straw?", "mate", "cerveza", "café", "leche"]]],
+    ["La familia", "Family", [
+      ["La familia es muy importante. Los domingos muchas familias comen juntas.", "Family is very important. On Sundays many families eat together."],
+      ["En España muchos jóvenes viven con sus padres hasta los treinta años.", "In Spain many young people live with their parents until they are thirty."],
+      ["Cada persona tiene dos apellidos: el primero del padre y el segundo de la madre.", "Everyone has two surnames: the first from the father and the second from the mother."],
+      ["Las mujeres no cambian su apellido cuando se casan.", "Women don't change their surname when they marry."]],
+      [["¿Cuántos apellidos tiene una persona?", "How many surnames does a person have?", "dos", "uno", "tres", "ninguno"],
+       ["¿De quién es el segundo apellido?", "Whose is the second surname?", "de la madre", "del padre", "del abuelo", "del pueblo"],
+       ["¿Qué pasa con el apellido de la mujer al casarse?", "What happens to a woman's surname when she marries?", "no cambia", "toma el del marido", "pierde los dos", "cambia el primero"]]]
+  ]
+};
+// where each subject is taught, what finishing it gives you, and the new places in town
+const LTOPIC = {
+  hist: { vi: 'Historia', en: 'History', where: ['El museo', 'the museum'], prize: 'tizona' },
+  rel: { vi: 'Religiones', en: 'Religions', where: ['El templo', 'the temple'], prize: 'amuleto' },
+  poes: { vi: 'Poesía', en: 'Poetry', where: ['La biblioteca', 'the library'], prize: 'pluma' },
+  jerga: { vi: 'Jerga', en: 'Slang', where: ['El bar', 'the bar'], prize: 'chaqueta' },
+  tacos: { vi: 'Tacos y palabrotas', en: 'Swearing', where: ['El club', 'the club'], prize: 'gafas' },
+  cult: { vi: 'Cultura', en: 'Culture', where: ['La escuela', 'the school'], prize: 'abanico' }
+};
+ITEMS.tizona = { vi: 'La Tizona, la espada del Cid', en: 'Tizona, El Cid\'s sword (strong melee)', slot: 'pri', cat: 'w', gun: 'katana', mesh: 'katana' };
+MELEE.add('tizona'); AMMO_PACK.tizona = 1;
+ITEMS.amuleto = { vi: 'El amuleto del templo', en: 'Temple amulet: knocked out? only 3 questions', cat: 'o' };
+ITEMS.pluma = { vi: 'La pluma del poeta', en: 'Poet\'s quill: healing needs one question fewer', cat: 'o' };
+ITEMS.chaqueta = { vi: 'La chaqueta de cuero', en: 'Leather jacket: +25 health', cat: 'o' };
+ITEMS.gafas = { vi: 'Las gafas de sol', en: 'Dark glasses: the police notice you less', cat: 'o' };
+ITEMS.abanico = { vi: 'El abanico', en: 'Fan: +25% coins', cat: 'o' };
+const PRIZE_TXT = { tizona: ['la espada del Cid', 'El Cid\'s sword, a strong melee weapon'], amuleto: ['un amuleto', 'an amulet: when you are knocked out you need only 3 questions'], pluma: ['una pluma de poeta', 'a poet\'s quill: healing needs one question fewer'], chaqueta: ['una chaqueta de cuero', 'a leather jacket: +25 health'], gafas: ['unas gafas de sol', 'dark glasses: the police notice you less'], abanico: ['un abanico', 'a fan: +25% on all coins'] };
+// the new kinds of building, chosen among the town's shops like the others
+const BOOKS0 = SHOP_TYPES.books;
+const NEWPLACE = (vi, en, walls, sign, job, talk) => Object.assign({}, BOOKS0, { vi, en, walls, sign, job, talk, lesson: true });
+Object.assign(SHOP_TYPES, {
+  museum: NEWPLACE('El museo', 'Museum', [0xf0ece0, 0xe0d8c8, 0x8a7a6a], 0x8a6a3a,
+    ['Llevar el jarrón', 'Take the vase', 'Un señor nos regala un jarrón antiguo. Vive en {p}. ¿Lo traes?', 'A man is giving us an old vase. He lives at {pe}. Will you bring it?', 'Lleva el jarrón a {p}.', 'Take the vase to {pe}.', '¡Qué bonito! Gracias.', 'How lovely! Thanks.'],
+    [['Este jarrón tiene dos mil años.', 'This vase is two thousand years old.'], ['No toques las espadas, por favor.', 'Please don\'t touch the swords.'], ['La entrada es gratis los domingos.', 'Entry is free on Sundays.']]),
+  library: NEWPLACE('La biblioteca', 'Library', [0xe8e0d0, 0xd8d0c0, 0x4a3a2a], 0x2a4a7a,
+    ['Llevar los libros', 'Take the books', 'Una profesora tiene que devolver estos libros. Vive en {p}.', 'A teacher has to return these books. She lives at {pe}.', 'Lleva los libros a {p}.', 'Take the books to {pe}.', 'Gracias. ¡Silencio, por favor!', 'Thanks. Quiet, please!'],
+    [['¡Silencio, por favor!', 'Quiet, please!'], ['Puedes llevar tres libros.', 'You can take three books.'], ['La poesía está al fondo.', 'Poetry is at the back.']]),
+  school: NEWPLACE('La escuela', 'School', [0xfaf0d0, 0xe0f0e8, 0xd8e0f0], 0x2f8f4a,
+    ['Llevar la mochila', 'Take the schoolbag', 'Un niño olvidó su mochila. Vive en {p}.', 'A boy forgot his schoolbag. He lives at {pe}.', 'Lleva la mochila a {p}.', 'Take the schoolbag to {pe}.', '¡Gracias! Mañana tiene examen.', 'Thanks! He has an exam tomorrow.'],
+    [['Hoy aprendemos las fiestas.', 'Today we are learning about festivals.'], ['Levanta la mano para hablar.', 'Raise your hand to speak.'], ['¿Has hecho los deberes?', 'Have you done your homework?']]),
+  bar: NEWPLACE('El bar', 'Bar', [0x6a3a2a, 0x8a5a3a, 0x2a1a14], 0xd8402a,
+    ['Llevar las cervezas', 'Take the beers', 'Hay una fiesta en {p}. ¡Llevan dos cajas de cerveza!', 'There is a party at {pe}. Take them two crates of beer!', 'Lleva las cervezas a {p}.', 'Take the beers to {pe}.', '¡Salud, tío!', 'Cheers, mate!'],
+    [['¿Qué te pongo?', 'What can I get you?'], ['Dos cañas y unas bravas.', 'Two small beers and some patatas bravas.'], ['Esta ronda la pago yo.', 'This round is on me.']]),
+  club: NEWPLACE('El club nocturno', 'Night club (pole dancing)', [0x2a1a3a, 0x3a1a2a, 0x14101c], 0xff3aa8,
+    ['Llevar el vestido', 'Take the costume', 'Una bailarina se dejó el vestido. Vive en {p}.', 'A dancer left her costume behind. She lives at {pe}.', 'Lleva el vestido a {p}.', 'Take the costume to {pe}.', '¡Qué guay! Gracias.', 'Cool! Thanks.'],
+    [['Aquí no se hacen fotos.', 'No photos here.'], ['La bailarina es increíble.', 'The dancer is amazing.'], ['¡Joder, qué música tan alta!', 'Damn, the music is so loud!']])
+});
+for (const k of ['museum', 'library', 'school', 'bar', 'club']) SHOP_KINDS.push(k);
+const LESSON_AT = { museum: 'hist', library: 'poes', books: 'poes', school: 'cult', bar: 'jerga', club: 'tacos' };
+const lessonDone = (t, i) => !!(G.flags.lessons || {})[t + i];
+const lessonCount = t => LESSONS_ES[t].filter((_, i) => lessonDone(t, i)).length;
+function openLessons(t) {
+  const T = LTOPIC[t], L0 = LESSONS_ES[t], n = lessonCount(t), pz = T.prize, got = inv.has(pz);
+  openOv(`<div class="card story"><div class="eyebrow">${esc(T.where[0])} · ${L(T.en, T.vi)}</div><h2>${esc(T.vi)} <span class="en" style="font-size:15px">${esc(T.en)}</span></h2>
+  <p class="small">${L(`${n} of ${L0.length} lessons done. Finish them all to get ${PRIZE_TXT[pz][1]}.`, `${n} de ${L0.length} lecciones. Termina todas y recibes ${PRIZE_TXT[pz][0]}.`)}${got ? ' ✓' : ''}</p>
+  <div class="items">${L0.map((l, i) => `<button class="item ${lessonDone(t, i) ? 'eq' : ''}" data-i="${i}"><b>${lessonDone(t, i) ? '✓ ' : ''}${esc(l[0])}</b><span>${esc(l[1])}</span></button>`).join('')}</div>
+  <div class="row"><button class="btn" id="lsBack">${L('Close', 'Cerrar')}</button></div></div>`);
+  ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => openLesson(t, +b.dataset.i));
+  $('#lsBack').onclick = () => closeOv();
+}
+function openLesson(t, i) {
+  const l = LESSONS_ES[t][i], all = l[2].map(p => p[0]).join(' ');
+  openOv(`<div class="card story culture"><div class="eyebrow">${esc(LTOPIC[t].vi)} · ${L(`Lesson ${i + 1}`, `Lección ${i + 1}`)}</div><h2>${esc(l[0])}</h2>${l[2].map(([es, en]) => `<p>${glossHTML(es)}</p><p class="en">${esc(en)}</p>`).join('')}
+  <div class="row">${transBtn()}<button class="btn" id="lsSay">🔊 ${L('Read aloud', 'Leer')}</button><button class="btn" id="lsList">${L('All lessons', 'Lecciones')}</button><button class="btn pri" id="lsQ">${L('Questions', 'Preguntas')} (${l[3].length})</button></div></div>`);
+  wireTrans(ov); $('#lsSay').onclick = () => Speech.say(all, 3); $('#lsList').onclick = () => { Speech.stop(); openLessons(t); };
+  $('#lsQ').onclick = () => { Speech.stop(); lessonQuiz(t, i); };
+}
+function lessonQuiz(t, i) {
+  const l = LESSONS_ES[t][i], items = l[3].map(([q, qe, a, ...w]) => ({ type: 'mc', prompt: q, answer: a, options: shuffle([a, ...w]), vi: a, en: qe }));
+  runQs(items, { title: l[0], sub: L('Answer from what you just read.', 'Responde con lo que acabas de leer.') }, () => {
+    const first = !lessonDone(t, i); (G.flags.lessons = G.flags.lessons || {})[t + i] = 1; if (first) addCoins(15);
+    const pz = LTOPIC[t].prize, done = lessonCount(t) === LESSONS_ES[t].length && !inv.has(pz);
+    if (done) { inv.add(pz, 1); if (pz === 'tizona' && !inv.pri) inv.pri = pz; }
+    saveGame(); openLessons(t);
+    if (done) toast(`¡Lo has aprendido todo! Recibes ${PRIZE_TXT[pz][0]}.`, `You learned it all! You get ${PRIZE_TXT[pz][1]}.`);
+    else toast(first ? '¡Lección terminada! +15 monedas.' : 'Lección repasada.', first ? 'Lesson done! +15 coins.' : 'Lesson revised.');
+  });
+}
+// the prizes do something
+const _quickQuizLS = quickQuiz;
+quickQuiz = function (kind, need, done) { if (kind === 'revive' && inv.has('amuleto')) need = Math.min(need, 3); return _quickQuizLS.call(this, kind, need, done); };
+const _healNeededLS = healNeeded;
+healNeeded = function () { const n = _healNeededLS.apply(this, arguments); return n > 1 && inv.has('pluma') ? n - 1 : n; };
+const _hpMaxLS = hpMax;
+hpMax = function () { return _hpMaxLS.apply(this, arguments) + (typeof inv !== 'undefined' && inv.has && inv.has('chaqueta') ? 25 : 0); };
+const _addHeatLS = addHeat;
+addHeat = function (n) { return _addHeatLS.call(this, n > 0 && inv.has('gafas') ? n * 0.7 : n); };
+const _addCoinsLS = addCoins;
+addCoins = function (n) { return _addCoinsLS.call(this, n > 0 && inv.has('abanico') ? Math.round(n * 1.25) : n); };
+// where to start a lesson: at the counter of a museum, library, bookshop, school, bar or club, and at every temple and chapel
+let LS_TEMPLES = null;
+EXTRA_IA.push(add => {
+  if (P.veh || P.tea) return;
+  if (INSIDE && INSIDE.shop) { const sh = INSIDE.shop, t = LESSON_AT[sh.type]; if (!t) return; const k = sh.keeper, cx = SHOP_SPACE.cx, cz = SHOP_SPACE.cz, l = Math.hypot(cx - k.x, cz - k.z) || 1, ux = (cx - k.x) / l, uz = (cz - k.z) / l, mx = k.x + ux * 2.1 + uz * 1.2, mz = k.z + uz * 2.1 - ux * 1.2;
+    add('x', mx, mz, 1.8, `Aprender: ${LTOPIC[t].vi} (${lessonCount(t)}/${LESSONS_ES[t].length})`, `Learn: ${LTOPIC[t].en} (${lessonCount(t)}/${LESSONS_ES[t].length})`, () => openLessons(t), !G.ov, 0.8); return; }
+  if (INSIDE) return;
+  if (!LS_TEMPLES) LS_TEMPLES = LAND.filter(l => /Templo|Iglesia|Pagoda|Chùa|Santuario|capilla/.test(l.vi));
+  for (const tp of LS_TEMPLES) if (Math.abs(tp.x - P.x) < 14 && Math.abs(tp.z - P.z) < 14) add('x', tp.x, tp.z, 14, `Aprender: religiones (${lessonCount('rel')}/${LESSONS_ES.rel.length})`, `Learn: religions (${lessonCount('rel')}/${LESSONS_ES.rel.length})`, () => openLessons('rel'), !G.ov, -2.4);
+});
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -11586,7 +11943,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
