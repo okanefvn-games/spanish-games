@@ -10903,6 +10903,52 @@ aimAssist = function (ox, oy, oz, dx, dy, dz, range) {
   for (const m of MONSTERS) { if (m.dead) continue; const vx = m.x - ox, vy = m.y + m.d.h * 0.55 - oy, vz = m.z - oz, l = Math.hypot(vx, vy, vz); if (l > range || l < 0.8) continue; const ang = Math.acos(clamp((vx * dx + vy * dy + vz * dz) / l, -1, 1)); if (ang < bd) { bd = ang; best = { dx: vx / l, dy: vy / l, dz: vz / l }; } }
   return best;
 };
+// ===================== A MILITARY BASE IN EVERY PROVINCE, AND MARKET VILLAGES =====================
+// The old army base (in the Wolves' province) gets four sisters, one in each of the other provinces, each with its own
+// soldiers, tanks, helicopter and weapons. Six new villages each have a little market square.
+const BASE_SPOTS = [[-540, 320, 'Base militar del valle', 'Valley army base'], [-2430, 20, 'Base militar de la selva', 'Jungle army base'], [-1110, -1570, 'Base militar del norte', 'Northern army base'], [-1290, 1400, 'Base militar del sur', 'Southern army base']];
+for (const [x, z] of BASE_SPOTS) AVOID.push({ x0: x - 105, z0: z - 90, x1: x + 105, z1: z + 90 });
+const BASES = [{ x: ARMY.x, z: ARMY.z, soldiers: ARMY.soldiers, spawnT: 0, alarm: false }].concat(BASE_SPOTS.map(([x, z]) => ({ x, z, soldiers: [], spawnT: 0, alarm: false })));
+const baseSwap = (B, f) => { const keep = { x: ARMY.x, z: ARMY.z, soldiers: ARMY.soldiers, spawnT: ARMY.spawnT, alarm: ARMY.alarm }; Object.assign(ARMY, { x: B.x, z: B.z, soldiers: B.soldiers, spawnT: B.spawnT, alarm: B.alarm }); try { return f(); } finally { B.spawnT = ARMY.spawnT; B.alarm = ARMY.alarm; B.soldiers = ARMY.soldiers; Object.assign(ARMY, keep); } };
+const _buildBaseA = buildBase;
+buildBase = function () { _buildBaseA.apply(this, arguments); BASE_SPOTS.forEach(([x, z, vi, en], i) => { baseSwap(BASES[i + 1], () => _buildBaseA()); const l = LAND.find(q => q.x === x && q.z === z); if (l) { l.vi = vi; l.en = en; } }); };
+const _placeBaseWeaponsA = placeBaseWeapons;
+placeBaseWeapons = function () { for (const B of BASES) baseSwap(B, () => _placeBaseWeaponsA()); };
+// each new base is held by the armed group of its province; they turn out when you come near
+const BASE_GANG = [1, 2, 3, 4];
+function baseGuards() {
+  const px = P.veh ? P.veh.x : P.x, pz = P.veh ? P.veh.z : P.z;
+  BASES.forEach((B, i) => { if (!i) return; const d = Math.hypot(px - B.x, pz - B.z);
+    if (B.units && B.units.length && B.units.every(u => u.out || u.dead) && d > 300) B.units = null;
+    if (!B.units && d < 220) { B.units = []; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, r = 20 + Math.random() * 40; B.units.push(...spawnMilitia(BASE_GANG[i - 1], B.x + Math.sin(a) * r, B.z + Math.cos(a) * r * 0.8, 1, { hp: 9 })); } }
+    const inside = Math.abs(px - B.x) < ARMY.hw && Math.abs(pz - B.z) < ARMY.hd; if (inside && !B.alarm) { B.alarm = true; toast('¡Estás en la ' + BASE_SPOTS[i - 1][2].toLowerCase() + '!', 'You are inside the ' + BASE_SPOTS[i - 1][3].toLowerCase() + '! ' + GANGS[BASE_GANG[i - 1]].en + ' hold it.', 'danger'); SFX.play('siren'); for (const u of B.units || []) u.alert = true; } else if (!inside && d > 200) B.alarm = false; });
+}
+const _roomUpdateAA = roomUpdate;
+roomUpdate = function (dt) { _roomUpdateAA.apply(this, arguments); if (G.mode === 'play') baseGuards(); };
+// ---------- market villages ----------
+const VILLAGES2 = [[-3300, -400, 'Pueblo de las Palmas', 'Palm village'], [-750, 1430, 'Pueblo del Río Seco', 'Dry River village'], [-2430, -1660, 'Pueblo de la Niebla', 'Mist village'], [-420, -1630, 'Pueblo de los Patos', 'Duck village'], [240, -790, 'Pueblo del Faro Viejo', 'Old Lighthouse village'], [-2940, -220, 'Pueblo de los Mangos', 'Mango village']].map(([x, z, vi, en]) => ({ x, z, vi, en }));
+for (const v of VILLAGES2) AVOID.push({ x0: v.x - 34, z0: v.z - 34, x1: v.x + 34, z1: v.z + 34 });
+function marketStall(x, z, rot, rng) {
+  const g = wg('det', x, z), y = groundY(x, z), T = ATL.t, goods = [[0xf2c230, 0xf27a1a, 0x3fae4a], [0xc8322a, 0xe8e0d0], [0x3fae4a, 0x8ac840], [0xd8a050, 0xc88a40], [0x3d7fd0, 0xf4f4f0]][Math.floor(rng() * 5)];
+  g.push(x, y, z, rot); g.tile(T.planks).color(0x9a7048); g.box(0, 0.75, 0, 2.6, 0.12, 1.4); for (const [a, b] of [[-1.2, -0.6], [1.2, -0.6], [-1.2, 0.6], [1.2, 0.6]]) g.box(a, 0.37, b, 0.1, 0.75, 0.1);
+  g.tile(T.bamboo).color(0xffffff); for (const [a, b] of [[-1.3, -0.7], [1.3, -0.7], [-1.3, 0.7], [1.3, 0.7]]) g.cyl(a, 0, b, 0.05, 0.05, 2.4, 4, 0);
+  g.tile(rng() < 0.5 ? T.tarpOrange || T.white : T.tarpBlue || T.white).color(0xffffff); g.box(0, 2.45, 0, 3.0, 0.08, 1.9);
+  g.tile(T.white); for (let k = 0; k < 9; k++) { g.color(goods[k % goods.length]); g.sph(-1 + (k % 5) * 0.5, 0.92, -0.35 + Math.floor(k / 5) * 0.6, 0.18, 0.15, 0.18, 6, 4); }
+  g.tile(T.crate).color(0xffffff); g.box(0.8, 0.25, 1.1, 0.7, 0.5, 0.5); g.pop(); addBox(x, z, 1.3, 0.7, rot, y + 0.9);
+}
+function buildVillages2() {
+  const people = ['p1', 'p3', 'p8', 's0', 's2', 's3', 's6', 's8', 'p9', 's9', 'p0', 'p4'];
+  VILLAGES2.forEach((v, vi) => { const rng = RNG(777 + vi * 31), cx = v.x, cz = v.z; LAND.push({ x: cx, z: cz, vi: v.vi, en: v.en });
+    for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + rng() * 0.2, r = 22 + rng() * 4, hx = cx + Math.sin(a) * r, hz = cz + Math.cos(a) * r; house(hx, hz, Math.atan2(cx - hx, cz - hz), 6 + rng() * 2, 6, 1 + (rng() < 0.3 ? 1 : 0), { pitched: rng() < 0.6, shop: k % 3 === 0 }); }
+    for (let k = 0; k < 7; k++) { const a = k / 7 * TAU + 0.3, r = 8 + (k % 2) * 3, sx = cx + Math.sin(a) * r, sz = cz + Math.cos(a) * r; marketStall(sx, sz, Math.atan2(cx - sx, cz - sz), rng); CROWD(people[Math.floor(rng() * people.length)], sx + Math.sin(a) * 1.4, sz + Math.cos(a) * 1.4, a + Math.PI, 'idle'); }
+    teaStall(cx + 2, cz - 2, rng() * TAU); for (let k = 0; k < 9; k++) CROWD(people[Math.floor(rng() * people.length)], cx + (rng() - 0.5) * 22, cz + (rng() - 0.5) * 22, rng() * TAU, ['talk', 'idle', 'hips', 'wave', 'squat'][Math.floor(rng() * 5)]);
+    for (let k = 0; k < 6; k++) { const a = rng() * TAU, r = 30 + rng() * 6; tree(['palm', 'banana', 'round', 'bamboo'][Math.floor(rng() * 4)], cx + Math.sin(a) * r, cz + Math.cos(a) * r, 1 + rng() * 0.4); }
+    PARKED.push({ type: 'scooter', v: vi % 4, x: cx + 12, z: cz + 14, yaw: rng() * TAU }); });
+}
+const _buildHamletsAA = buildHamlets;
+buildHamlets = function () { _buildHamletsAA.apply(this, arguments); buildVillages2(); };
+const _initCastAA = initCast;
+initCast = function () { _initCastAA.apply(this, arguments); for (const v of VILLAGES2) for (let k = 0; k < 5; k++) { const f = freeSpot(v.x + rand(-12, 12), v.z + rand(-12, 12), 0.5); addAnimal(k % 4 === 3 ? 'duck' : 'chicken', f.x, f.z, 8); } };
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -10978,7 +11024,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
