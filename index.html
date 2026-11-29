@@ -46,7 +46,7 @@ function games(l) {
   document.getElementById('gTitle').textContent = vi ? 'Learn Vietnamese' : 'Learn Spanish';
   document.getElementById('gSub').textContent = vi ? 'Choose a game' : 'Choose a game (A1 Spanish)';
   document.getElementById('gWar').href = vi ? 'phoreal/vi.html' : 'phoreal/';
-  const g = document.getElementById('gGhost'); g.classList.toggle('off', vi); g.innerHTML = vi ? 'Ghost Month<small>Coming soon in Vietnamese</small>' : 'Ghost Month<small>Zombies · up to 10 players online</small>';
+  document.getElementById('gGhost').href = vi ? 'ghost-month/vi.html' : 'ghost-month/';
   const sw = document.getElementById('gSwap'); sw.textContent = vi ? '🇪🇸 Switch to Spanish' : '🇻🇳 Switch to Vietnamese';
   sw.onclick = () => { const n = vi ? 'es' : 'vi'; st.set('learn', n); games(n); };
   show('s3');
@@ -58,7 +58,7 @@ document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dat
 const nm = document.getElementById('nm'); nm.value = st.get('name') || '';
 function saveName() {
   const v = nm.value.trim().slice(0, 16); if (!v) { nm.focus(); return false; } st.set('name', v);
-  for (const k of ['phorealES_name', 'phorealVI_name', 'ghostmonth_es_name']) try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { }
+  for (const k of ['phorealES_name', 'phorealVI_name', 'ghostmonth_es_name', 'ghostmonth_vi_name']) try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { }
   return true;
 }
 document.getElementById('nmGo').onclick = () => { if (saveName()) show('s1'); };
