@@ -10403,6 +10403,109 @@ regionLife = function (dt) {
     sprite(true, 'glow', H.x + H.W / 2 - 1, H.y + 2.4, H.z, 6, 220, 240, 255, H.falls ? 0.5 : 0);
     sprite(true, 'glow', H.x, H.y + 6, H.z, 30, 60, 50, 40, 0.25); }
 };
+// ===================== BIGGER ISLANDS AND THE SUSPENSION BRIDGE =====================
+// Pearl Island and the other islands grow new bays, beaches and hills; two new islands lie further out (Big Island with
+// a fishing village and a lighthouse, Fort Island with an old fort). A suspension bridge runs from the coast road to Pearl Island.
+ISLANDS.push({ x: 590, z: -100, r: 40, h: 2 }, { x: 700, z: -112, r: 46, h: 3 }, { x: 690, z: 6, r: 40, h: 2.5 },
+  { x: 870, z: 120, r: 40, h: 2.5 }, { x: 1110, z: -205, r: 34, h: 2 },
+  { x: 1250, z: 60, r: 72, h: 3 }, { x: 1305, z: 150, r: 48, h: 2.5 }, { x: 1190, z: -10, r: 40, h: 2 },
+  { x: 1220, z: -430, r: 56, h: 2.5 }, { x: 1170, z: -470, r: 30, h: 2 });
+const ISLE_HILLS = [{ x: 712, z: -118, r: 34, h: 20 }, { x: 878, z: 134, r: 30, h: 22 }, { x: 1272, z: 96, r: 46, h: 34 }, { x: 1236, z: -440, r: 30, h: 12 }];
+const _terrainH0I = terrainH0;
+terrainH0 = function (x, z) {
+  let h = _terrainH0I(x, z); if (x < 450) return h;
+  for (const q of ISLE_HILLS) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r && h > -0.5) h += q.h * sstep(q.r, q.r * 0.25, d) * (0.85 + fbm(x / 14, z / 14) * 0.3) * sstep(-0.5, 1.5, h); }
+  return h;
+};
+// ---------- the bridge: from the coast road (x 194) to Pearl Island, along z = -80 ----------
+const BRIDGE = (() => {
+  const z = -80, x0 = 194; let xl = 700; for (let x = 420; x < 700; x += 1) if (terrainH0(x, z) > SEA + 1.4) { xl = x; break; }
+  const x1 = xl + 14, L = x1 - x0, xa = x0 + L * 0.27, xb = x1 - L * 0.27, top = 15, y0 = Math.max(0.3, terrainH0(x0, z)) + 0.2, y1 = Math.max(SEA + 1.5, terrainH0(x1, z)) + 0.2;
+  const yAt = x => x <= xa ? lerp(y0, top, sstep(x0, xa, x) * 0.5 + (x - x0) / (xa - x0) * 0.5) : x >= xb ? lerp(top, y1, sstep(xb, x1, x) * 0.5 + (x - xb) / (x1 - xb) * 0.5) : top + 2 * Math.sin(Math.PI * (x - xa) / (xb - xa));
+  return { z, x0, x1, xa, xb, top, hw: 5.5, yAt, towerH: 46 };
+})();
+for (let x = BRIDGE.x0; x < BRIDGE.x1 - 0.01; x += 4) { const xe = Math.min(BRIDGE.x1, x + 4); DECKS.push({ x0: x, x1: xe, z0: BRIDGE.z - BRIDGE.hw, z1: BRIDGE.z + BRIDGE.hw, y: BRIDGE.yAt(x), y1: BRIDGE.yAt(xe), ax: 'x' }); }
+BLOCKS.push({ x0: BRIDGE.x0, x1: BRIDGE.x1, z0: BRIDGE.z - BRIDGE.hw, z1: BRIDGE.z + BRIDGE.hw });
+function buildBridge() {
+  const B = BRIDGE, T = ATL.t, z = B.z, hw = B.hw;
+  for (let x = B.x0; x < B.x1; x += 20) {
+    const xe = Math.min(B.x1, x + 20), g = wg('atl', (x + xe) / 2, z);
+    for (let s = x; s < xe - 0.01; s += 2) { const sx = Math.min(xe, s + 2), ya = B.yAt(s), yb = B.yAt(sx);
+      g.tile(T.concrete).color(0x55575c); g.quad([s, ya, z + hw], [sx, yb, z + hw], [sx, yb, z - hw], [s, ya, z - hw]);
+      g.color(0xf2c230); if (Math.floor(s / 2) % 3 === 0) g.quad([s, ya + 0.02, z + 0.12], [sx, yb + 0.02, z + 0.12], [sx, yb + 0.02, z - 0.12], [s, ya + 0.02, z - 0.12]);
+      const ym = (ya + yb) / 2; g.tile(T.metal).color(0x8a3a2a); g.box((s + sx) / 2, ym - 1.0, z, 2.05, 1.1, hw * 2); g.color(0xd8d4cc); for (const sd of [-1, 1]) g.box((s + sx) / 2, ym + 0.55, z + sd * (hw - 0.1), 2.05, 0.12, 0.12);
+      if (Math.floor(s / 2) % 2 === 0) for (const sd of [-1, 1]) g.box(s, ym + 0.3, z + sd * (hw - 0.1), 0.12, 0.6, 0.12); }
+    for (const sd of [-1, 1]) { const yy = Math.min(B.yAt(x), B.yAt(xe)); addBox((x + xe) / 2, z + sd * (hw + 0.1), (xe - x) / 2, 0.25, 0, Math.max(B.yAt(x), B.yAt(xe)) + 1.1, yy - 0.8); }
+    // piers under the approach spans
+    if ((x < B.xa - 10 || x > B.xb + 10) && x > B.x0 + 10) { const y = B.yAt(x), gy = Math.min(terrainH(x, z), SEA) - 4; g.tile(T.concrete).color(0xc8c4bc); for (const sd of [-1, 1]) g.cyl(x, gy, z + sd * 3, 0.9, 0.9, y - gy - 1, 8, 0); g.box(x, y - 1.3, z, 1.6, 0.8, hw * 2 + 1); for (const sd of [-1, 1]) addCircle(x, z + sd * 3, 1, y - 1.2, gy); }
+  }
+  // the two towers and the cables
+  const g = wg('atl', (B.xa + B.xb) / 2, z); g.tile(T.metal).color(0xc0442a); const tops = [];
+  for (const tx of [B.xa, B.xb]) { const yd = B.yAt(tx), yt = yd + B.towerH; tops.push([tx, yt]);
+    for (const sd of [-1, 1]) { g.box(tx, (SEA - 8 + yt) / 2, z + sd * (hw + 1.2), 2.6, yt - SEA + 8, 2.6); addBox(tx, z + sd * (hw + 1.2), 1.4, 1.4, 0, yt, SEA - 8); }
+    for (const yy of [yd - 2.4, yd + 16, yd + 32, yt - 1]) g.box(tx, yy, z, 2.2, 2.2, hw * 2 + 4.4);
+    g.tile(T.concrete).color(0xb8b4a8); g.box(tx, SEA - 1, z, 9, 4, hw * 2 + 9); g.tile(T.metal).color(0xc0442a); }
+  const cable = (sd) => { const zc = z + sd * (hw + 1.2), pts = [], [xa, ya] = tops[0], [xb, yb] = tops[1], mid = B.yAt((xa + xb) / 2) + 2;
+    for (let x = B.x0 + 2; x <= B.x1 - 2; x += 1) { let y; if (x < xa) y = lerp(B.yAt(B.x0) + 1.5, ya, Math.pow((x - B.x0 - 2) / (xa - B.x0 - 2), 1.6)); else if (x > xb) y = lerp(yb, B.yAt(B.x1) + 1.5, 1 - Math.pow(1 - (x - xb) / (B.x1 - 2 - xb), 1.6)); else { const t = (x - xa) / (xb - xa) * 2 - 1; y = mid + (ya - mid) * t * t; } pts.push([x, y]); }
+    const gg = wg('atl', (B.x0 + B.x1) / 2, zc); gg.tile(T.metal).color(0xc0442a);
+    for (let i = 1; i < pts.length; i++) { const [xa2, ya2] = pts[i - 1], [xb2, yb2] = pts[i]; const n = Math.max(1, Math.ceil(Math.abs(yb2 - ya2) / 0.35)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; gg.box(lerp(xa2, xb2, t), lerp(ya2, yb2, t), zc, 1.05 / n + 0.05, 0.45, 0.45); } }
+    gg.tile(T.metal).color(0xd8d4cc); for (const [x, y] of pts) if (Math.round(x) % 8 === 0 && x > B.x0 + 6 && x < B.x1 - 6) { const yd = B.yAt(x) + 0.5; if (y - yd > 1) gg.box(x, (y + yd) / 2, zc, 0.12, y - yd, 0.12); }
+  };
+  cable(-1); cable(1);
+  LAND.push({ x: (B.xa + B.xb) / 2, z: z - 14, vi: 'El puente colgante', en: 'Suspension bridge' });
+}
+// ---------- what is on the islands ----------
+function lighthouse2(x, z) {
+  const g = wg('atl', x, z), T = ATL.t, y = groundY(x, z); g.tile(T.white).color(0xf4f4f0);
+  for (let k = 0; k < 6; k++) { g.color(k % 2 ? 0xc8322a : 0xf4f4f0); g.cyl(x, y + k * 3, z, 2.4 - k * 0.15, 2.4 - (k + 1) * 0.15, 3, 12, k ? 0 : 1); }
+  g.tile(T.glass).color(0xfff0a0); g.cyl(x, y + 18, z, 1.3, 1.3, 2, 10, 0); g.tile(T.metal).color(0x24262a); g.cyl(x, y + 20, z, 1.8, 0.2, 1.4, 10, 1); g.box(x, y + 17.95, z, 3.6, 0.15, 3.6);
+  addCircle(x, z, 2.5, y + 22); ISLE_LIGHTS.push({ x, y: y + 19, z });
+}
+const ISLE_LIGHTS = [];
+function islandPier(x, z, dir) {   // a pier from the beach at (x, z) out to sea along dir (+1 east, -1 west), and a boat
+  const T = ATL.t, py = SEA + 1.4, x2 = x + dir * 26, g = wg('det', (x + x2) / 2, z); g.tile(T.planks).color(0xffffff); g.box((x + x2) / 2, py, z, 26, 0.25, 2.4);
+  g.tile(T.planks).color(0x8a6a4a); for (let i = 0; i < 6; i++) g.cyl(x + dir * i * 5, SEA - 3, z + 1.1, 0.15, 0.15, py - SEA + 3, 6, 0);
+  DECKS.push({ x0: Math.min(x, x2), x1: Math.max(x, x2), z0: z - 1.2, z1: z + 1.2, y: py + 0.13 }); PARKED.push({ type: 'boat', v: 1, x: x2 + dir * 4, z: z + 4, yaw: dir > 0 ? Math.PI / 2 : -Math.PI / 2 });
+}
+function isleTrees(cx, cz, r, n, kinds) { let k = 0; for (let t = 0; t < n * 4 && k < n; t++) { const a = wr() * TAU, d = Math.sqrt(wr()) * r, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, h = terrainH(x, z); if (h < 0.3 || avoided(x, z, 3) || Math.abs(z - BRIDGE.z) < 9) continue; tree(wpick(kinds), x, z, wrand(0.9, 1.5)); k++; } }
+const isleShore = (cx, cz, a, from = 120) => { for (let d = from; d > 0; d -= 1) { const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (terrainH(x, z) > SEA + 0.6) return { x, z }; } return { x: cx, z: cz }; };
+function buildIslands2() {
+  const T = ATL.t, people = ['p1', 'p3', 'p8', 's0', 's2', 's3', 's6', 's8', 'p9', 's9', 'p0', 'p4'];
+  buildBridge();
+  // Pearl Island: a hill with a lighthouse, a little fishing village on the north bay, a market by the bridge
+  lighthouse2(712, -118); LAND.push({ x: 712, z: -100, vi: 'El faro de la isla', en: 'Island lighthouse' });
+  { const vx = 688, vz = 14; AVOID.push({ x0: vx - 26, z0: vz - 20, x1: vx + 26, z1: vz + 24 }); LAND.push({ x: vx, z: vz + 20, vi: 'Pueblo de pescadores', en: 'Fishing village' });
+    for (const [a, b, r] of [[-16, -6, 0.3], [0, -10, 0], [16, -6, -0.3], [-14, 12, 2.9], [14, 12, -2.9]]) stilt(vx + a, vz + b, r, 6, 5);
+    teaStall(vx, vz + 3, 0.2); for (let k = 0; k < 7; k++) CROWD(wpick(people), vx + wrand(-12, 12), vz + wrand(-4, 8), wr() * TAU, wpick(['idle', 'talk', 'squat', 'hips'])); }
+  { const mx = isleShore(600, -80, Math.PI, 80).x + 18, mz = -60; AVOID.push({ x0: mx - 14, z0: mz - 8, x1: mx + 14, z1: mz + 8 }); for (let k = 0; k < 4; k++) teaStall(mx - 10 + k * 7, mz, Math.PI); for (let k = 0; k < 6; k++) CROWD(wpick(people), mx - 10 + wrand(0, 22), mz + wrand(-5, -2), wr() * TAU, wpick(['idle', 'talk', 'hips'])); LAND.push({ x: mx, z: mz - 10, vi: 'Mercado de la isla', en: 'Island market' }); }
+  isleTrees(700, -112, 40, 70, ['palm', 'round', 'bush', 'banana']); isleTrees(690, 6, 36, 30, ['palm', 'palm', 'bush']); chest(716, -132, 90, 0.4); egg(705, -98);
+  // the rooster island: a hill with an old Cham tower and a few houses
+  chamTower(878, 134, 0.8); LAND.push({ x: 878, z: 150, vi: 'Torre de la isla', en: 'Island tower' });
+  for (const [a, b, r] of [[-30, -18, 0.6], [-36, 6, 1.4], [26, -30, -0.6]]) stilt(878 + a, 134 + b, r, 6, 5); isleTrees(880, 140, 44, 50, ['palm', 'round', 'bamboo', 'bush']); chest(850, 100, 70, 1.2);
+  { const s = isleShore(880, 140, Math.PI * 0.9); islandPier(s.x + 4, s.z, -1); }
+  // Big Island: a fishing village, a lighthouse on the hill, thick forest, a pier
+  { const cx = 1250, cz = 60; LAND.push({ x: cx, z: cz - 20, vi: 'Isla Grande', en: 'Big Island' }); lighthouse2(1272, 96);
+    const vx = 1205, vz = 20; AVOID.push({ x0: vx - 30, z0: vz - 24, x1: vx + 30, z1: vz + 24 });
+    for (const [a, b, r] of [[-20, -14, 0.4], [0, -18, 0], [20, -14, -0.4], [-24, 6, 1.6], [24, 6, -1.6], [-12, 18, 3], [12, 18, 3.1]]) stilt(vx + a, vz + b, r, 6.5, 5.5);
+    teaStall(vx - 4, vz, 0.3); teaStall(vx + 6, vz + 2, -0.4); bar(vx, vz - 2 + 10, Math.PI);
+    for (let k = 0; k < 10; k++) CROWD(wpick(people), vx + wrand(-16, 16), vz + wrand(-8, 8), wr() * TAU, wpick(['idle', 'talk', 'squat', 'hips', 'cheer']));
+    isleTrees(1270, 90, 70, 160, ['palm', 'round', 'bamboo', 'banana', 'bush', 'round']); isleTrees(1305, 150, 44, 50, ['palm', 'round', 'bush']);
+    { const s = isleShore(1250, 60, Math.PI, 140); islandPier(s.x + 4, s.z, -1); }
+    chest(1300, 160, 150, 0.5); egg(1240, 120); PARKED.push({ type: 'buggy', v: 0, x: vx + 4, z: vz - 26, yaw: 0.3 }); }
+  // Fort Island: the walls of an old fort with cannons pointing out to sea
+  { const fx = 1225, fz = -435; LAND.push({ x: fx, z: fz - 30, vi: 'Isla del Fuerte', en: 'Fort Island' }); AVOID.push({ x0: fx - 26, z0: fz - 26, x1: fx + 26, z1: fz + 26 });
+    const g = wg('atl', fx, fz), y = groundY(fx, fz), n = 20; g.tile(T.brick).color(0xa89878);
+    for (let k = 0; k < n; k++) { if (k === 5) continue; const a = k / n * TAU, b = (k + 1) / n * TAU, x = fx + Math.cos((a + b) / 2) * 20, z = fz + Math.sin((a + b) / 2) * 20, yaw = Math.PI / 2 - (a + b) / 2, hgt = 4 + (k % 3 === 0 ? 0 : -1.5 * (k % 2)); g.push(x, groundY(x, z), z, yaw); g.box(0, hgt / 2, 0, 6.6, hgt, 1.6); g.pop(); addBox(x, z, 3.3, 0.8, yaw, groundY(x, z) + hgt); }
+    for (const [a, b] of [[0, 0], [1.6, 1], [3.2, 0], [4.7, 1]]) { const x = fx + Math.cos(a) * 16, z = fz + Math.sin(a) * 16, gy = groundY(x, z); g.tile(T.metal).color(0x30302e); g.push(x, gy + 1, z, Math.PI / 2 - a, 0, 0); g.cyl(0, 0, 0, 0.35, 0.25, 3, 8, 1); g.pop(); g.tile(T.planks).color(0x5a4028); g.box(x, gy + 0.4, z, 1.6, 0.8, 1.6); }
+    g.tile(T.stone).color(0x9a8a70); g.box(fx, y + 2, fz, 8, 4, 8); chest(fx + 5, fz + 5, 160, 0.3); egg(fx - 8, fz + 4);
+    isleTrees(1220, -430, 56, 50, ['palm', 'palm', 'bush', 'round']); { const s = isleShore(1220, -430, Math.PI * 0.8); islandPier(s.x + 4, s.z, -1); } }
+  isleTrees(1110, -205, 30, 20, ['palm', 'bush']); isleTrees(590, -100, 34, 30, ['palm', 'palm', 'round']);
+}
+const _buildHamletsI = buildHamlets;
+buildHamlets = function () { _buildHamletsI.apply(this, arguments); buildIslands2(); };
+const _regionLifeI = regionLife;
+regionLife = function (dt) { _regionLifeI.apply(this, arguments); if (G.mode !== 'play') return; const night = ENV.cur && ENV.cur.night ? ENV.cur.night[0] : 0.5;
+  for (const l of ISLE_LIGHTS) { if (pdist(l.x, l.z) > 900) continue; const a = G.time * 1.2; sprite(true, 'glow', l.x, l.y, l.z, 6, 255, 240, 170, 0.5 + 0.4 * night); sprite(true, 'glow', l.x + Math.sin(a) * 8, l.y, l.z + Math.cos(a) * 8, 7, 255, 240, 170, 0.25 + 0.4 * night); } };
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -10478,7 +10581,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
