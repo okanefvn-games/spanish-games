@@ -3383,13 +3383,15 @@ function grassTuft(x, z, n = 3, tile = 'grass', sz = 0.9) { const c = wg('cut', 
 // ---------- houses ----------
 const GROUND_SHOP = ['shopOpen', 'shopGlass', 'cafe', 'shopOpen', 'shutter'], GROUND_HOME = ['doorWin', 'doorWin', 'shutter'], UPPER_OLD = ['upBalc', 'upWin2', 'upArch', 'upPlain', 'upBalc'], UPPER_NEW = ['glass', 'apt', 'apt', 'upPlain'];
 let signN = 1;
+const HOUSE_FRONTS = [];
 function house(x, z, rot, w, d, floors, o = {}) {
   const fh = o.fh || 3.3, y0 = o.y === undefined ? groundY(x, z) : o.y, H = floors * fh, col = o.col === undefined ? wpick(o.modern ? MODERN : PALETTE) : o.col, T = ATL.t, g = wg('atl', x, z), hw = w / 2, hd = d / 2;
   g.push(x, y0, z, rot); g.color(col); if (!o.noDoor) HOUSES.push({ x, z, rot, w, d, y: y0, shop: !!o.shop, modern: !!o.modern });
   const upper = o.upper || wpick(o.modern ? UPPER_NEW : UPPER_OLD), ground = o.ground || wpick(o.shop ? GROUND_SHOP : GROUND_HOME), mods = w > 7.6 ? Math.round(w / 4.6) : 1;
+  const hrec = { i: HOUSE_FRONTS.length, x, z, rot, w, d, y0, fh, floors, mods, t: [] }; HOUSE_FRONTS.push(hrec);
   for (let f = 0; f < floors; f++) {
     const ya = f * fh, yb = ya + fh;
-    for (let m = 0; m < mods; m++) { const xa = -hw + m * w / mods, xb = xa + w / mods; g.tile(T[f === 0 ? ground : (o.mix && (f + m) % 2 ? wpick(UPPER_OLD) : upper)]); g.quad([xa, ya, hd], [xb, ya, hd], [xb, yb, hd], [xa, yb, hd]); }
+    for (let m = 0; m < mods; m++) { const xa = -hw + m * w / mods, xb = xa + w / mods, tn = f === 0 ? ground : (o.mix && (f + m) % 2 ? wpick(UPPER_OLD) : upper); hrec.t.push(tn); g.tile(T[tn]); g.quad([xa, ya, hd], [xb, ya, hd], [xb, yb, hd], [xa, yb, hd]); }
     const sm = Math.max(1, Math.round(d / 6.5));
     for (let m = 0; m < sm; m++) { const za = hd - m * d / sm, zb = za - d / sm; g.tile(T[(m + f) % 2 ? 'wall' : 'wallSide']); g.quad([hw, ya, za], [hw, ya, zb], [hw, yb, zb], [hw, yb, za]); g.quad([-hw, ya, zb], [-hw, ya, za], [-hw, yb, za], [-hw, yb, zb]); }
     for (let m = 0; m < mods; m++) { const xa = hw - m * w / mods, xb = xa - w / mods; g.tile(T[f && ((f + m) % 2) ? 'upPlain' : 'wall']); g.quad([xa, ya, -hd], [xb, ya, -hd], [xb, yb, -hd], [xa, yb, -hd]); }
@@ -4638,7 +4640,7 @@ const VS = [];
 const _vp = { x: 0, z: 0 }, _ep = { x: 0, z: 0, yaw: 0 };
 function newVehicle(type, variant, x, z, yaw, role = 'parked') {
   const def = VEH[type], v = { type, variant, def, x, y: groundY(x, z), z, yaw, v: 0, steer: 0, lean: 0, pitch: 0, hp: def.hp, role, wheel: 0, lights: false, stun: 0, hitT: 0, smokeT: 0, home: { x, z, yaw }, driver: null, ai: null, dead: 0, name: null, locked: false };
-  if (def.kind === 'animal') v.an = newAnimal('buffalo', x, z, yaw); else { v.m = vehMesh(type, variant); v.rig = makeRig(v.m.sk); }
+  if (def.kind === 'animal') v.an = newAnimal(def.anim || 'buffalo', x, z, yaw); else { v.m = vehMesh(type, variant); v.rig = makeRig(v.m.sk); }
   if (def.kind === 'boat') v.y = SEA - 0.15;
   VS.push(v); return v;
 }
@@ -6512,7 +6514,7 @@ function updateHunt(dt) {
     else {
       let sp = 0, tx = h.tx, tz = h.tz;
       if (h.angry > 0 && !pv) { h.angry -= dt; tx = px; tz = pz; sp = 7; if (d < 1.6 && !(h.butt > 0)) { h.butt = 1.2; knockPlayer(px - a.x, pz - a.z, 9, 14); SFX.play('moo'); } }
-      else if (h.flee > 0 || d < (pv ? 12 : h.kind === 'buffalo' ? 4 : 6)) { h.flee = Math.max(h.flee - dt, d < 8 ? 0.5 : 0); const l = d || 1; tx = a.x + (a.x - px) / l * 10; tz = a.z + (a.z - pz) / l * 10; sp = h.kind === 'buffalo' ? 6 : 4.5; }
+      else if (h.flee > 0 || d < (pv ? (h.road ? 7 : 12) : h.road ? (h.kind === 'chicken' ? 2.2 : 0) : h.kind === 'buffalo' ? 4 : 6)) { h.flee = Math.max(h.flee - dt, d < 8 ? 0.5 : 0); const l = d || 1; tx = a.x + (a.x - px) / l * 10; tz = a.z + (a.z - pz) / l * 10; sp = h.kind === 'buffalo' ? 6 : 4.5; }
       else { if (Math.hypot(tx - a.x, tz - a.z) < 0.5 || Math.random() < dt * 0.15) { const r = rand(0, h.zn.r), an = rand(0, TAU); h.tx = h.zn.x + Math.sin(an) * r; h.tz = h.zn.z + Math.cos(an) * r; } sp = h.kind === 'buffalo' ? 0.8 : 1.1; }
       h.butt = (h.butt || 0) - dt; const dx = tx - a.x, dz = tz - a.z, l = Math.hypot(dx, dz);
       if (l > 0.3) { a.x += dx / l * sp * dt; a.z += dz / l * sp * dt; a.yaw = lerpAngle(a.yaw, Math.atan2(dx, dz), dt * 6); }
@@ -6520,6 +6522,7 @@ function updateHunt(dt) {
       // run over by a vehicle
       if (pv && Math.abs(pv.v) > 4 && Math.hypot(pv.x - a.x, pv.z - a.z) < pv.def.r + h.r) hurtAnimal(h, Math.abs(pv.v) * 0.6, Math.sin(pv.yaw), Math.cos(pv.yaw));
     }
+    if (h.dead && h.gone) continue; h.gone = false;
     a.y = groundY(a.x, a.z) + (h.dead ? 0.1 : 0);
     if (d < 120 && R.sphereVisible(a.x, a.y + 0.5, a.z, 2)) { drawAnimal(a, dt); if (!h.dead) blobShadow(a.x, a.y, a.z, h.r * 1.6, h.r * 1.6); }
   }
@@ -11315,7 +11318,7 @@ function colTouch(c, x, z, r) { if (c.box) { const dx = x - c.x, dz = z - c.z, l
 function houseOf(c) { let b = null, bd = 1e9; for (const h of HOUSES) { const d = Math.hypot(h.x - c.x, h.z - c.z); if (d < bd && d < Math.max(c.hw, c.hd)) { bd = d; b = h; } } return b; }
 const _vehStepAE = vehStep;
 vehStep = function (v, thr, brk, st, dt) {
-  if (v === P.veh && v.def.kind === 'animal' && v.charging && Math.abs(v.v) > 3.5) smashAhead(v);
+  if (v === P.veh && v.type === 'buffalo' && v.charging && Math.abs(v.v) > 3.5) smashAhead(v);
   if (v === P.veh && v.def.kind === 'animal' && v.swim && !inWater(v.x, v.z)) v.swim = false;
   return _vehStepAE.apply(this, arguments);
 };
@@ -11943,6 +11946,121 @@ applyShot = function (h, dx, dz, dmg) {
   return _applyShotAK(h, dx, dz, dmg);
 };
 
+// ===================== CLEAR ROADS, ANIMALS ON THEM, BREAKING GLASS AND POTS =====================
+// Tea stalls, stools, cones and pots that stood on the tarmac are taken away when the game starts. Instead, chickens,
+// goats and water buffalo wander along the roads. They can all be shot or run over (a chicken goes up in a cloud of
+// feathers). Goats and buffalo can be ridden: a goat is fast, but it tires after a few seconds of running and has to
+// trot until it gets its breath back. Upstairs windows shatter when shot, and so do vases and jars.
+QUADS.goat = { c: 0xeeeae0, c2: 0xd8d0c0, h: 0.5, hy: 0.16, w: 0.14, len: 0.85, rw: 0.22, rh: 0.25, hr: 0.16, lr: 0.045, tail: 0.16, horn: 0.13, ear: 0xd8c8b0 };
+VEH.goat = { kind: 'animal', anim: 'goat', len: 1.3, wid: 0.6, r: 0.55, top: 19, acc: 16, turn: 3.2, grip: 11, hp: 9999, seat: [0, 0.9, -0.05], wr: 0.2, eng: null, vi: 'la cabra', en: 'the goat' };
+const RL = { cleared: false, made: false, wins: [], winKey: new Set(), tipGoat: false };
+// ---------- 1. nothing standing on the roads ----------
+function roadEdgeDist(x, z) { let m = 99; for (const e of EDGES) { const p = e.pts; for (let j = 1; j < p.length; j++) { const a = p[j - 1], b = p[j]; if (Math.min(a[0], b[0]) - 20 > x || Math.max(a[0], b[0]) + 20 < x || Math.min(a[1], b[1]) - 20 > z || Math.max(a[1], b[1]) + 20 < z) continue; const d = segDist(x, z, a[0], a[1], b[0], b[1]) - e.w / 2; if (d < m) m = d; } } return m; }
+function hideKnock(k) {
+  k.down = true; k.t = Infinity; k.gone = true; k.col.off = true;
+  for (const p of k.parts) { const m = p[0] && p[0].m; if (!m || !m.vbo || !gl) continue; const n = (p[2] - p[1]) * 28; if (n <= 0) continue; gl.bindBuffer(gl.ARRAY_BUFFER, m.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, p[1] * 28, new Uint8Array(n)); }
+}
+function clearRoads() {
+  RL.cleared = true; const gone = [];
+  for (const k of KNOCK.list) if ((k.kind === 'tea' || k.kind === 'stall') && roadEdgeDist(k.x, k.z) < 1.6) { hideKnock(k); gone.push(k); }
+  for (let i = TEA.length - 1; i >= 0; i--) { const t = TEA[i]; if (roadEdgeDist(t.x, t.z) < 0.8 || gone.some(k => Math.hypot(k.x - t.x, k.z - t.z) < 3.5)) TEA.splice(i, 1); }
+  for (const p of PR.list) if (p.on && p.k !== 'ad' && !p.def.bot && roadEdgeDist(p.x0, p.z0) < 0.7) { p.on = false; p.gone = true; writeProp(p); }
+}
+const _updatePropsRL = updateProps;
+updateProps = function (dt) { _updatePropsRL(dt); for (const p of PR.list) if (p.gone && p.on) { p.on = false; writeProp(p); } };
+const _knockUpdateRL = KNOCK.update;
+KNOCK.update = function (dt) { for (const k of this.list) if (k.gone) k.t = Infinity; return _knockUpdateRL.call(this, dt); };
+// ---------- 2. chickens, goats and buffalo along the roads ----------
+function makeRoadAnimals() {
+  RL.made = true; const rng = RNG(4242), o = { x: 0, z: 0, yaw: 0 }, roads = EDGES.filter(e => e.kind !== 'bridge' && e.len > 40), tot = roads.reduce((s, e) => s + e.len, 0);
+  const put = (kind, n) => { for (let k = 0; k < n; k++) {
+    let s = rng() * tot, e = roads[0]; for (const r of roads) { if (s < r.len) { e = r; break; } s -= r.len; }
+    edgePos(e, s, (rng() - 0.5) * e.w * 0.6, o); if (inWater(o.x, o.z)) continue;
+    const zn = { x: o.x, z: o.z, r: kind === 'chicken' ? 6 : 9 }, group = kind === 'chicken' ? 3 : kind === 'goat' ? 2 : 1;
+    for (let g = 0; g < group; g++) { const x = o.x + (rng() - 0.5) * 4, z = o.z + (rng() - 0.5) * 4, an = newAnimal(kind, x, z, rng() * TAU); an.y = groundY(x, z);
+      const big = kind === 'buffalo', goat = kind === 'goat';
+      HUNT.push({ a: an, kind, zn, road: true, hp: big ? 14 : goat ? 6 : 2, max: big ? 14 : goat ? 6 : 2, r: big ? 1.1 : goat ? 0.55 : 0.4, h: big ? 1.8 : goat ? 1.1 : 0.7, ch: big ? 1 : goat ? 0.6 : 0.35, dead: false, t: 0, tx: x, tz: z, flee: 0, angry: 0 }); }
+  } };
+  put('chicken', 26); put('goat', 18); put('buffalo', 14);
+}
+// a chicken that is shot or run over bursts into feathers and is gone
+const _hurtAnimalRL = hurtAnimal;
+hurtAnimal = function (h, dmg, dx, dz) {
+  const was = h.dead; if (h.kind === 'chicken' && dmg > 0) dmg = Math.max(dmg, h.hp); _hurtAnimalRL(h, dmg, dx, dz);
+  if (!was && h.dead && h.kind === 'chicken') { h.gone = true; const a = h.a; feathers(a.x, a.y + 0.35, a.z, 34); puff(a.x, a.y + 0.3, a.z, 6, [250, 248, 240], 0.8); SFX.play('cluck'); }
+};
+// ---------- riding a goat or a buffalo from the road ----------
+function rideHunt(h) {
+  if (P.veh || h.dead) return; const a = h.a, type = h.kind === 'goat' ? 'goat' : 'buffalo';
+  h.dead = true; h.gone = true; h.t = 0; const v = newVehicle(type, 0, a.x, a.z, a.yaw); v.temp = true; v.stam = 5; spareVehicles(); enterVehicle(v);
+  if (type === 'goat' && !RL.tipGoat) { RL.tipGoat = true; toast('La cabra corre mucho, pero se cansa pronto.', 'The goat is fast, but it soon gets tired.'); }
+}
+EXTRA_IA.push(add => {
+  if (P.veh) return;
+  for (const h of HUNT) if (h.road && !h.dead && h.kind !== 'chicken' && Math.abs(h.a.x - P.x) < 4 && Math.abs(h.a.z - P.z) < 4)
+    add('x', h.a.x, h.a.z, h.r + 1.3, h.kind === 'goat' ? 'Montar la cabra' : 'Montar el búfalo', h.kind === 'goat' ? 'Ride the goat' : 'Ride the buffalo', () => rideHunt(h), true, 0.5);
+});
+const _vehStepRL = vehStep;
+vehStep = function (v, thr, brk, st, dt) {
+  const r = _vehStepRL.apply(this, arguments);
+  if (v.type === 'goat') {
+    if (v.stam === undefined) v.stam = 5;
+    if (v.tired > 0) { v.tired -= dt; v.v = clamp(v.v, -2.5, 3.2); if (v.tired <= 0) v.stam = 1.5; }
+    else if (Math.abs(v.v) > 7) { v.stam -= dt; if (v.stam <= 0) { v.tired = 5; if (v === P.veh) { toast('¡La cabra está cansada! Espera un momento.', 'The goat is tired! Give it a moment.'); SFX.play('bad'); } } }
+    else v.stam = Math.min(5, v.stam + dt * 0.9);
+  }
+  return r;
+};
+// ---------- 3. glass: upstairs windows and the pots ----------
+// where the windows are on each kind of upstairs wall picture (pixels on a 256 x 256 tile, from the top left)
+const WIN_RECTS = {
+  upBalc: [[88, 62, 80, 150]], upWin2: [[44, 70, 52, 110], [160, 70, 52, 110]], upArch: [[34, 96, 44, 96], [106, 96, 44, 96], [178, 96, 44, 96]],
+  upPlain: [[40, 80, 78, 96]], apt: [[30, 70, 70, 90], [136, 60, 96, 130]], glass: [0, 1, 2, 3].flatMap(i => [0, 1, 2, 3].map(j => [i * 64 + 4, j * 64 + 4, 56, 56]))
+};
+Object.assign(PROPS, { winBroke: { r: 0, m: 0, make: g => {
+  g.color(0x14181c); g.quad([-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0]);
+  g.color(0xb8dceb); for (const [x, y, w, h] of [[-0.5, 0.5, 0.42, -0.3], [0.5, -0.5, -0.35, 0.38], [0.5, 0.5, -0.22, -0.5], [-0.5, -0.5, 0.25, 0.2]]) g.quad([x, y, 0.01], [x + w, y, 0.01], [x + w * 0.2, y + h, 0.01], [x, y + h * 0.6, 0.01]);
+} } });
+function windowAt(x, y, z) {
+  for (const H of HOUSE_FRONTS) {
+    if (Math.abs(H.x - x) > H.w + H.d || Math.abs(H.z - z) > H.w + H.d) continue;
+    const dx = x - H.x, dz = z - H.z, c = Math.cos(H.rot), s = Math.sin(H.rot), lx = dx * c - dz * s, lz = dx * s + dz * c, hw = H.w / 2, hd = H.d / 2;
+    if (lz < hd - 0.6 || lz > hd + 0.2 || Math.abs(lx) > hw) continue;
+    const f = Math.floor((y - H.y0) / H.fh); if (f < 1 || f >= H.floors) continue;
+    const mw = H.w / H.mods, m = clamp(Math.floor((lx + hw) / mw), 0, H.mods - 1), t = H.t[f * H.mods + m], rects = WIN_RECTS[t]; if (!rects) continue;
+    const u = (lx + hw - m * mw) / mw * 256, v = ((f + 1) * H.fh - (y - H.y0)) / H.fh * 256;
+    for (let i = 0; i < rects.length; i++) { const [rx, ry, rw, rh] = rects[i]; if (u > rx - 6 && u < rx + rw + 6 && v > ry - 6 && v < ry + rh + 6) {
+      const cx = -hw + m * mw + (rx + rw / 2) / 256 * mw, cy = H.y0 + (f + 1) * H.fh - (ry + rh / 2) / 256 * H.fh, zf = hd + 0.03;
+      return { key: H.i + ':' + f + ':' + m + ':' + i, x: H.x + cx * c + zf * s, z: H.z - cx * s + zf * c, y: cy, rot: H.rot, w: rw / 256 * mw, h: rh / 256 * H.fh };
+    } }
+  }
+  return null;
+}
+function breakWindow(w) {
+  if (RL.winKey.has(w.key)) return false; RL.winKey.add(w.key); RL.wins.push(w); if (RL.wins.length > 300) RL.winKey.delete(RL.wins.shift().key);
+  const fx = Math.sin(w.rot), fz = Math.cos(w.rot);
+  for (let k = 0; k < 18; k++) fxEmit({ x: w.x + rand(-w.w / 2, w.w / 2) * Math.cos(w.rot), y: w.y + rand(-w.h / 2, w.h / 2), z: w.z - rand(-w.w / 2, w.w / 2) * Math.sin(w.rot), vx: fx * rand(0.5, 2.5) + rand(-0.5, 0.5), vy: rand(-0.5, 1.5), vz: fz * rand(0.5, 2.5) + rand(-0.5, 0.5), life: rand(0.8, 1.6), s0: 0.14, s1: 0.1, r: 200, g: 232, b: 250, a: 0.95, grav: 14 });
+  if (pdist(w.x, w.z) < 70) SFX.play('smash'); addHeat(1.5); return true;
+}
+const _applyShotRL = applyShot;
+applyShot = function (h, dx, dz, dmg) {
+  if (h && h.t === 'prop' && h.o && /^(vase|jar|bowl)$/.test(h.o.k) && h.o.on) {
+    const p = h.o; knockProp(p, dx * 6, dz * 6, 6); p.on = false; p.broke = true; writeProp(p);
+    for (let k = 0; k < 14; k++) fxEmit({ x: p.x, y: p.y + 0.4, z: p.z, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-3, 3), life: rand(0.6, 1.2), s0: 0.16, s1: 0.1, r: p.k === 'jar' ? 184 : 70, g: p.k === 'jar' ? 106 : 127, b: p.k === 'jar' ? 60 : 208, a: 1, grav: 12 });
+    puff(p.x, p.y + 0.3, p.z, 4, [210, 190, 170], 0.6); return;
+  }
+  if (h && h.t === 'wall') { const w = windowAt(h.x, h.y, h.z); if (w && breakWindow(w)) return; }
+  return _applyShotRL(h, dx, dz, dmg);
+};
+function drawRoadLife() { if (RL.noDraw) return;
+  for (const w of RL.wins) { if (Math.abs(w.x - cam.x) > 140 || Math.abs(w.z - cam.z) > 140) continue; m4trs(PR.m, w.x, w.y, w.z, w.rot, 0, 0, w.w, w.h, 1); R.draw(propMesh('winBroke'), MAT.prop, PR.m.slice()); }
+}
+function roadLifeTick() {
+  if (!RL.cleared) clearRoads();
+  if (!RL.made) makeRoadAnimals();
+  drawRoadLife();
+}
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -11951,6 +12069,7 @@ function frame(t) {
   G.adt = real; G.tick = (G.tick || 0) + 1;
   if (play && P.actor && P.lookPid !== myLookPid()) setClothes();
   if (live) runOverUnits();
+  if (play) roadLifeTick();
   // behind a full card (letters, questions, settings) the picture is frozen: nothing to animate, and phones stay cool
   if (!NET.on && G.ov && ov.className !== 'dialog' && !document.body.classList.contains('editing') && (G.redraw = (G.redraw || 0) - 1) < 0) { updateHUD(real); tutUpdate(real); return; }
   if (live) {
@@ -12020,7 +12139,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
