@@ -565,7 +565,7 @@ tin|to believe; news|Nghĩ là thật.
 tất cả|all|Không thiếu cái nào.
 đã|(past) already|Việc xảy ra rồi.
 phản bội|to betray|Làm hại người tin mình.
-kẻ phản bội|traitor|Người làm hại bạn bè của mình.
+kẻ phản bội|traitor|Người giúp kẻ thù.
 kẻ|person (bad)|Người xấu.
 chúng ta|we, us (including you)|Tôi và bạn.
 chúng tôi|we (not you)|Tôi và những người khác.
@@ -1219,7 +1219,7 @@ quạc|quack|Tiếng kêu của con vịt, con ngỗng.
 cảm ơn|thank you|Lời nói khi ai đó giúp mình.
 ơn|favour; kindness (as in "cảm ơn")|Điều tốt người khác làm cho mình.
 xin lỗi|sorry; excuse me|Lời nói khi mình làm sai.
-lỗi|mistake; fault; error|Điều sai.
+lỗi|fault, mistake|Điều sai mình đã làm.
 không sao|it's all right; never mind|Không có vấn đề gì.
 sao|why; how; star|Từ để hỏi lý do. Cũng là ngôi sao trên trời.
 mời|please (a polite offer); to invite|Lời lịch sự khi muốn ai đó làm gì.
@@ -1673,7 +1673,7 @@ nhiếp ảnh gia|photographer|Người chụp ảnh làm nghề.
 cơ thể|body|Toàn bộ người, từ đầu đến chân.
 ngực|chest; breasts|Phần phía trước của người, giữa cổ và bụng.
 bình luận|to comment|Nói ý kiến của mình về một việc.
-địa đạo|tunnels (underground)|Đường đi đào dưới đất.
+địa đạo|tunnel (war tunnels)|Đường hầm dưới lòng đất.
 đất|earth; soil; land|Phần mặt đất, nơi cây mọc.
 hẹp|narrow|Không rộng.
 nghỉ dưỡng|to rest and relax; resort|Đi nghỉ để khỏe lại, thư giãn.
@@ -1756,6 +1756,40 @@ bị mù|blind|Mắt không nhìn thấy được.
 hoàn thành|to complete, to finish|Làm xong hết.
 quan trọng|important|Rất cần, không thể quên.
 yên bình|peaceful, calm|Không ồn ào, không có chuyện gì xấu.
+diều hâu|hawk; the Hawks (a gang)|Một loài chim lớn biết săn mồi. Ở đây cũng là tên một băng nhóm.
+phong bì|envelope|Cái túi giấy nhỏ để đựng thư.
+dán kín|sealed|Đóng chặt, không mở ra được.
+lâm|Lâm (a man's name)|Tên của ông của Bin.
+anh lâm|Lâm (Grandpa)|Ông của Bin. Ông đã mất.
+đạt|Đạt (a man's name)|Tên một người đàn ông trong làng. Bố của hắn là người xấu.
+mảnh giấy|note, slip of paper|Một tờ giấy nhỏ có viết chữ.
+mảnh|piece|Một phần nhỏ của cái gì đó.
+hứa|to promise|Nói chắc chắn sẽ làm.
+thăm|to visit|Đi đến gặp ai đó.
+đi thăm|to go and visit|Đi đến gặp ai đó.
+nộp|to hand over, to pay|Đưa tiền hay đồ cho người khác vì phải đưa.
+lão|old man (rude)|Cách gọi một ông già, không lịch sự.
+điên|mad, crazy|Không suy nghĩ bình thường.
+lời|word|Điều người ta nói ra.
+mũi tên|arrow|Dấu → chỉ đường cho bạn.
+mũi|nose; tip|Phần nhọn ở phía trước.
+yên tĩnh|quiet|Không có tiếng ồn.
+bọn|gang, bunch (of people)|Một nhóm người, thường là người xấu.
+rõ|clearly|Dễ nhìn, dễ hiểu.
+làm chủ|to rule, to be in charge|Có quyền ra lệnh ở một nơi.
+chủ|owner, master|Người có quyền với một thứ gì đó.
+tàu hỏa|train|Xe dài chạy trên đường ray.
+tha thứ|to forgive|Không giận nữa vì điều xấu người khác đã làm.
+có thai|pregnant|Người phụ nữ có em bé trong bụng.
+khói|smoke|Thứ màu xám bay lên từ lửa.
+cô ta|she, her (cold)|Người phụ nữ đó.
+đứa bé|baby, small child|Em bé.
+chiếm|to seize, to take over|Lấy làm của mình bằng sức mạnh.
+bầy sói|the Wolves (a gang)|Một băng nhóm có súng ở phía bắc.
+cá mập|shark; the Sharks (a gang)|Loài cá lớn và nguy hiểm. Ở đây là tên một băng nhóm.
+đồng đội|comrades|Những người cùng chiến đấu với mình.
+dán|to stick, to glue|Làm cho hai thứ dính vào nhau.
+kín|tightly closed|Đóng chặt, không có chỗ hở.
 `;
 const DICT = {};
 DICT_RAW.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); if (w && e) DICT[w.normalize('NFC').toLowerCase()] = { w, en: e, vi: v || '' }; });
@@ -9023,7 +9057,7 @@ function warObjective() {
   if (best >= 0) return { vi: `Tấn công sở chỉ huy của ${gangName(best)}${WAR.assault[best] ? ` (quedan ${WAR.left[best]})` : ''}.`, en: `Attack ${GANGS[best].en}' headquarters${WAR.assault[best] ? ` (${WAR.left[best]} left)` : ''}.`, t: GANGS[best].hq };
   const n = WAR.own.filter(o => o === 'team').length; if (n === 5) return { vi: 'Tất cả là của các bạn. Hãy giữ các vùng và làm việc.', en: 'Everything is yours. Defend the areas and do jobs.', t: SAFE0.x !== undefined ? { x: SAFE0.x, z: SAFE0.zz } : STALL };
   const g = zoneOf(x, z);
-  if (g >= 0 && !teamOwns(g)) return { vi: `Debilita a ${gangName(g)}: sức mạnh ${WAR.str[g]}/100. Làm nhiệm vụ ở nhà an toàn.`, en: `Weaken ${GANGS[g].en}: strength ${WAR.str[g]}/100. Do missions at a safehouse.`, t: (() => { const s = nearestSafe(x, z); return { x: s.x, z: s.zz }; })() };
+  if (g >= 0 && !teamOwns(g)) return { vi: `Làm suy yếu ${gangName(g)}: sức mạnh ${WAR.str[g]}/100. Làm nhiệm vụ ở nhà an toàn.`, en: `Weaken ${GANGS[g].en}: strength ${WAR.str[g]}/100. Do missions at a safehouse.`, t: (() => { const s = nearestSafe(x, z); return { x: s.x, z: s.zz }; })() };
   const s = nearestSafe(x, z); return { vi: 'Đến một nhà an toàn và chọn nhiệm vụ.', en: 'Go to a safehouse and choose a mission.', t: { x: s.x, z: s.zz } };
 }
 function warEvent(name, d) { if (typeof missionEvent === 'function') missionEvent(name, d); }
@@ -9444,7 +9478,7 @@ function allyQuiz(u) {
 EXTRA_IA.push(add => {
   if (P.veh || P.down) return;
   for (const u of UNITS) if (u.side === 'ally' && !u.hide && !u.out) {
-    if (u.st === 'down') add('x', u.a.x, u.a.z, 2.4, `Salvar a ${u.name} (2 câu hỏi, ${Math.ceil(u.downT || 0)} s)`, `Save ${u.name} (2 questions, ${Math.ceil(u.downT || 0)} s)`, () => allyQuiz(u), true, 3);
+    if (u.st === 'down') add('x', u.a.x, u.a.z, 2.4, `Cứu ${u.name} (2 câu hỏi, ${Math.ceil(u.downT || 0)} s)`, `Save ${u.name} (2 questions, ${Math.ceil(u.downT || 0)} s)`, () => allyQuiz(u), true, 3);
     else if (u.hits > 0) add('x', u.a.x, u.a.z, 2.0, `Chữa cho ${u.name} (2 câu hỏi)`, `Heal ${u.name} (2 questions)`, () => allyQuiz(u), true, 1);
   }
 });
@@ -12727,6 +12761,177 @@ startGame = function (cont) {
   if (cont && f && f.m === 1 && f.s === 2) RING.t = 0;
 };
 
+// ===================== MISSION 2 "NO LEAS ESTO" AND MISSION 3 "LA CARTA PROHIBIDA" =====================
+// Grandma gives Beni a note and a sealed envelope for Uncle Sixto. He drives west into the Hawks' mountains, pays the
+// Hawks to pass, climbs on foot to the cave and finds Sixto, who is blind. In mission 3 he reads the letter aloud.
+const SIXTO_NAME = ST('Tío Sixto', 'Chú Sáu');
+const HAWK = ST('Un halcón', 'Một tên Diều Hâu');
+function sixtoCave() {
+  if (sixtoCave.c) return sixtoCave.c;
+  const hq = GANGS[3].hq; let best = CAVES[8] || CAVES[0], bd = 1e18;
+  for (const c of CAVES) { const d = Math.hypot(c.x - hq.x, c.z - hq.z); if (zoneOf(c.x, c.z) === 3 && d > 220 && d < bd) { bd = d; best = c; } }
+  return (sixtoCave.c = best);
+}
+const sixtoSpot = () => { const c = sixtoCave(); return { x: c.x - c.dx * 3.2 + c.dz * 1.4, z: c.z - c.dz * 3.2 - c.dx * 1.4 }; };
+const footSpot = () => { const c = sixtoCave(); return { x: c.x - c.dx * 70, z: c.z - c.dz * 70 }; };
+ITEMS.sobre = { vi: ST('El sobre cerrado de la abuela', 'Phong bì dán kín của bà'), en: "Grandma's sealed envelope", cat: 'o' };
+LETTERS.nota = {
+  title: ST('No leas esto', 'Đừng đọc cái này'), en_title: 'Do not read this',
+  vocab: ST([['el sobre', 'envelope'], ['cerrado', 'closed, sealed'], ['la cueva', 'cave'], ['el camino', 'way, road'], ['subir', 'to go up, to climb'], ['leer', 'to read'], ['en voz alta', 'aloud'], ['el oeste', 'west']],
+    [['phong bì', 'envelope'], ['dán kín', 'sealed'], ['cái hang', 'cave'], ['đường đi', 'the way'], ['đi bộ lên', 'to walk up'], ['đọc', 'to read'], ['đọc to', 'to read aloud'], ['phía tây', 'west']]),
+  quiz: ST([
+    { q: 'La carta está dentro del ___.', a: 'sobre', opts: ['sobre', 'camino', 'oeste', 'té'], en: 'The letter is inside the envelope.' },
+    { q: 'La tienda está ___. No puedes entrar.', a: 'cerrada', opts: ['cerrada', 'alta', 'vieja', 'lejos'], en: 'The shop is closed. You cannot go in.' },
+    { q: 'Mi abuelo no ve bien. Le leo el periódico en voz ___.', a: 'alta', opts: ['alta', 'baja', 'fría', 'larga'], en: "My grandfather can't see well. I read him the newspaper aloud." },
+    { q: 'El ___ a las montañas es muy largo.', a: 'camino', opts: ['camino', 'sobre', 'té', 'pan'], en: 'The way to the mountains is very long.' },
+    { q: 'No hay carretera. Tienes que ___ a pie.', a: 'subir', opts: ['subir', 'leer', 'comer', 'dormir'], en: 'There is no road. You have to climb on foot.' }
+  ], [
+    { q: 'Lá thư ở trong ___.', a: 'phong bì', opts: ['phong bì', 'đường đi', 'phía tây', 'trà'], en: 'The letter is inside the envelope.' },
+    { q: 'Phong bì đã được dán ___. Đừng mở.', a: 'kín', opts: ['kín', 'cao', 'già', 'xa'], en: 'The envelope is sealed. Do not open it.' },
+    { q: 'Ông tôi không nhìn rõ. Tôi ___ báo cho ông nghe.', a: 'đọc to', opts: ['đọc to', 'ăn', 'ngủ', 'quên'], en: "My grandfather can't see well. I read the newspaper aloud to him." },
+    { q: '___ lên núi rất xa.', a: 'Đường đi', opts: ['Đường đi', 'Phong bì', 'Trà', 'Bánh mì'], en: 'The way up the mountain is very long.' },
+    { q: 'Không có đường cho xe. Bạn phải ___.', a: 'đi bộ lên', opts: ['đi bộ lên', 'đọc', 'ăn', 'ngủ'], en: 'There is no road for vehicles. You have to walk up.' }
+  ]),
+  match: ST([['el sobre', 'envelope'], ['la cueva', 'cave'], ['subir', 'to climb'], ['leer', 'to read'], ['el oeste', 'west']], [['phong bì', 'envelope'], ['cái hang', 'cave'], ['đi bộ lên', 'to walk up'], ['đọc', 'to read'], ['phía tây', 'west']]),
+  vi: ST(['Querido Beni:', 'Este sobre es para el tío Sixto. Está cerrado. No lo abras. No leas la carta.', 'Sixto vive en una cueva, en las montañas del oeste. El camino es largo.', 'Al final no hay carretera. Tienes que subir a pie.', 'Sixto no ve. No puede leer. Tú tienes que leer la carta en voz alta, pero solo delante de él.', 'Ten cuidado en las montañas. Allí mandan Los Halcones.', 'Te quiero mucho. La abuela.'],
+    ['Bin yêu quý của bà,', 'Phong bì này là cho chú Sáu. Nó đã được dán kín. Đừng mở ra. Đừng đọc thư.', 'Chú Sáu sống trong một cái hang, trên núi phía tây. Đường đi rất xa.', 'Đến cuối đường thì không có đường cho xe. Cháu phải đi bộ lên.', 'Chú Sáu không nhìn thấy. Chú không đọc được. Cháu phải đọc to lá thư cho chú nghe, nhưng chỉ khi ở trước mặt chú.', 'Cẩn thận trên núi nhé. Ở đó bọn Diều Hâu làm chủ.', 'Bà thương cháu nhiều. Bà.']),
+  en: ['Dear ' + ME + ',', 'This envelope is for Uncle ' + ST('Sixto', 'Sáu') + '. It is sealed. Do not open it. Do not read the letter.', ST('Sixto', 'Sáu') + ' lives in a cave, in the mountains to the west. The way is long.', 'At the end there is no road. You have to climb on foot.', ST('Sixto', 'Sáu') + ' cannot see. He cannot read. You have to read the letter aloud, but only in front of him.', 'Be careful in the mountains. The Hawks rule there.', 'I love you very much. Grandma.'],
+  stamp: [ST('NO LEAS ESTO', 'ĐỪNG ĐỌC CÁI NÀY'), 'DO NOT READ THIS'],
+  comp: ST([
+    { q: '¿Para quién es el sobre?', a: 'Para el tío Sixto', opts: ['Para el tío Sixto', 'Para Beni', 'Para la policía'], en: 'Who is the envelope for?', aen: 'For Uncle Sixto' },
+    { q: '¿Dónde vive Sixto?', a: 'En una cueva', opts: ['En una cueva', 'En el pueblo', 'En FreeLand'], en: 'Where does Sixto live?', aen: 'In a cave' },
+    { q: '¿Cómo es el final del camino?', a: 'No hay carretera', opts: ['No hay carretera', 'Hay un tren', 'Hay un río'], en: 'What is the end of the way like?', aen: 'There is no road' },
+    { q: '¿Por qué tiene que leer Beni la carta?', a: 'Porque Sixto no ve', opts: ['Porque Sixto no ve', 'Porque es corta', 'Porque es divertida'], en: 'Why does Beni have to read the letter?', aen: 'Because Sixto cannot see' },
+    { q: '¿Quién manda en las montañas?', a: 'Diều Hâu', opts: ['Diều Hâu', 'La policía', 'La abuela'], en: 'Who rules in the mountains?', aen: 'The Hawks' }
+  ], [
+    { q: 'Phong bì là cho ai?', a: 'Cho chú Sáu', opts: ['Cho chú Sáu', 'Cho Bin', 'Cho cảnh sát'], en: 'Who is the envelope for?', aen: 'For Uncle Sáu' },
+    { q: 'Chú Sáu sống ở đâu?', a: 'Trong một cái hang', opts: ['Trong một cái hang', 'Trong thị trấn', 'Ở FreeLand'], en: 'Where does Sáu live?', aen: 'In a cave' },
+    { q: 'Cuối đường đi thì sao?', a: 'Không có đường cho xe', opts: ['Không có đường cho xe', 'Có tàu hỏa', 'Có một con sông'], en: 'What is the end of the way like?', aen: 'There is no road for vehicles' },
+    { q: 'Tại sao Bin phải đọc thư?', a: 'Vì chú Sáu không nhìn thấy', opts: ['Vì chú Sáu không nhìn thấy', 'Vì thư ngắn', 'Vì thư vui'], en: 'Why does Bin have to read the letter?', aen: 'Because Sáu cannot see' },
+    { q: 'Ai làm chủ trên núi?', a: 'Bọn Diều Hâu', opts: ['Bọn Diều Hâu', 'Cảnh sát', 'Bà'], en: 'Who rules in the mountains?', aen: 'The Hawks' }
+  ])
+};
+LETTERS.confesion = {
+  title: ST('La carta prohibida', 'Lá thư bị cấm'), en_title: 'The forbidden letter',
+  vocab: ST([['perdóname', 'forgive me'], ['el túnel', 'tunnel'], ['los compañeros', 'comrades'], ['embarazada', 'pregnant'], ['el humo', 'smoke'], ['el traidor', 'traitor'], ['tenía miedo', 'I was afraid'], ['la culpa', 'blame, fault']],
+    [['tha thứ', 'to forgive'], ['địa đạo', 'tunnel'], ['đồng đội', 'comrades'], ['có thai', 'pregnant'], ['khói', 'smoke'], ['kẻ phản bội', 'traitor'], ['sợ', 'afraid'], ['lỗi', 'fault']]),
+  quiz: ST([
+    { q: 'Lo siento. ___, por favor.', a: 'Perdóname', opts: ['Perdóname', 'Humo', 'Túnel', 'Culpa'], en: "I'm sorry. Forgive me, please." },
+    { q: 'Los soldados viven bajo la tierra, en un ___.', a: 'túnel', opts: ['túnel', 'humo', 'sobre', 'traidor'], en: 'The soldiers live under the ground, in a tunnel.' },
+    { q: 'Hay fuego. Sale mucho ___.', a: 'humo', opts: ['humo', 'agua', 'pan', 'té'], en: 'There is a fire. A lot of smoke comes out.' },
+    { q: 'Mi madre está ___. El bebé nace en mayo.', a: 'embarazada', opts: ['embarazada', 'ciega', 'cerrada', 'tranquila'], en: 'My mother is pregnant. The baby is born in May.' },
+    { q: 'Él ayudó al enemigo. Es un ___.', a: 'traidor', opts: ['traidor', 'compañero', 'abuelo', 'turista'], en: 'He helped the enemy. He is a traitor.' }
+  ], [
+    { q: 'Em xin lỗi. Xin anh ___ cho em.', a: 'tha thứ', opts: ['tha thứ', 'khói', 'địa đạo', 'lỗi'], en: "I'm sorry. Please forgive me." },
+    { q: 'Bộ đội sống dưới lòng đất, trong ___.', a: 'địa đạo', opts: ['địa đạo', 'khói', 'phong bì', 'kẻ phản bội'], en: 'The soldiers live under the ground, in a tunnel.' },
+    { q: 'Có cháy. Có nhiều ___ bay ra.', a: 'khói', opts: ['khói', 'nước', 'bánh mì', 'trà'], en: 'There is a fire. A lot of smoke comes out.' },
+    { q: 'Mẹ tôi đang ___. Em bé sẽ ra đời vào tháng năm.', a: 'có thai', opts: ['có thai', 'bị mù', 'dán kín', 'yên bình'], en: 'My mother is pregnant. The baby will be born in May.' },
+    { q: 'Hắn giúp kẻ thù. Hắn là ___.', a: 'kẻ phản bội', opts: ['kẻ phản bội', 'đồng đội', 'ông', 'khách du lịch'], en: 'He helped the enemy. He is a traitor.' }
+  ]),
+  match: ST([['el túnel', 'tunnel'], ['el humo', 'smoke'], ['el traidor', 'traitor'], ['embarazada', 'pregnant'], ['la culpa', 'fault']], [['địa đạo', 'tunnel'], ['khói', 'smoke'], ['kẻ phản bội', 'traitor'], ['có thai', 'pregnant'], ['lỗi', 'fault']]),
+  vi: ST(['Querido Sixto:', 'Soy Flor. Hace cincuenta años que no te escribo. Perdóname.', '¿Recuerdas el túnel? Tú, Lorenzo y seis compañeros estabais abajo. Yo estaba embarazada.', 'Unos soldados nos encontraron a Lorenzo y a mí. No eran extranjeros. Eran hombres del pueblo: el padre de Dámaso y sus tíos.', 'Dijeron: «Enséñanos el túnel o ella muere.» Lorenzo lo enseñó. Lo hizo por mí y por el bebé.', 'Llenaron el túnel de humo. Tú saliste vivo, pero ciego. Los otros seis murieron.', 'Después, el pueblo dijo que tú eras el traidor. Y yo no dije nada. Tenía miedo.', 'Esos hombres se quedaron con la tierra. Hoy se llaman Los Halcones.', 'Tú no hiciste nada malo, Sixto. La culpa es nuestra. Lo siento mucho.', 'Flor'],
+    ['Anh Sáu thân mến,', 'Em là Hoa. Đã năm mươi năm em không viết thư cho anh. Xin anh tha thứ cho em.', 'Anh còn nhớ cái địa đạo không? Anh, anh Lâm và sáu đồng đội ở dưới đó. Lúc đó em đang có thai.', 'Bọn lính bắt được anh Lâm và em. Họ không phải người nước ngoài. Họ là người trong làng: bố của Đạt và các chú của hắn.', 'Họ nói: «Chỉ chỗ địa đạo, nếu không cô ta sẽ chết.» Anh Lâm đã chỉ. Anh ấy làm vậy vì em và đứa bé.', 'Họ đổ khói vào địa đạo. Anh ra được, còn sống, nhưng bị mù. Sáu người kia đã chết.', 'Sau đó, cả làng nói anh là kẻ phản bội. Còn em không nói gì. Em sợ.', 'Những người đó đã chiếm đất. Bây giờ họ gọi mình là Diều Hâu.', 'Anh không làm gì sai cả, anh Sáu. Lỗi là của chúng em. Em xin lỗi anh.', 'Hoa']),
+  en: ['Dear ' + ST('Sixto', 'Sáu') + ',', 'It is ' + ST('Flor', 'Hoa') + '. For fifty years I have not written to you. Forgive me.', 'Do you remember the tunnel? You, ' + ST('Lorenzo', 'Lâm') + ' and six comrades were down below. I was pregnant.', 'Some soldiers caught ' + ST('Lorenzo', 'Lâm') + ' and me. They were not foreigners. They were men from the village: ' + ST('Dámaso', 'Đạt') + "'s father and his uncles.", 'They said: "Show us the tunnel or she dies." ' + ST('Lorenzo', 'Lâm') + ' showed them. He did it for me and for the baby.', 'They filled the tunnel with smoke. You came out alive, but blind. The other six died.', 'Afterwards, the village said that you were the traitor. And I said nothing. I was afraid.', 'Those men kept the land. Today they call themselves the Hawks.', 'You did nothing wrong, ' + ST('Sixto', 'Sáu') + '. The fault is ours. I am so sorry.', ST('Flor', 'Hoa')],
+  comp: ST([
+    { q: '¿Cuántos compañeros murieron en el túnel?', a: 'Seis', opts: ['Seis', 'Dos', 'Cincuenta'], en: 'How many comrades died in the tunnel?', aen: 'Six' },
+    { q: '¿Quiénes eran los soldados?', a: 'Hombres del pueblo', opts: ['Hombres del pueblo', 'Extranjeros', 'Policías'], en: 'Who were the soldiers?', aen: 'Men from the village' },
+    { q: '¿Por qué enseñó Lorenzo el túnel?', a: 'Por Flor y el bebé', opts: ['Por Flor y el bebé', 'Por dinero', 'Por miedo al humo'], en: 'Why did Lorenzo show them the tunnel?', aen: 'For Flor and the baby' },
+    { q: '¿Qué le pasó a Sixto?', a: 'Salió vivo, pero ciego', opts: ['Salió vivo, pero ciego', 'Murió', 'Se fue a la ciudad'], en: 'What happened to Sixto?', aen: 'He came out alive, but blind' },
+    { q: '¿Cómo se llaman hoy esos hombres?', a: 'Diều Hâu', opts: ['Diều Hâu', 'Bầy Sói', 'Cá Mập'], en: 'What are those men called today?', aen: 'The Hawks' }
+  ], [
+    { q: 'Có bao nhiêu đồng đội chết trong địa đạo?', a: 'Sáu người', opts: ['Sáu người', 'Hai người', 'Năm mươi người'], en: 'How many comrades died in the tunnel?', aen: 'Six' },
+    { q: 'Bọn lính là ai?', a: 'Người trong làng', opts: ['Người trong làng', 'Người nước ngoài', 'Cảnh sát'], en: 'Who were the soldiers?', aen: 'Men from the village' },
+    { q: 'Tại sao anh Lâm chỉ chỗ địa đạo?', a: 'Vì bà Hoa và đứa bé', opts: ['Vì bà Hoa và đứa bé', 'Vì tiền', 'Vì sợ khói'], en: 'Why did Lâm show them the tunnel?', aen: 'For Hoa and the baby' },
+    { q: 'Chú Sáu bị sao?', a: 'Còn sống, nhưng bị mù', opts: ['Còn sống, nhưng bị mù', 'Đã chết', 'Đi lên thành phố'], en: 'What happened to Sáu?', aen: 'He lived, but went blind' },
+    { q: 'Bây giờ những người đó gọi mình là gì?', a: 'Diều Hâu', opts: ['Diều Hâu', 'Bầy Sói', 'Cá Mập'], en: 'What do those men call themselves today?', aen: 'The Hawks' }
+  ])
+};
+const M2_GMA1 = () => [
+  [gmName(), ST('Ten, Beni. Aquí tienes una nota para ti, y un sobre.', 'Đây, Bin. Đây là một mảnh giấy cho con, và một cái phong bì.'), 'Here, ' + ME + '. Here is a note for you, and an envelope.'],
+  [gmName(), ST('Lee la nota primero.', 'Con đọc mảnh giấy trước đi.'), 'Read the note first.']
+];
+const M2_GMA2 = () => [
+  [ME, ST('¿Por qué no puedo leer la carta, abuela?', 'Tại sao con không được đọc thư hả bà?'), 'Why can\'t I read the letter, Grandma?'],
+  [gmName(), ST('Porque es para Sixto. Él tiene que oírla primero.', 'Vì thư là của chú Sáu. Chú ấy phải nghe trước.'), 'Because it is for ' + ST('Sixto', 'Sáu') + '. He has to hear it first.'],
+  [gmName(), ST('Ve al oeste, a las montañas. Y no abras el sobre.', 'Con đi về phía tây, lên núi. Và đừng mở phong bì.'), 'Go west, to the mountains. And do not open the envelope.'],
+  [ME, ST('Te lo prometo, abuela.', 'Con hứa với bà.'), 'I promise, Grandma.']
+];
+const M2_HAWK = () => [
+  [HAWK, ST('¡Alto! ¿Adónde vas, chico?', 'Đứng lại! Mày đi đâu đấy?'), 'Stop! Where are you going, kid?'],
+  [ME, ST('A las montañas. Voy a ver a un amigo.', 'Lên núi. Tôi đi thăm một người bạn.'), 'To the mountains. I am going to see a friend.'],
+  [HAWK, ST('Esta montaña es de Los Halcones. Para pasar, pagas cincuenta monedas.', 'Ngọn núi này là của Diều Hâu. Muốn đi qua thì nộp năm mươi đồng.'), 'This mountain belongs to the Hawks. To pass, you pay fifty coins.'],
+  [ME, ST('Vale, vale. Toma.', 'Được rồi. Đây.'), 'OK, OK. Take it.'],
+  [HAWK, ST('Buen chico. Y no hables con el viejo de la cueva. Está loco.', 'Ngoan đấy. Và đừng nói chuyện với lão già trong hang. Lão điên rồi.'), 'Good boy. And don\'t talk to the old man in the cave. He is mad.']
+];
+const M2_SIXTO = () => [
+  [SIXTO_NAME, ST('¿Quién está ahí? ¡No te acerques!', 'Ai đấy? Đừng lại gần!'), 'Who is there? Don\'t come any closer!'],
+  [ME, ST('Tranquilo. Soy Beni, el nieto de Flor.', 'Chú đừng sợ. Cháu là Bin, cháu của bà Hoa.'), 'It\'s OK. I am ' + ME + ', ' + ST('Flor', 'Hoa') + '\'s grandson.'],
+  [SIXTO_NAME, ST('¿El nieto de Flor? ¿El nieto de Lorenzo?', 'Cháu của Hoa? Cháu của anh Lâm à?'), ST('Flor', 'Hoa') + '\'s grandson? ' + ST('Lorenzo', 'Lâm') + '\'s grandson?'],
+  [ME, ST('Sí. La abuela te manda una carta.', 'Dạ. Bà gửi cho chú một lá thư.'), 'Yes. Grandma is sending you a letter.'],
+  [SIXTO_NAME, ST('Una carta… Cincuenta años sin una palabra, y ahora una carta.', 'Một lá thư… Năm mươi năm không một lời, giờ lại có thư.'), 'A letter… Fifty years without a word, and now a letter.'],
+  [SIXTO_NAME, ST('Yo no veo, chico. Siéntate aquí y léemela. En voz alta.', 'Chú không nhìn thấy, cháu à. Ngồi xuống đây và đọc cho chú nghe. Đọc to lên.'), 'I can\'t see, kid. Sit here and read it to me. Out loud.']
+];
+const M3_END = () => [
+  [SIXTO_NAME, ST('…', '…'), '…'],
+  [ME, ST('Tío… ¿Es verdad?', 'Chú ơi… Có thật không ạ?'), 'Uncle… Is it true?'],
+  [SIXTO_NAME, ST('Ahora sabes por qué no puedo ver.', 'Bây giờ cháu biết vì sao chú không nhìn thấy rồi đấy.'), 'Now you know why I cannot see.']
+];
+const M2 = [
+  { obj: () => [ST('Habla con la abuela.', 'Nói chuyện với bà.'), 'Talk to Grandma.'], t: () => NPCS.ba ? { x: NPCS.ba.a.x, z: NPCS.ba.a.z } : SPOT.ba },
+  { obj: () => [ST('Ve a las montañas del oeste. Sigue la flecha.', 'Đi lên núi phía tây. Đi theo mũi tên.'), 'Go to the mountains in the west. Follow the arrow.'], t: footSpot },
+  { obj: () => [ST('Deja el vehículo y sube a pie hasta la cueva.', 'Để xe lại và đi bộ lên hang.'), 'Leave the vehicle and climb on foot to the cave.'], t: sixtoSpot },
+  { obj: () => [ST('Habla con el hombre de la cueva.', 'Nói chuyện với người đàn ông trong hang.'), 'Talk to the man at the cave.'], t: sixtoSpot }
+];
+const M3 = [
+  { obj: () => [ST('Lee la carta al tío Sixto.', 'Đọc thư cho chú Sáu nghe.'), 'Read the letter to Uncle ' + ST('Sixto', 'Sáu') + '.'], t: sixtoSpot }
+];
+const _storyObjective1 = storyObjective;
+storyObjective = function () {
+  const o = _storyObjective1(); if (o || !stOn()) return o; const f = stF();
+  const M = f.m === 2 ? M2 : f.m === 3 ? M3 : null; if (!M || !M[f.s]) return null;
+  const [vi, en] = M[f.s].obj(); return { vi, en, t: M[f.s].t(), story: true };
+};
+function missionCard(n, es, vi, en, coins, nextEs, nextVi, nextEn, done) {
+  if (coins) addCoins(coins); SFX.play('win'); saveGame();
+  openOv(`<div class="card story" style="text-align:center"><div class="eyebrow">${ST('Misión', 'Nhiệm vụ')} ${n} · ${esc(ST(es, vi))}</div><h2>✅ ${ST('¡Misión completada!', 'Hoàn thành nhiệm vụ!')}</h2><p class="en">Mission ${n} complete: ${esc(en)}${coins ? ' · +' + coins + ' 🪙' : ''}</p><p>${glossHTML(ST(nextEs, nextVi))}</p><p class="en">${esc(nextEn)}</p><div class="row" style="justify-content:center"><button class="btn pri" id="mcOk">${ST('¡Vale!', 'Được!')}</button></div></div>`);
+  ov.dataset.lock = '1'; Speech.say(ST('¡Misión completada!', 'Hoàn thành nhiệm vụ!'), 2);
+  $('#mcOk').onclick = () => { Speech.stop(); closeOv(); objectiveChanged(); done && done(); };
+}
+// mission 1 now leads straight into mission 2
+m1Done = function () {
+  const f = stF(); f.m = 2; f.s = 0; f.m1 = 1;
+  missionCard(1, 'La llamada', 'Cuộc gọi', 'The phone call', 100, 'Misión 2: la abuela te da algo. Habla con ella otra vez.', 'Nhiệm vụ 2: bà đưa cho bạn một thứ. Nói chuyện với bà lần nữa.', 'Mission 2: Grandma gives you something. Talk to her again.');
+};
+const _talkTo1s = talkTo;
+talkTo = function (id) {
+  if (stOn()) {
+    const f = stF();
+    if (f.m === 2 && f.s === 0 && id === 'ba') { dialog(M2_GMA1(), () => letterFlow('nota', () => dialog(M2_GMA2(), () => { if (!inv.has('sobre')) give('sobre', ITEMS.sobre.vi, ITEMS.sobre.en); stSet(1); }))); return; }
+    if (id === 'sixto' && f.m === 2 && f.s >= 2) { PRE.pending = id; dialog(M2_SIXTO(), () => { f.m = 3; f.s = 0; missionCard(2, 'No leas esto', 'Đừng đọc cái này', 'Do not read this', 150, 'Misión 3: lee la carta al tío Sixto.', 'Nhiệm vụ 3: đọc thư cho chú Sáu nghe.', 'Mission 3: read the letter to Uncle ' + ST('Sixto', 'Sáu') + '.'); }); return; }
+    if (id === 'sixto' && f.m === 3 && f.s === 0) {
+      letterFlow('confesion', () => dialog(M3_END(), () => { f.m = 4; f.s = 0; f.m3 = 1;
+        missionCard(3, 'La carta prohibida', 'Lá thư bị cấm', 'The forbidden letter', 200, 'Fin del capítulo 1. Los Halcones mataron a seis hombres y robaron la tierra. ¿Qué vas a hacer, Beni?', 'Hết chương 1. Bọn Diều Hâu đã giết sáu người và cướp đất. Bin, cháu sẽ làm gì?', 'End of chapter 1. The Hawks killed six men and stole the land. What will you do, ' + ME + '?'); }));
+      return;
+    }
+  }
+  if (id === 'sixto') { dialog([[SIXTO_NAME, ST('Déjame en paz, chico. Aquí arriba se está tranquilo.', 'Để chú yên, cháu à. Trên này yên tĩnh lắm.'), 'Leave me in peace, kid. It is quiet up here.']]); return; }
+  return _talkTo1s(id);
+};
+const _questUpdate1s = questUpdate;
+questUpdate = function (dt) {
+  _questUpdate1s(dt);
+  if (!stOn()) return; const f = stF();
+  if (f.m === 2 && f.s === 1 && !G.ov) { const s = footSpot(); if (pdist(s.x, s.z) < 45) { stSet(2); dialog(M2_HAWK(), () => { G.coins = Math.max(0, G.coins - 50); SFX.play('coin'); toast(ST('Pagas cincuenta monedas a Los Halcones.', 'Bạn nộp năm mươi đồng cho bọn Diều Hâu.'), 'You pay the Hawks fifty coins.', 'danger'); }); } }
+  if (f.m === 2 && f.s === 2 && !G.ov) { const s = sixtoSpot(); if (pdist(s.x, s.z) < 7 && !P.veh) stSet(3); }
+};
+// Uncle Sixto sits outside his cave
+const _initCastSx = initCast;
+initCast = function () {
+  _initCastSx(); if (NPCS.sixto) return; const s = sixtoSpot(), c = sixtoCave();
+  addNPC('sixto', 'o5', SIXTO_NAME, { x: s.x, z: s.z, yaw: Math.atan2(c.dx, c.dz) + Math.PI }, 'squat');
+};
+SPEAKER[SIXTO_NAME] = 'sixto';
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -12805,7 +13010,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { STORY: { stF, M1, phoneCard, m1Done, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();

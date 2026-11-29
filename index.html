@@ -1,17 +1,66 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Juegos en español</title>
+<title>Language Games</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-body{margin:0;min-height:100vh;background:#0d171b;color:#f3ead7;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0d171b;color:#f3ead7;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
 h1{font-size:28px;margin:0 0 6px;text-align:center}p{opacity:.75;margin:0 0 24px;text-align:center}
-a{display:block;width:100%;max-width:420px;box-sizing:border-box;margin:8px 0;padding:20px;border-radius:14px;background:#c8642c;color:#fff;text-decoration:none;font-size:20px;font-weight:700;text-align:center}
-a small{display:block;font-weight:400;font-size:14px;opacity:.85;margin-top:4px}
-a.off{background:#2a3439;pointer-events:none;opacity:.6}
+.step{display:flex;flex-direction:column;align-items:center;width:100%;max-width:420px}
+.step[hidden]{display:none}
+a,button.opt{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:20px;border:0;border-radius:14px;background:#c8642c;color:#fff;text-decoration:none;font:700 20px system-ui,-apple-system,sans-serif;text-align:center;cursor:pointer}
+a small,button.opt small{display:block;font-weight:400;font-size:14px;opacity:.85;margin-top:4px}
+.off{background:#2a3439!important;pointer-events:none;opacity:.6}
+.back{background:none;border:0;color:#f3ead7;opacity:.7;font-size:15px;margin-top:14px;cursor:pointer;text-decoration:underline}
 </style></head><body>
-<h1>Juegos en español</h1><p>Learn A1 Spanish together</p>
-<a href="ghost-month/">Ghost Month<small>Zombies · up to 10 players online</small></a>
-<a href="phoreal/">Warlord<small>Open world · up to 10 players online</small></a>
-<a href="phoreal/vi.html">Warlord · Tiếng Việt<small>The same game, learning Vietnamese · plays online with the Spanish version</small></a>
+<div class="step" id="s0">
+  <h1>What is your name?</h1><p>Other players will see this name online</p>
+  <input id="nm" maxlength="16" autocomplete="nickname" placeholder="Your name" style="width:100%;box-sizing:border-box;padding:16px;border-radius:14px;border:2px solid #c8642c;background:#14232a;color:#f3ead7;font:600 20px system-ui,-apple-system,sans-serif;text-align:center">
+  <button class="opt" id="nmGo">Next</button>
+</div>
+<div class="step" id="s1" hidden>
+  <h1>What is your language?</h1><p>Choose the language you speak</p>
+  <button class="opt" data-speak="en">🇬🇧 English</button>
+  <button class="opt off">More languages coming soon</button>
+  <button class="back" data-go="s0">← Back</button>
+</div>
+<div class="step" id="s2" hidden>
+  <h1>What language do you want to learn?</h1><p>You can change this later</p>
+  <button class="opt" data-learn="es">🇪🇸 Spanish</button>
+  <button class="opt" data-learn="vi">🇻🇳 Vietnamese</button>
+  <button class="back" data-go="s1">← Back</button>
+</div>
+<div class="step" id="s3" hidden>
+  <h1 id="gTitle">Games</h1><p id="gSub"></p>
+  <a id="gWar" href="phoreal/">Warlord<small>Open world · up to 10 players online</small></a>
+  <a id="gGhost" href="ghost-month/">Ghost Month<small>Zombies · up to 10 players online</small></a>
+  <button class="back" data-go="s2">← Change language</button>
+  <button class="back" data-go="s0" style="margin-top:4px">Change name</button>
+</div>
+<script>
+const st = { get(k) { try { return localStorage.getItem('lg_' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('lg_' + k, v); } catch (e) { } } };
+const show = id => document.querySelectorAll('.step').forEach(s => s.hidden = s.id !== id);
+function games(l) {
+  const vi = l === 'vi';
+  document.getElementById('gTitle').textContent = vi ? 'Learn Vietnamese' : 'Learn Spanish';
+  document.getElementById('gSub').textContent = vi ? 'Choose a game' : 'Choose a game (A1 Spanish)';
+  document.getElementById('gWar').href = vi ? 'phoreal/vi.html' : 'phoreal/';
+  const g = document.getElementById('gGhost'); g.classList.toggle('off', vi); g.innerHTML = vi ? 'Ghost Month<small>Coming soon in Vietnamese</small>' : 'Ghost Month<small>Zombies · up to 10 players online</small>';
+  show('s3');
+}
+document.querySelectorAll('[data-speak]').forEach(b => b.onclick = () => { st.set('speak', b.dataset.speak); show('s2'); });
+document.querySelectorAll('[data-learn]').forEach(b => b.onclick = () => { st.set('learn', b.dataset.learn); games(b.dataset.learn); });
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+// the name goes to every game (they keep it in their own storage, as JSON)
+const nm = document.getElementById('nm'); nm.value = st.get('name') || '';
+function saveName() {
+  const v = nm.value.trim().slice(0, 16); if (!v) { nm.focus(); return false; } st.set('name', v);
+  for (const k of ['phorealES_name', 'phorealVI_name', 'ghostmonth_es_name']) try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { }
+  return true;
+}
+document.getElementById('nmGo').onclick = () => { if (saveName()) show('s1'); };
+nm.onkeydown = e => { if (e.key === 'Enter' && saveName()) show('s1'); };
+// returning visitors go straight to their games; ?start shows the first page again
+if (!/start/.test(location.search) && st.get('name') && st.get('speak') && st.get('learn')) games(st.get('learn'));
+</script>
 </body></html>
