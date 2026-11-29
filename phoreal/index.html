@@ -9602,6 +9602,50 @@ document.addEventListener('pointerdown', () => { for (const id in VOX.auds) { co
 { const _onHostV = NET.onHost; NET.onHost = function (m) { if (m && m.t === 'vro') { VOX.ids = Array.isArray(m.ids) ? m.ids.filter(x => typeof x === 'string') : []; return; } return _onHostV.call(this, m); }; }
 setInterval(voxTick, 330);
 
+// ===================== THE COMPASS CAN FIND THE OTHER PLAYERS =====================
+// Tap the compass: choose "Follow the mission" (the gold arrow, as before) or "Find the other players". In player
+// mode each other player is a coloured dot on the ring (the same colour as the light over their head), and the arrow
+// points to the nearest one, or to the one you picked.
+const COMPASS = { mode: 'obj', pid: null };
+function compassPlayers() { const out = []; if (NET.on) for (const k in NET.players) { const r = NET.players[k]; if (r.live) out.push(r); } return out; }
+function compassMenu() {
+  if (G.mode !== 'play' || G.ov || document.body.classList.contains('editing')) return;
+  const ps = compassPlayers(), px = P.veh ? P.veh.x : P.x, pz = P.veh ? P.veh.z : P.z;
+  const col = r => { const c = PCOL[r.pid % PCOL.length]; return `rgb(${c[0]},${c[1]},${c[2]})`; };
+  const rows = ps.map(r => `<button class="item" data-pid="${r.pid}"><b><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${col(r)};margin-right:6px"></span>${esc(r.name || 'Jugador')}</b><span>${Math.round(Math.hypot(r.x - px, r.z - pz))} m${r.down ? ' · ' + L('down!', '¡en el suelo!') : ''}</span></button>`).join('');
+  openOv(`<div class="card"><div class="eyebrow">${L('Compass', 'La brújula')}</div><h2>${glossHTML('¿Adónde quieres ir?')}</h2>
+  <div class="items"><button class="item" data-m="obj"><b>🎯 ${L('Follow the mission', 'Sigue la misión')}</b><span>La flecha va a tu misión.</span></button>
+  ${NET.on ? `<button class="item" data-m="players"><b>👥 ${L('Find the other players (nearest)', 'Busca a los otros jugadores')}</b><span>La flecha va al jugador más cerca.</span></button>` : ''}</div>
+  ${NET.on ? (ps.length ? `<div class="eyebrow">${L('Or follow one player', 'O sigue a un jugador')}</div><div class="items">${rows}</div>` : `<p class="small">${L('Nobody else is in the game yet.', 'No hay nadie más en la partida.')}</p>`) : `<p class="small">${L('Finding players works when you play online with friends.', 'Esto funciona cuando juegas en línea con amigos.')}</p>`}
+  <div class="row"><button class="btn" id="cmpClose">${L('Close', 'Cerrar')}</button></div></div>`);
+  ov.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { COMPASS.mode = b.dataset.m; COMPASS.pid = null; closeOv(); toast(COMPASS.mode === 'obj' ? 'La brújula sigue la misión.' : 'La brújula busca a los otros jugadores.', COMPASS.mode === 'obj' ? 'The compass follows the mission.' : 'The compass points to the nearest player.'); });
+  ov.querySelectorAll('[data-pid]').forEach(b => b.onclick = () => { COMPASS.mode = 'players'; COMPASS.pid = +b.dataset.pid; const r = NET.players[COMPASS.pid]; closeOv(); toast(`La brújula busca a ${r ? r.name : 'tu amigo'}.`, `The compass points to ${r ? r.name : 'your friend'}.`); });
+  $('#cmpClose').onclick = () => closeOv();
+  Speech.say('¿Adónde quieres ir?', 1);
+}
+{ const w = $('#compassWrap'); w.style.pointerEvents = 'auto'; w.style.cursor = 'pointer';
+  for (const ev of ['pointerdown', 'touchstart']) w.addEventListener(ev, e => { if (!document.body.classList.contains('editing')) e.stopPropagation(); });
+  w.addEventListener('click', e => { if (document.body.classList.contains('editing')) return; e.stopPropagation(); SFX.init(); compassMenu(); }); }
+const _drawCompass0 = drawCompass;
+drawCompass = function () {
+  const ps = compassPlayers();
+  if (COMPASS.mode !== 'players' || !ps.length) { if (COMPASS.mode === 'players' && !NET.on) COMPASS.mode = 'obj'; return _drawCompass0(); }
+  const c = cctx, W = 220, R0 = 98, px = P.veh ? P.veh.x : P.x, pz = P.veh ? P.veh.z : P.z; c.clearRect(0, 0, W, W); c.save(); c.translate(W / 2, W / 2);
+  c.beginPath(); c.arc(0, 0, R0, 0, TAU); c.fillStyle = 'rgba(14,22,24,.82)'; c.fill(); c.lineWidth = 12; c.strokeStyle = '#5ab4e6'; c.stroke();
+  const f = { x: -Math.sin(cam.yaw), z: -Math.cos(cam.yaw) }, r = { x: Math.cos(cam.yaw), z: -Math.sin(cam.yaw) }, ang = (vx, vz) => Math.atan2(vx * r.x + vz * r.z, vx * f.x + vz * f.z);
+  c.font = '700 20px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (const [l, vx, vz, col] of [['N', 0, -1, '#e5483b'], ['E', 1, 0, '#f1e6cc'], ['S', 0, 1, '#f1e6cc'], ['O', -1, 0, '#f1e6cc']]) { const a = ang(vx, vz); c.fillStyle = col; c.fillText(l, Math.sin(a) * (R0 - 30), -Math.cos(a) * (R0 - 30)); }
+  let T = ps.find(o => o.pid === COMPASS.pid) || null; if (!T) { let bd = 1e18; for (const o of ps) { const d = Math.hypot(o.x - px, o.z - pz); if (d < bd) { bd = d; T = o; } } }
+  // every other player: a dot on the ring, blinking red when they are down
+  const fl = (Math.sin(performance.now() / 120) + 1) / 2;
+  for (const o of ps) { const a = ang(o.x - px, o.z - pz), cl = PCOL[o.pid % PCOL.length]; c.beginPath(); c.arc(Math.sin(a) * (R0 - 6), -Math.cos(a) * (R0 - 6), o === T ? 9 : 7, 0, TAU); c.fillStyle = o.down && fl > 0.5 ? '#e5483b' : `rgb(${cl[0]},${cl[1]},${cl[2]})`; c.fill(); c.lineWidth = 2; c.strokeStyle = '#0e1618'; c.stroke(); }
+  const cl = PCOL[T.pid % PCOL.length], vx = T.x - px, vz = T.z - pz, dist = Math.hypot(vx, vz), a = ang(vx, vz);
+  c.rotate(a); c.beginPath(); c.moveTo(0, -R0 + 26); c.lineTo(13, 6); c.lineTo(0, -4); c.lineTo(-13, 6); c.closePath(); c.fillStyle = `rgb(${cl[0]},${cl[1]},${cl[2]})`; c.fill(); c.strokeStyle = '#1b140a'; c.lineWidth = 2; c.stroke();
+  c.rotate(-a); c.fillStyle = '#f1e6cc'; c.font = '600 17px sans-serif'; c.fillText(Math.round(dist) + 'm', 0, 34);
+  c.font = '700 15px sans-serif'; c.fillText(String(T.name || '').slice(0, 10), 0, 54);
+  c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.fillStyle = '#f1e6cc'; c.fill(); c.restore();
+};
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -9677,7 +9721,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { VOX, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
