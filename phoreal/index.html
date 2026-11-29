@@ -11205,6 +11205,48 @@ zoneOf = function (x, z) {
 };
 const _spotAroundAB = spotAround;
 spotAround = function () { const f = _spotAroundAB.apply(this, arguments); if (f && ((f.x > TUN.x0 - 5 && f.z < TUN.z1 + 5) || HALLS.some(H => Math.abs(f.x - H.x) < 40 && Math.abs(f.z - H.z) < 30))) return null; return f; };
+// ===================== PLAYERS CAN SHOOT EACH OTHER =====================
+// Online, your bullets, punches and blades hit the other chickens too (explosions already did: every booming thing is replayed on every phone).
+// The shooter sees the hit and tells the one who was hit; the host passes messages between guests.
+const PVP = { k: 5, toastT: 0, hitT: 0 };
+function pvpTargets() { const out = []; if (!NET.on) return out; for (const k in NET.players) { const r = NET.players[k]; if (r && r.live && !r.down && r.actor && !r.vobj) out.push(r); } return out; }
+function pvpSend(pid, n, dx, dz) { const m = { t: 'pvp', to: +pid, from: NET.id, n: Math.round(n * 10) / 10, dx: Math.round(dx * 100) / 100, dz: Math.round(dz * 100) / 100 }; if (NET.host) NET.sendTo(+pid, m); else NET.send(m);
+  if (G.time > PVP.hitT) { PVP.hitT = G.time + 0.12; SFX.play('tap'); } }
+function pvpGot(m) {
+  if (G.mode !== 'play' || P.down) return; playerShot(+m.n || 0, +m.dx || 0, +m.dz || 0);
+  if (G.time > PVP.toastT) { PVP.toastT = G.time + 4; const r = NET.players[m.from], who = r ? r.name : L('Another player', 'Otro jugador'); toast(`¡${who} te dispara!`, `${who} is shooting you!`, 'danger'); }
+}
+{ const _onGuestPV = NET.onGuest; NET.onGuest = function (pid, m) { if (m && m.t === 'pvp') { m.from = pid; if (+m.to === NET.id) pvpGot(m); else if (NET.players[m.to]) NET.sendTo(+m.to, m); return; } return _onGuestPV.apply(this, arguments); };
+  const _onHostPV = NET.onHost; NET.onHost = function (m) { if (m && m.t === 'pvp') { pvpGot(m); return; } return _onHostPV.apply(this, arguments); }; }
+// your shots: a remote chicken standing in the line of fire, nearer than whatever else the bullet hits
+const _rayHitPV = rayHit;
+rayHit = function (ox, oy, oz, dx, dy, dz, range, skip) {
+  const h = _rayHitPV.apply(this, arguments);
+  if (!NET.on || skip || Math.hypot(ox - P.x, oz - P.z) > 5) return h;
+  h.mine = true; const hd = Math.hypot(h.x - ox, h.y - oy, h.z - oz), q = dx * dx + dz * dz; if (q < 1e-6) return h; let best = null, bt = hd;
+  for (const r of pvpTargets()) { const a = r.actor, s = ((a.x - ox) * dx + (a.z - oz) * dz) / q; if (s < 0.4 || s >= bt) continue;
+    const x = ox + dx * s, y = oy + dy * s, z = oz + dz * s, lo = r.an === 'crawl' ? 0.6 : r.an === 'crouch' ? 1.2 : 1.9; if (Math.hypot(a.x - x, a.z - z) < 0.5 && y > a.y - 0.1 && y < a.y + lo) { bt = s; best = { t: 'pl', o: r, x, y, z, mine: true }; } }
+  return best || h;
+};
+const _applyShotPV = applyShot;
+applyShot = function (h, dx, dz, dmg) {
+  if (h && h.t === 'pl') { feathers(h.x, h.y, h.z, 3); bleed(h.x, h.y, h.z, 2); pvpSend(h.o.pid, dmg * PVP.k, dx, dz); return; }
+  if (h && h.mine && h.t === 'veh' && h.o.remote !== undefined && NET.on) { sparks(h.x, h.y, h.z, 5); SFX.play('ric'); pvpSend(h.o.remote, dmg * PVP.k, dx, dz); return; }
+  return _applyShotPV.apply(this, arguments);
+};
+// aiming drifts onto other players too, if nothing else is closer to the middle
+const _aimAssistPV = aimAssist;
+aimAssist = function (ox, oy, oz, dx, dy, dz, range) {
+  const a0 = _aimAssistPV.apply(this, arguments); if (a0 || !NET.on) return a0; let best = null, bd = 0.11;
+  for (const r of pvpTargets()) { const a = r.actor, vx = a.x - ox, vy = a.y + 1.1 - oy, vz = a.z - oz, l = Math.hypot(vx, vy, vz); if (l > range || l < 1) continue; const ang = Math.acos(clamp((vx * dx + vy * dy + vz * dz) / l, -1, 1)); if (ang < bd) { bd = ang; best = { dx: vx / l, dy: vy / l, dz: vz / l }; } }
+  return best;
+};
+// punches and blades
+const _meleePV = meleeSwing;
+meleeSwing = function (gd) {
+  const t0 = P.lastShot; _meleePV.apply(this, arguments); if (!NET.on || P.lastShot === t0) return; const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+  for (const r of pvpTargets()) { const a = r.actor, dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz); if (d < gd.range + 0.4 && Math.abs(a.y - P.y) < 1.5 && (dx * fx + dz * fz) / (d || 1) > 0.3) { SFX.play('thud'); feathers(a.x, a.y + 1.2, a.z, 4); pvpSend(r.pid, gd.dmg * PVP.k, fx, fz); break; } }
+};
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -11280,7 +11322,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
