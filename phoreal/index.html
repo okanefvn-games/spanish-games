@@ -10657,6 +10657,67 @@ applyShot = function (h, dx, dz, dmg) {
   else { a.face = 3; scream(a.x, a.z); }
 };
 
+// ===================== FILLING THE VALLEYS =====================
+// The lowland valleys get about four times as much in them: groves of trees, boulders, haystacks, family tombs in the
+// fields, little roadside shrines, farm huts with chickens and ducks, carts, scarecrows, fences, buffalo and farmers.
+const VALLEY = { cells: [], huts: [] };
+function valleyOK(x, z, m = 3) {
+  if (x < WORLD.x0 + 220 || z < WORLD.z0 + 220 || z > WORLD.z1 - 220 || x > coastX(z) - 45) return false;
+  const h = terrainH(x, z); if (h < 0.15 || h > 18) return false; const b = basinAt(x, z); if (b && (b.k === 'desert' || b.k === 'city')) return false;
+  if (roadDist(x, z) < 7 || avoided(x, z, m) || inWater(x, z) || onPaddy(x, z, 3) || BLOCKS.some(q => x > q.x0 - 4 && x < q.x1 + 4 && z > q.z0 - 4 && z < q.z1 + 4)) return false;
+  if (Math.abs(terrainH(x + 3, z) - h) > 2.2 || Math.abs(terrainH(x, z + 3) - h) > 2.2) return false;
+  if (STAIRS.some(s => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) || PADS.some(p => Math.hypot(x - p.x, z - p.z) < p.r + 12) || WFALLS.some(w => Math.hypot(x - w.x, z - w.z) < 30) || CAVES.some(c => Math.hypot(x - c.x, z - c.z) < 14)) return false;
+  return true;
+}
+const nearHouse = (x, z, r) => HOUSES.some(q => Math.abs(q.x - x) < r && Math.abs(q.z - z) < r);
+function boulder(x, z, s, rng) { const g = wg('atl', x, z), y = groundY(x, z); g.tile(ATL.t.stone).color([0x9a9488, 0x8a8478, 0xa8a090][Math.floor(rng() * 3)]); g.sph(x, y + s * 0.3, z, s, s * 0.75, s * 0.9, 8, 5); if (rng() < 0.5) g.sph(x + s * 0.8, y + s * 0.15, z + s * 0.3, s * 0.55, s * 0.45, s * 0.5, 7, 4); addCircle(x, z, s * 0.85, y + s); }
+function haystack(x, z, rng) { const g = wg('det', x, z), y = groundY(x, z); g.tile(ATL.t.hay || ATL.t.thatch).color(0xe8c870); g.sph(x, y + 0.9, z, 1.4, 1.5, 1.4, 9, 5); g.tile(ATL.t.bamboo).color(0xffffff); g.cyl(x, y + 2.2, z, 0.06, 0.06, 1.2, 4, 0); addCircle(x, z, 1.3, y + 2); }
+function tomb(x, z, rot, rng) {
+  const g = wg('det', x, z), y = groundY(x, z), T = ATL.t, c = [0xe8e0d0, 0xd8e8f0, 0xf0d8c8, 0xc8d8c0][Math.floor(rng() * 4)]; g.push(x, y, z, rot);
+  g.tile(T.concrete).color(c); g.box(0, 0.25, 0, 2.6, 0.5, 3.4); g.box(0, 0.75, -0.3, 1.6, 0.5, 2.2); g.tile(T.white).color(0x8a8a8a); g.box(0, 1.2, -1.3, 1.0, 1.2, 0.2);
+  g.tile(T.pagRoof).color(0xffffff); g.box(0, 1.95, -1.3, 1.4, 0.18, 0.5); g.tile(T.white).color(0xc8322a); g.box(0, 1.25, -1.18, 0.5, 0.6, 0.04);
+  for (const s of [-1, 1]) { g.tile(T.concrete).color(c); g.box(s * 1.2, 0.9, 1.6, 0.25, 1.3, 0.25); }
+  g.pop(); addBox(x, z, 1.3, 1.7, rot, y + 1.4);
+}
+function miniShrine(x, z, rot) { const g = wg('det', x, z), y = groundY(x, z), T = ATL.t; g.push(x, y, z, rot); g.tile(T.concrete).color(0xd8d0c0); g.box(0, 0.6, 0, 0.5, 1.2, 0.5); g.tile(T.pagWall).color(0xffffff); g.box(0, 1.55, 0, 1.0, 0.7, 0.8); g.tile(T.pagRoof).color(0xffffff); g.cyl(0, 1.9, 0, 0.9, 0.05, 0.5, 4, 1); g.tile(T.white).color(0xc8322a); g.box(0, 1.5, 0.41, 0.4, 0.4, 0.02); g.color(0xf2c230); for (const s of [-1, 1]) g.cyl(s * 0.2, 1.2, 0.35, 0.02, 0.02, 0.3, 3, 0); g.pop(); addCircle(x, z, 0.5, y + 2.3); }
+function farmCart(x, z, rot) { const g = wg('det', x, z), y = groundY(x, z), T = ATL.t; g.push(x, y, z, rot); g.tile(T.planks).color(0x9a7048); g.box(0, 0.9, 0, 1.6, 0.5, 2.6); for (const s of [-1, 1]) { g.push(s * 0.95, 0.6, 0, 0, 0, Math.PI / 2); g.tile(T.planks).color(0x6a4a2a); g.cyl(0, -0.06, 0, 0.6, 0.6, 0.12, 10, 1); g.pop(); } g.tile(T.planks).color(0x8a6a4a); for (const s of [-0.5, 0.5]) g.box(s, 0.7, 2.2, 0.1, 0.1, 2); g.tile(T.hay || T.thatch).color(0xe8c870); g.box(0, 1.3, 0, 1.4, 0.4, 2.2); g.pop(); addBox(x, z, 0.9, 1.4, rot, y + 1.5); }
+function scarecrow(x, z, rot) { const g = wg('det', x, z), y = groundY(x, z), T = ATL.t; g.push(x, y, z, rot); g.tile(T.bamboo).color(0xffffff); g.cyl(0, 0, 0, 0.05, 0.05, 2.2, 4, 0); g.box(0, 1.7, 0, 1.6, 0.06, 0.06); g.tile(T.white).color([0x3d7fd0, 0xc8322a, 0x5a8a3a][Math.floor(Math.random() * 3)]); g.box(0, 1.5, 0, 0.7, 0.7, 0.25); g.color(0xe8d8b0); g.sph(0, 2.15, 0, 0.2, 0.22, 0.2, 6, 4); g.tile(T.hay || T.thatch).color(0xd8c070); g.cyl(0, 2.25, 0, 0.45, 0.02, 0.3, 10, 1); g.pop(); }
+function fenceRun(x, z, rot, len) { const g = wg('det', x, z), y0 = groundY(x, z), T = ATL.t, c = Math.cos(rot), s = Math.sin(rot); g.tile(T.bamboo).color(0xffffff); for (let k = 0; k <= len; k += 2) { const px = x + c * (k - len / 2), pz = z - s * (k - len / 2), py = groundY(px, pz); g.cyl(px, py, pz, 0.06, 0.06, 1.1, 4, 0); if (k < len) { const qx = px + c * 2, qz = pz - s * 2, qy = groundY(qx, qz); for (const h of [0.45, 0.9]) g.box((px + qx) / 2, (py + qy) / 2 + h, (pz + qz) / 2, Math.abs(c) * 2 + 0.06, 0.06, Math.abs(s) * 2 + 0.06); } } addBox(x, z, len / 2, 0.1, rot, y0 + 1.1); }
+function farmHut(x, z, rot, rng) {
+  shed(x, z, rot, 5, 4, 2.4, rng() < 0.5 ? 'bamboo' : 'planks', [0xd8b890, 0xffffff, 0xc8a878][Math.floor(rng() * 3)], 'thatch');
+  const c = Math.cos(rot), s = Math.sin(rot), P = (a, b) => [x + a * c + b * s, z - a * s + b * c];
+  const [wx, wz] = P(4, 1); const g = wg('det', wx, wz), gy = groundY(wx, wz); g.tile(ATL.t.planks).color(0x8a6a4a); g.box(wx, gy + 0.5, wz, 1.6, 1, 1.0); g.tile(ATL.t.white).color(0x3a3a3a); g.cyl(wx, gy + 1, wz, 0.5, 0.5, 0.15, 8, 1);   // a woodpile and a water jar
+  VALLEY.huts.push({ x: P(0, 4.5)[0], z: P(0, 4.5)[1] });
+}
+function buildValley() {
+  const rng = RNG(5150), T = ATL.t, people = ['p1', 'p3', 'p8', 's0', 's2', 's3', 'p9', 'p0', 'p4'];
+  let n = { grove: 0, tree: 0, rock: 0, hay: 0, tomb: 0, shrine: 0, hut: 0, cart: 0, crow: 0, fence: 0, buff: 0, folk: 0 };
+  for (let cz = WORLD.z0 + 220; cz < WORLD.z1 - 220; cz += 56) for (let cx = WORLD.x0 + 220; cx < 300; cx += 56) {
+    const x = cx + rng() * 56, z = cz + rng() * 56; if (!valleyOK(x, z, 4) || nearHouse(x, z, 16)) continue; VALLEY.cells.push({ x, z });
+    // a grove or a line of trees
+    { const kind = ['bamboo', 'banana', 'round', 'round', 'palm', 'phuong', 'bush', 'banyan'][Math.floor(rng() * 8)], k = kind === 'banyan' ? 1 : 4 + Math.floor(rng() * 7), line = rng() < 0.3, a = rng() * TAU;
+      for (let i = 0; i < k; i++) { const tx = line ? x + Math.cos(a) * (i * 6 - k * 3) : x + (rng() - 0.5) * 22, tz = line ? z + Math.sin(a) * (i * 6 - k * 3) : z + (rng() - 0.5) * 22; if (!valleyOK(tx, tz, 2) || nearHouse(tx, tz, 8)) continue; tree(kind, tx, tz, 0.85 + rng() * 0.6); n.tree++; } n.grove++; }
+    const spot = (r) => { for (let t = 0; t < 6; t++) { const sx = x + (rng() - 0.5) * r, sz = z + (rng() - 0.5) * r; if (valleyOK(sx, sz, 2) && !nearHouse(sx, sz, 10)) return [sx, sz]; } return null; };
+    let s;
+    if (rng() < 0.75 && (s = spot(60))) { boulder(s[0], s[1], 0.6 + rng() * 1.6, rng); n.rock++; }
+    if (rng() < 0.45 && (s = spot(60))) { boulder(s[0], s[1], 0.5 + rng() * 0.8, rng); n.rock++; }
+    if (rng() < 0.5 && (s = spot(60))) { haystack(s[0], s[1], rng); n.hay++; if (rng() < 0.5) { haystack(s[0] + 3.4, s[1] + rng() * 2, rng); n.hay++; } }
+    if (rng() < 0.18 && (s = spot(60))) { const r = rng() * TAU; for (let k = 0; k < 1 + Math.floor(rng() * 3); k++) tomb(s[0] + Math.cos(r) * k * 3.4, s[1] - Math.sin(r) * k * 3.4, r, rng); n.tomb++; }
+    if (rng() < 0.16) { const nr = nearestRoad(x, z, 60); if (nr) { edgePos(nr.e, nr.s, 13, _ep); if (valleyOK(_ep.x, _ep.z, 1)) { miniShrine(_ep.x, _ep.z, _ep.yaw + Math.PI / 2); n.shrine++; } } }
+    if (rng() < 0.2 && (s = spot(50))) { const r = rng() * TAU; farmHut(s[0], s[1], r, rng); n.hut++; if (rng() < 0.6) { farmCart(s[0] + 6, s[1] - 4, r + 0.6); n.cart++; } AVOID.push({ x0: s[0] - 5, z0: s[1] - 5, x1: s[0] + 5, z1: s[1] + 5 });
+      for (let k = 0; k < 1 + Math.floor(rng() * 2); k++) { CROWD(people[Math.floor(rng() * people.length)], s[0] + (rng() - 0.5) * 10, s[1] + 5 + rng() * 4, rng() * TAU, ['squat', 'idle', 'talk', 'hips'][Math.floor(rng() * 4)]); n.folk++; } }
+    else if (rng() < 0.12 && (s = spot(50))) { farmCart(s[0], s[1], rng() * TAU); n.cart++; }
+    if (rng() < 0.12 && (s = spot(60))) { scarecrow(s[0], s[1], rng() * TAU); n.crow++; }
+    if (rng() < 0.2 && (s = spot(50))) { fenceRun(s[0], s[1], rng() * Math.PI, 8 + Math.floor(rng() * 4) * 2); n.fence++; }
+    if (rng() < 0.14 && (s = spot(40))) { PARKED.push({ type: 'buffalo', v: 0, x: s[0], z: s[1], yaw: rng() * TAU }); n.buff++; }
+    if (rng() < 0.18 && (s = spot(40))) { CROWD(people[Math.floor(rng() * people.length)], s[0], s[1], rng() * TAU, ['squat', 'idle', 'wave'][Math.floor(rng() * 3)]); n.folk++; }
+  }
+  VALLEY.n = n;
+}
+const _buildHamletsY = buildHamlets;
+buildHamlets = function () { _buildHamletsY.apply(this, arguments); buildValley(); };
+const _initCastY = initCast;
+initCast = function () { _initCastY.apply(this, arguments); VALLEY.huts.forEach((h, i) => { const f = freeSpot(h.x, h.z, 0.5); if (i % 3 === 2) addAnimal('duck', f.x, f.z, 6); else addAnimal('chicken', f.x, f.z, 6); }); };
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -10732,7 +10793,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
