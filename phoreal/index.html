@@ -13979,7 +13979,7 @@ const ST = (es, vi) => STV ? vi : es;
 const ME = ST('Beni', 'Bin');
 const ST_TOWN = ST('Puerto Nube', 'Bến Mây');
 const STORY_M = { m: 1, s: 0 };
-const stOn = () => !NET.on && G.mode === 'play' && !(window.__TEST && !window.__STORY);
+const stOn = () => G.mode === 'play' && !(window.__TEST && !window.__STORY);
 const stF = () => G.flags.story || (G.flags.story = { m: 1, s: 0 });
 const gmName = () => NPCS.ba ? NPCS.ba.name : ST('Abuela Flor', 'Bà Hoa');
 const pilar = () => NPCS.farm0;
@@ -14089,6 +14089,7 @@ const _questUpdate0s = questUpdate;
 questUpdate = function (dt) {
   _questUpdate0s(dt);
   if (!stOn()) return; const f = stF(); if (f.m !== 1) return;
+  if (f.s === 0 && NET.on) { f.intro = 1; stSet(1); }
   if (f.s === 0 && !G.ov && !f.intro) { f.intro = 1; m1Start(); }
   if (f.s === 2 && !G.ov) { RING.t += dt; if (RING.t > 1.5) { RING.t = 0; phoneCard(); } }
   if (f.s === 3 && P.veh && P.veh.type !== 'goat' && P.veh.type !== 'buffalo') { stSet(4); stBanner('¡Bien! Ahora, a Puerto Nube. Sigue la flecha.', 'Tốt! Giờ đến Bến Mây. Đi theo mũi tên.', 'Good! Now to ' + ST_TOWN + '. Follow the arrow.'); }
