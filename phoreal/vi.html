@@ -1819,6 +1819,37 @@ khoan đã|wait a moment|Dừng lại một chút.
 vĩnh biệt|farewell forever|Chào nhau lần cuối.
 nể|to respect|Coi trọng ai đó.
 lãnh chúa|warlord|Người cầm đầu có lính và súng.
+biên giới|border|Đường chia hai nước.
+dí|to press, to point (a gun) at|Đưa sát vào.
+dí súng|to hold a gun to|Đưa súng sát vào người.
+chuyến|trip, (a) run|Một lần đi của xe.
+chuyến xe buýt|bus trip|Một lần chạy của xe buýt.
+vươn lên|to rise up|Lớn mạnh hơn.
+vươn|to rise, to stretch|Đưa lên cao.
+mùa xuân|spring|Mùa có nhiều hoa, sau mùa đông.
+xuân|spring|Mùa có nhiều hoa.
+xinh xắn|pretty, lovely|Đẹp và dễ thương.
+vượt qua|to cross|Đi từ bên này sang bên kia.
+hèn nhát|cowardly|Không dám làm điều đúng.
+kẻ hèn nhát|coward|Người không dám làm điều đúng.
+cai trị|to rule|Làm chủ một vùng đất và mọi người.
+sự sợ hãi|fear|Cảm giác sợ.
+sợ hãi|afraid, fear|Rất sợ.
+cuộc đời|life|Thời gian một người sống.
+trở thành|to become|Thành một người khác.
+khẩn cấp|urgent|Rất gấp, phải làm ngay.
+đài|radio|Cái máy để nghe tin tức và nhạc.
+nhật ký|diary|Quyển sổ viết chuyện mỗi ngày.
+hiền|gentle, kind|Tốt và nhẹ nhàng.
+rất hiền|very gentle|Tốt và nhẹ nhàng lắm.
+khe khẽ|quietly|Nhỏ tiếng.
+dòng|line (of text)|Một hàng chữ.
+những dòng này|these lines|Những chữ được viết ở đây.
+trang|page|Một tờ trong quyển sách.
+tin tức|news|Chuyện mới xảy ra.
+tạm biệt|goodbye|Lời chào khi đi.
+trạm xe buýt|bus stop|Chỗ xe buýt dừng.
+trạm|station, stop|Chỗ xe dừng.
 phòng thủ|to defend; defence|Bảo vệ, không cho kẻ thù vào.
 người phòng thủ|defender|Người bảo vệ một nơi.
 cửa sổ|window|Cái lỗ có kính trên tường hay trên xe.
@@ -14584,6 +14615,192 @@ jobDraw = function (dt) {
   a.y = groundY(a.x, a.z); if (Math.abs(a.y - P.y) > 3) a.y = P.y; a.roll = a.pitch = 0; poseActor(a, dt); drawActor(a);
 };
 
+// ===================== CHAPTER 3: THE RISE, "I CANNOT STAY", GRANDMA'S LAST LETTER AND THE EPILOGUE =====================
+// Mission 8 "La subida": the province war is the story now. Each warlord area Beni takes (Wolves, Cobras, Bulls, Sharks)
+// turns up a page of Grandpa Lorenzo's war diary. Mission 9 "No puedo quedarme": Lucía leaves a letter and goes to the
+// bus stop; the sirens start; at the tea stand Grandma gives Beni her last letter and no longer knows him; the radio
+// says an army from the north has crossed the border, and the people ask Beni to lead them. Lucía stays, for now.
+// LETTERS from compact data: [es, vi] pairs, picked by ST
+function mkLetter(o) {
+  const P2 = a => ST(a[0], a[1]), qz = a => a.map(x => ({ q: x[0], a: x[1], opts: x[2], en: x[3] })), cp = a => a.map(x => ({ q: x[0], a: x[1], opts: x[2], en: x[3], aen: x[4] }));
+  return { title: P2(o.title), en_title: o.en_title, vocab: P2(o.vocab), quiz: qz(P2(o.quiz)), match: P2(o.match), vi: P2(o.text), en: o.en, stamp: [P2(o.stamp), o.stampEn], comp: cp(P2(o.comp)) };
+}
+const LORENZO = ST('Lorenzo', 'Lâm'), SX = ST('Sixto', 'Sáu'), FLOR = ST('Flor', 'Hoa');
+const DIARY = [
+  mkLetter({ title: ['El diario del abuelo (1)', 'Nhật ký của ông (1)'], en_title: "Grandpa's diary (1)",
+    vocab: [[['el diario', 'diary'], ['el frío', 'cold'], ['cantar', 'to sing'], ['en voz baja', 'quietly'], ['el bebé', 'baby'], ['la guerra', 'war']], [['nhật ký', 'diary'], ['lạnh', 'cold'], ['hát', 'to sing'], ['khe khẽ', 'quietly'], ['em bé', 'baby'], ['chiến tranh', 'war']]],
+    quiz: [[['En invierno hace ___.', 'frío', ['frío', 'bebé', 'diario'], 'In winter it is cold.'], ['Cada noche escribo en mi ___.', 'diario', ['diario', 'frío', 'túnel'], 'Every night I write in my diary.'], ['Mi madre ___ una canción.', 'canta', ['canta', 'quema', 'busca'], 'My mother sings a song.']],
+      [['Mùa đông trời ___.', 'lạnh', ['lạnh', 'em bé', 'nhật ký'], 'In winter it is cold.'], ['Mỗi tối tôi viết ___.', 'nhật ký', ['nhật ký', 'lạnh', 'địa đạo'], 'Every night I write in my diary.'], ['Mẹ tôi ___ một bài hát.', 'hát', ['hát', 'đốt', 'tìm'], 'My mother sings a song.']]],
+    match: [[['el diario', 'diary'], ['el frío', 'cold'], ['cantar', 'to sing'], ['la guerra', 'war']], [['nhật ký', 'diary'], ['lạnh', 'cold'], ['hát', 'to sing'], ['chiến tranh', 'war']]],
+    text: [['Día 12.', 'Hoy hace mucho frío en el túnel. Estamos ocho hombres aquí abajo.', 'Sixto canta en voz baja. Canta muy mal, pero todos sonreímos.', 'Flor está arriba, en el pueblo. Está embarazada. Tengo miedo por ella y por el bebé.', 'La guerra no termina nunca.', 'Lorenzo'],
+      ['Ngày 12.', 'Hôm nay trong địa đạo rất lạnh. Chúng tôi có tám người ở dưới này.', 'Sáu hát khe khẽ. Cậu ấy hát dở lắm, nhưng ai cũng cười.', 'Hoa ở trên làng. Cô ấy đang có thai. Tôi sợ cho cô ấy và cho em bé.', 'Chiến tranh không bao giờ kết thúc.', 'Lâm']],
+    en: ['Day 12.', 'Today it is very cold in the tunnel. There are eight of us men down here.', SX + ' sings quietly. He sings very badly, but we all smile.', FLOR + ' is up in the village. She is pregnant. I am afraid for her and for the baby.', 'The war never ends.', LORENZO],
+    stamp: ['DIARIO', 'NHẬT KÝ'], stampEn: 'DIARY',
+    comp: [[['¿Dónde están los ocho hombres?', 'En el túnel', ['En el túnel', 'En el pueblo', 'En la playa'], 'Where are the eight men?', 'In the tunnel'], ['¿Quién canta?', 'Sixto', ['Sixto', 'Flor', 'Lorenzo'], 'Who sings?', 'Sixto'], ['¿Por qué tiene miedo Lorenzo?', 'Por Flor y el bebé', ['Por Flor y el bebé', 'Por el frío', 'Por la canción'], 'Why is Lorenzo afraid?', 'For Flor and the baby']],
+      [['Tám người đàn ông ở đâu?', 'Trong địa đạo', ['Trong địa đạo', 'Trong làng', 'Ở bãi biển'], 'Where are the eight men?', 'In the tunnel'], ['Ai hát?', 'Sáu', ['Sáu', 'Hoa', 'Lâm'], 'Who sings?', 'Sáu'], ['Tại sao ông Lâm sợ?', 'Vì Hoa và em bé', ['Vì Hoa và em bé', 'Vì trời lạnh', 'Vì bài hát'], 'Why is Lâm afraid?', 'For Hoa and the baby']]] }),
+  mkLetter({ title: ['El diario del abuelo (2)', 'Nhật ký của ông (2)'], en_title: "Grandpa's diary (2)",
+    vocab: [[['encontrar', 'to find'], ['la pistola', 'gun, pistol'], ['pensar', 'to think'], ['enseñar', 'to show'], ['la cabeza', 'head'], ['elegir', 'to choose']], [['tìm thấy', 'to find'], ['khẩu súng', 'gun'], ['nghĩ', 'to think'], ['chỉ', 'to show, to point'], ['cái đầu', 'head'], ['chọn', 'to choose']]],
+    quiz: [[['No puedo ___ mis gafas.', 'encontrar', ['encontrar', 'pensar', 'elegir'], 'I cannot find my glasses.'], ['El policía tiene una ___.', 'pistola', ['pistola', 'cabeza', 'flor'], 'The policeman has a gun.'], ['Hay dos platos. ¿Cuál vas a ___?', 'elegir', ['elegir', 'enseñar', 'quemar'], 'There are two dishes. Which one are you going to choose?']],
+      [['Tôi không ___ cái kính của tôi.', 'tìm thấy', ['tìm thấy', 'nghĩ', 'chọn'], 'I cannot find my glasses.'], ['Anh cảnh sát có một ___.', 'khẩu súng', ['khẩu súng', 'cái đầu', 'bông hoa'], 'The policeman has a gun.'], ['Có hai món. Bạn sẽ ___ món nào?', 'chọn', ['chọn', 'chỉ', 'đốt'], 'There are two dishes. Which one will you choose?']]],
+    match: [[['encontrar', 'to find'], ['la pistola', 'gun'], ['pensar', 'to think'], ['elegir', 'to choose']], [['tìm thấy', 'to find'], ['khẩu súng', 'gun'], ['nghĩ', 'to think'], ['chọn', 'to choose']]],
+    text: [['Día 30.', 'Hoy los hombres del pueblo nos encontraron a Flor y a mí.', 'El padre de Dámaso tenía una pistola. La puso en la cabeza de Flor.', 'Dijo: «El túnel o ella. Elige.»', 'No pude pensar. Enseñé el túnel.', 'Lorenzo'],
+      ['Ngày 30.', 'Hôm nay người trong làng bắt được Hoa và tôi.', 'Bố của Đạt có một khẩu súng. Hắn dí súng vào đầu Hoa.', 'Hắn nói: «Địa đạo hay là cô ta. Chọn đi.»', 'Tôi không nghĩ được gì nữa. Tôi đã chỉ chỗ địa đạo.', 'Lâm']],
+    en: ['Day 30.', 'Today the men from the village caught ' + FLOR + ' and me.', ST('Dámaso', 'Đạt') + "'s father had a gun. He put it to " + FLOR + "'s head.", 'He said: "The tunnel or her. Choose."', 'I could not think. I showed them the tunnel.', LORENZO],
+    stamp: ['DIARIO', 'NHẬT KÝ'], stampEn: 'DIARY',
+    comp: [[['¿Quién tenía la pistola?', 'El padre de Dámaso', ['El padre de Dámaso', 'Sixto', 'Flor'], 'Who had the gun?', "Dámaso's father"], ['¿Qué tuvo que elegir Lorenzo?', 'El túnel o Flor', ['El túnel o Flor', 'El té o el café', 'La moto o el coche'], 'What did Lorenzo have to choose?', 'The tunnel or Flor'], ['¿Qué hizo Lorenzo?', 'Enseñó el túnel', ['Enseñó el túnel', 'Se escapó', 'Cantó'], 'What did Lorenzo do?', 'He showed them the tunnel']],
+      [['Ai có súng?', 'Bố của Đạt', ['Bố của Đạt', 'Chú Sáu', 'Bà Hoa'], 'Who had the gun?', "Đạt's father"], ['Ông Lâm phải chọn gì?', 'Địa đạo hay bà Hoa', ['Địa đạo hay bà Hoa', 'Trà hay cà phê', 'Xe máy hay ô tô'], 'What did Lâm have to choose?', 'The tunnel or Hoa'], ['Ông Lâm đã làm gì?', 'Chỉ chỗ địa đạo', ['Chỉ chỗ địa đạo', 'Chạy trốn', 'Hát'], 'What did Lâm do?', 'He showed them the tunnel']]] }),
+  mkLetter({ title: ['El diario del abuelo (3)', 'Nhật ký của ông (3)'], en_title: "Grandpa's diary (3)",
+    vocab: [[['ver', 'to see'], ['oír', 'to hear'], ['el grito', 'scream'], ['el amigo', 'friend'], ['ciego', 'blind'], ['callar', 'to keep quiet']], [['nhìn thấy', 'to see'], ['nghe thấy', 'to hear'], ['tiếng la hét', 'scream'], ['bạn', 'friend'], ['mù', 'blind'], ['im lặng', 'to keep quiet']]],
+    quiz: [[['Mi abuelo no ve. Es ___.', 'ciego', ['ciego', 'grito', 'amigo'], 'My grandfather cannot see. He is blind.'], ['¿Puedes ___ la música? Está muy baja.', 'oír', ['oír', 'callar', 'ver'], 'Can you hear the music? It is very quiet.'], ['Pedro es mi mejor ___.', 'amigo', ['amigo', 'grito', 'ciego'], 'Pedro is my best friend.']],
+      [['Ông tôi không nhìn thấy. Ông bị ___.', 'mù', ['mù', 'la hét', 'bạn'], 'My grandfather cannot see. He is blind.'], ['Bạn có ___ tiếng nhạc không? Nhạc nhỏ lắm.', 'nghe thấy', ['nghe thấy', 'im lặng', 'nhìn thấy'], 'Can you hear the music? It is very quiet.'], ['Nam là ___ thân nhất của tôi.', 'bạn', ['bạn', 'tiếng la hét', 'mù'], 'Nam is my best friend.']]],
+    match: [[['ver', 'to see'], ['oír', 'to hear'], ['ciego', 'blind'], ['callar', 'to keep quiet']], [['nhìn thấy', 'to see'], ['nghe thấy', 'to hear'], ['mù', 'blind'], ['im lặng', 'to keep quiet']]],
+    text: [['Día 31.', 'Vi el humo. Oí los gritos. Después, nada.', 'Seis amigos murieron. Sixto salió vivo, pero ciego.', 'Hoy el pueblo dice: «Sixto es el traidor.»', 'Y yo me callo. Soy un cobarde.', 'Lorenzo'],
+      ['Ngày 31.', 'Tôi nhìn thấy khói. Tôi nghe thấy tiếng la hét. Rồi không còn gì nữa.', 'Sáu người bạn đã chết. Sáu ra được, còn sống, nhưng bị mù.', 'Hôm nay cả làng nói: «Sáu là kẻ phản bội.»', 'Còn tôi thì im lặng. Tôi là một kẻ hèn nhát.', 'Lâm']],
+    en: ['Day 31.', 'I saw the smoke. I heard the screams. Then, nothing.', 'Six friends died. ' + SX + ' came out alive, but blind.', 'Today the village says: "' + SX + ' is the traitor."', 'And I keep quiet. I am a coward.', LORENZO],
+    stamp: ['DIARIO', 'NHẬT KÝ'], stampEn: 'DIARY',
+    comp: [[['¿Qué oyó Lorenzo?', 'Los gritos', ['Los gritos', 'Una canción', 'La radio'], 'What did Lorenzo hear?', 'The screams'], ['¿Cuántos amigos murieron?', 'Seis', ['Seis', 'Dos', 'Ocho'], 'How many friends died?', 'Six'], ['¿Qué hace Lorenzo cuando el pueblo habla?', 'Se calla', ['Se calla', 'Grita', 'Se va'], 'What does Lorenzo do when the village talks?', 'He keeps quiet']],
+      [['Ông Lâm nghe thấy gì?', 'Tiếng la hét', ['Tiếng la hét', 'Một bài hát', 'Đài'], 'What did Lâm hear?', 'The screams'], ['Có bao nhiêu người bạn chết?', 'Sáu người', ['Sáu người', 'Hai người', 'Tám người'], 'How many friends died?', 'Six'], ['Khi cả làng nói, ông Lâm làm gì?', 'Im lặng', ['Im lặng', 'La hét', 'Bỏ đi'], 'What does Lâm do when the village talks?', 'He keeps quiet']]] }),
+  mkLetter({ title: ['El diario del abuelo (4)', 'Nhật ký của ông (4)'], en_title: "Grandpa's diary (4)",
+    vocab: [[['nacer', 'to be born'], ['la primavera', 'spring'], ['precioso', 'beautiful, lovely'], ['mirar', 'to look at'], ['valer la pena', 'to be worth it'], ['perdonar', 'to forgive']], [['ra đời', 'to be born'], ['mùa xuân', 'spring'], ['xinh xắn', 'lovely'], ['nhìn', 'to look at'], ['đáng', 'to be worth it'], ['tha thứ', 'to forgive']]],
+    quiz: [[['Mi hermano ___ en mayo.', 'nació', ['nació', 'miró', 'perdonó'], 'My brother was born in May.'], ['En ___ hay muchas flores.', 'primavera', ['primavera', 'guerra', 'pistola'], 'In spring there are many flowers.'], ['El viaje fue largo, pero ___ la pena.', 'valió', ['valió', 'nació', 'cantó'], 'The trip was long, but it was worth it.']],
+      [['Em trai tôi ___ vào tháng năm.', 'ra đời', ['ra đời', 'nhìn', 'tha thứ'], 'My brother was born in May.'], ['Vào ___ có nhiều hoa.', 'mùa xuân', ['mùa xuân', 'chiến tranh', 'khẩu súng'], 'In spring there are many flowers.'], ['Chuyến đi dài, nhưng rất ___.', 'đáng', ['đáng', 'ra đời', 'hát'], 'The trip was long, but it was worth it.']]],
+    match: [[['nacer', 'to be born'], ['la primavera', 'spring'], ['mirar', 'to look at'], ['perdonar', 'to forgive']], [['ra đời', 'to be born'], ['mùa xuân', 'spring'], ['nhìn', 'to look at'], ['tha thứ', 'to forgive']]],
+    text: [['Día 200.', 'Mi hija Marisa nació en primavera. Es preciosa.', 'Cada día la miro y pienso: ¿valió la pena?', 'Seis amigos por una niña. No lo sé.', 'Sixto, si un día alguien lee esto: perdóname.', 'Lorenzo'],
+      ['Ngày 200.', 'Con gái tôi, Mai, ra đời vào mùa xuân. Con bé rất xinh xắn.', 'Mỗi ngày tôi nhìn con và nghĩ: có đáng không?', 'Sáu người bạn để đổi lấy một đứa bé. Tôi không biết.', 'Sáu ơi, nếu một ngày có ai đọc được những dòng này: hãy tha thứ cho tôi.', 'Lâm']],
+    en: ['Day 200.', 'My daughter ' + MAMA + ' was born in spring. She is lovely.', 'Every day I look at her and I think: was it worth it?', 'Six friends for one little girl. I do not know.', SX + ', if one day someone reads this: forgive me.', LORENZO],
+    stamp: ['DIARIO', 'NHẬT KÝ'], stampEn: 'DIARY',
+    comp: [[['¿Cuándo nació Marisa?', 'En primavera', ['En primavera', 'En invierno', 'En la guerra'], 'When was Marisa born?', 'In spring'], ['¿Qué pregunta Lorenzo cada día?', '¿Valió la pena?', ['¿Valió la pena?', '¿Dónde está Sixto?', '¿Qué hora es?'], 'What does Lorenzo ask every day?', 'Was it worth it?'], ['¿A quién pide perdón Lorenzo?', 'A Sixto', ['A Sixto', 'A Dámaso', 'A Marisa'], 'Who does Lorenzo ask for forgiveness?', 'Sixto']],
+      [['Mai ra đời khi nào?', 'Vào mùa xuân', ['Vào mùa xuân', 'Vào mùa đông', 'Trong chiến tranh'], 'When was Mai born?', 'In spring'], ['Mỗi ngày ông Lâm hỏi gì?', 'Có đáng không?', ['Có đáng không?', 'Sáu ở đâu?', 'Mấy giờ rồi?'], 'What does Lâm ask every day?', 'Was it worth it?'], ['Ông Lâm xin ai tha thứ?', 'Chú Sáu', ['Chú Sáu', 'Đạt', 'Mai'], 'Who does Lâm ask for forgiveness?', 'Sáu']]] })
+];
+DIARY.forEach((L0, i) => { LETTERS['diario' + (i + 1)] = L0; });
+LETTERS.quedarme = mkLetter({ title: ['No puedo quedarme', 'Em không thể ở lại'], en_title: 'I cannot stay',
+  vocab: [[['quedarse', 'to stay'], ['gracias por', 'thank you for'], ['la vida', 'life'], ['conocer', 'to know (a person)'], ['el autobús', 'bus'], ['la ciudad', 'city']], [['ở lại', 'to stay'], ['cảm ơn vì', 'thank you for'], ['cuộc đời', 'life'], ['quen', 'to know (a person)'], ['xe buýt', 'bus'], ['thành phố', 'city']]],
+  quiz: [[['Hoy llueve. Me ___ en casa.', 'quedo', ['quedo', 'conozco', 'mato'], 'It is raining today. I am staying at home.'], ['Voy al trabajo en ___.', 'autobús', ['autobús', 'vida', 'ciudad'], 'I go to work by bus.'], ['¿___ a mi hermana? Se llama Ana.', 'Conoces', ['Conoces', 'Quedas', 'Matas'], 'Do you know my sister? Her name is Ana.']],
+    [['Hôm nay trời mưa. Tôi ___ ở nhà.', 'ở lại', ['ở lại', 'quen', 'giết'], 'It is raining today. I am staying at home.'], ['Tôi đi làm bằng ___.', 'xe buýt', ['xe buýt', 'cuộc đời', 'thành phố'], 'I go to work by bus.'], ['Bạn có ___ chị tôi không? Chị ấy tên là Hà.', 'quen', ['quen', 'ở lại', 'giết'], 'Do you know my sister? Her name is Hà.']]],
+  match: [[['quedarse', 'to stay'], ['la vida', 'life'], ['el autobús', 'bus'], ['la ciudad', 'city']], [['ở lại', 'to stay'], ['cuộc đời', 'life'], ['xe buýt', 'bus'], ['thành phố', 'city']]],
+  text: [['Beni:', 'Gracias por mi vida. Tú y Sixto me sacasteis de allí.', 'Pero ya no te conozco. Matas como ellos. Mandas como ellos.', 'Tito no quería un padre así. Yo no quiero un marido así.', 'Hoy me voy a la ciudad en el autobús de las diez.', 'No puedo quedarme. Lo siento.', 'Lan'],
+    ['Bin,', 'Cảm ơn anh vì đã cứu cuộc đời em. Anh và chú Sáu đã đưa em ra khỏi đó.', 'Nhưng em không còn nhận ra anh nữa. Anh giết người như bọn chúng. Anh cai trị như bọn chúng.', 'Bé Tí không muốn có một người bố như vậy. Em không muốn có một người chồng như vậy.', 'Hôm nay em đi lên thành phố bằng chuyến xe buýt mười giờ.', 'Em không thể ở lại. Em xin lỗi.', 'Lan']],
+  en: [ME + ',', 'Thank you for my life. You and ' + SX + ' got me out of there.', 'But I do not know you any more. You kill like them. You rule like them.', ST('Tito', 'Tí') + ' did not want a father like that. I do not want a husband like that.', 'Today I am going to the city on the ten o\'clock bus.', 'I cannot stay. I am sorry.', LUCIA],
+  stamp: ['ADIÓS', 'TẠM BIỆT'], stampEn: 'GOODBYE',
+  comp: [[['¿Por qué da las gracias Lucía?', 'Por su vida', ['Por su vida', 'Por las flores', 'Por el té'], 'What does Lucía thank him for?', 'For her life'], ['¿Cómo es Beni ahora, según Lucía?', 'Como Los Halcones', ['Como Los Halcones', 'Como Tito', 'Muy tranquilo'], 'What is Beni like now, according to Lucía?', 'Like the Hawks'], ['¿Cómo va Lucía a la ciudad?', 'En autobús', ['En autobús', 'En moto', 'A pie'], 'How is Lucía going to the city?', 'By bus']],
+    [['Lan cảm ơn Bin vì điều gì?', 'Vì đã cứu cuộc đời cô', ['Vì đã cứu cuộc đời cô', 'Vì những bông hoa', 'Vì tách trà'], 'What does Lan thank him for?', 'For her life'], ['Theo Lan, bây giờ Bin như thế nào?', 'Giống bọn Diều Hâu', ['Giống bọn Diều Hâu', 'Giống bé Tí', 'Rất hiền'], 'What is Bin like now, according to Lan?', 'Like the Hawks'], ['Lan đi lên thành phố bằng gì?', 'Bằng xe buýt', ['Bằng xe buýt', 'Bằng xe máy', 'Đi bộ'], 'How is Lan going to the city?', 'By bus']]] });
+LETTERS.ultima = mkLetter({ title: ['La última carta de la abuela', 'Lá thư cuối cùng của bà'], en_title: "Grandma's last letter",
+  vocab: [[['olvidar', 'to forget'], ['todavía', 'still'], ['proteger', 'to protect'], ['la historia', 'story'], ['el nombre', 'name'], ['siempre', 'always']], [['quên', 'to forget'], ['vẫn còn', 'still'], ['bảo vệ', 'to protect'], ['câu chuyện', 'story'], ['tên', 'name'], ['luôn luôn', 'always']]],
+  quiz: [[['Siempre ___ mis llaves en casa.', 'olvido', ['olvido', 'protejo', 'recuerdo'], 'I always forget my keys at home.'], ['Son las once y ___ estoy en la cama.', 'todavía', ['todavía', 'nunca', 'siempre'], 'It is eleven o\'clock and I am still in bed.'], ['¿Cuál es tu ___? Me llamo Beni.', 'nombre', ['nombre', 'historia', 'vida'], 'What is your name? My name is Beni.']],
+    [['Tôi luôn ___ chìa khóa ở nhà.', 'quên', ['quên', 'bảo vệ', 'nhớ'], 'I always forget my keys at home.'], ['Mười một giờ rồi mà tôi ___ nằm trên giường.', 'vẫn còn', ['vẫn còn', 'đừng bao giờ', 'luôn luôn'], 'It is eleven o\'clock and I am still in bed.'], ['Bạn ___ là gì? Tôi tên là Bin.', 'tên', ['tên', 'câu chuyện', 'cuộc đời'], 'What is your name? My name is Bin.']]],
+  match: [[['olvidar', 'to forget'], ['proteger', 'to protect'], ['la historia', 'story'], ['el nombre', 'name']], [['quên', 'to forget'], ['bảo vệ', 'to protect'], ['câu chuyện', 'story'], ['tên', 'name']]],
+  text: [['Mi querido Beni:', 'Escribo esta carta hoy, porque todavía recuerdo. Cada día olvido un poco más.', 'Quería protegerte de esta historia. Y te hice parte de ella.', 'Perdí a mi hija, a mi bisnieto y a Sixto. Pero te tengo a ti.', 'Un día no voy a saber tu nombre. Ese día, tú recuerda el mío.', 'Te quiero. Siempre.', 'La abuela Flor'],
+    ['Bin yêu quý của bà,', 'Hôm nay bà viết thư này, vì bà vẫn còn nhớ. Mỗi ngày bà quên thêm một chút.', 'Bà muốn bảo vệ con khỏi câu chuyện này. Vậy mà bà lại kéo con vào đó.', 'Bà đã mất con gái, mất chắt, mất chú Sáu. Nhưng bà vẫn còn con.', 'Một ngày nào đó bà sẽ không biết tên con. Ngày đó, con hãy nhớ tên bà.', 'Bà thương con. Mãi mãi.', 'Bà Hoa']],
+  en: ['My dear ' + ME + ',', 'I am writing this letter today, because I still remember. Every day I forget a little more.', 'I wanted to protect you from this story. And I made you part of it.', 'I lost my daughter, my great-grandson and ' + SX + '. But I have you.', 'One day I will not know your name. On that day, you remember mine.', 'I love you. Always.', 'Grandma ' + FLOR],
+  stamp: ['CON AMOR', 'THƯƠNG CON'], stampEn: 'WITH LOVE',
+  comp: [[['¿Por qué escribe la abuela hoy?', 'Porque todavía recuerda', ['Porque todavía recuerda', 'Porque está contenta', 'Porque tiene frío'], 'Why does Grandma write today?', 'Because she still remembers'], ['¿Qué quería hacer la abuela?', 'Proteger a Beni', ['Proteger a Beni', 'Vender té', 'Ir a la ciudad'], 'What did Grandma want to do?', 'Protect Beni'], ['¿Qué tiene que hacer Beni un día?', 'Recordar el nombre de la abuela', ['Recordar el nombre de la abuela', 'Olvidar todo', 'Escribir un diario'], 'What does Beni have to do one day?', "Remember Grandma's name"]],
+    [['Tại sao hôm nay bà viết thư?', 'Vì bà vẫn còn nhớ', ['Vì bà vẫn còn nhớ', 'Vì bà vui', 'Vì bà lạnh'], 'Why does Grandma write today?', 'Because she still remembers'], ['Bà đã muốn làm gì?', 'Bảo vệ Bin', ['Bảo vệ Bin', 'Bán trà', 'Đi lên thành phố'], 'What did Grandma want to do?', 'Protect Bin'], ['Một ngày nào đó Bin phải làm gì?', 'Nhớ tên bà', ['Nhớ tên bà', 'Quên hết mọi thứ', 'Viết nhật ký'], 'What does Bin have to do one day?', "Remember Grandma's name"]]] });
+LETTERS.radio = mkLetter({ title: ['La frontera', 'Biên giới'], en_title: 'The border',
+  vocab: [[['la radio', 'radio'], ['la frontera', 'border'], ['el ejército', 'army'], ['cruzar', 'to cross'], ['el norte', 'north'], ['la noticia', 'news']], [['đài', 'radio'], ['biên giới', 'border'], ['quân đội', 'army'], ['vượt qua', 'to cross'], ['phía bắc', 'north'], ['tin tức', 'news']]],
+  quiz: [[['Escucho las noticias en la ___.', 'radio', ['radio', 'frontera', 'cueva'], 'I listen to the news on the radio.'], ['Para ir a otro país, cruzas la ___.', 'frontera', ['frontera', 'radio', 'mesa'], 'To go to another country, you cross the border.'], ['Los soldados son parte del ___.', 'ejército', ['ejército', 'norte', 'mercado'], 'Soldiers are part of the army.']],
+    [['Tôi nghe tin tức trên ___.', 'đài', ['đài', 'biên giới', 'cái hang'], 'I listen to the news on the radio.'], ['Muốn sang nước khác, bạn phải đi qua ___.', 'biên giới', ['biên giới', 'đài', 'cái bàn'], 'To go to another country, you cross the border.'], ['Bộ đội là một phần của ___.', 'quân đội', ['quân đội', 'phía bắc', 'chợ'], 'Soldiers are part of the army.']]],
+  match: [[['la radio', 'radio'], ['la frontera', 'border'], ['el ejército', 'army'], ['cruzar', 'to cross']], [['đài', 'radio'], ['biên giới', 'border'], ['quân đội', 'army'], ['vượt qua', 'to cross']]],
+  text: [['Radio Bến Mây. Noticia urgente.', 'Esta mañana, el ejército chino cruzó la frontera del norte.', 'Hay soldados y tanques en las montañas. Muchas familias se van al sur.', 'No hay autobuses. No hay trenes.', 'Quedaos en casa. Escuchad la radio.'],
+    ['Đài Bến Mây. Tin khẩn cấp.', 'Sáng nay, quân đội Trung Quốc đã vượt qua biên giới phía bắc.', 'Có lính và xe tăng trên núi. Nhiều gia đình đang chạy về phía nam.', 'Không có xe buýt. Không có tàu hỏa.', 'Mọi người hãy ở trong nhà. Hãy nghe đài.']],
+  en: ['Radio ' + ST_TOWN + '. Urgent news.', 'This morning, the Chinese army crossed the northern border.', 'There are soldiers and tanks in the mountains. Many families are leaving for the south.', 'There are no buses. There are no trains.', 'Stay at home. Listen to the radio.'],
+  stamp: ['URGENTE', 'KHẨN CẤP'], stampEn: 'URGENT',
+  comp: [[['¿Qué cruzó la frontera?', 'Un ejército', ['Un ejército', 'Un autobús', 'Un río'], 'What crossed the border?', 'An army'], ['¿Por dónde entró?', 'Por el norte', ['Por el norte', 'Por el sur', 'Por el mar'], 'Where did it come in?', 'Through the north'], ['¿Hay autobuses hoy?', 'No', ['No', 'Sí, muchos', 'Solo uno'], 'Are there buses today?', 'No']],
+    [['Cái gì đã vượt qua biên giới?', 'Một quân đội', ['Một quân đội', 'Một chiếc xe buýt', 'Một con sông'], 'What crossed the border?', 'An army'], ['Họ vào từ đâu?', 'Từ phía bắc', ['Từ phía bắc', 'Từ phía nam', 'Từ biển'], 'Where did it come in?', 'From the north'], ['Hôm nay có xe buýt không?', 'Không', ['Không', 'Có, nhiều lắm', 'Chỉ một chiếc'], 'Are there buses today?', 'No']]] });
+
+// ---------- mission 8: the rise (the province war) ----------
+const RISE_G = [0, 1, 2, 4];
+const riseTaken = () => RISE_G.filter(g => teamOwns(g));
+const _storyObjective8 = storyObjective;
+storyObjective = function () {
+  const o = _storyObjective8(); if (o || !stOn()) return o; const f = stF();
+  if (f.m === 8) {
+    const n = (f.dp || []).length, w = typeof warObjective === 'function' ? warObjective() : null;
+    const es = 'La subida (' + n + '/4). ' + (w ? w.vi : ''), vi = 'Vươn lên (' + n + '/4). ' + (w ? w.vi : ''), en = 'The rise (' + n + '/4). ' + (w ? w.en : '');
+    return { vi: ST(es, vi), en, t: w && w.t ? w.t : SPOT.ba, story: true };
+  }
+  if (f.m === 9 && M9[f.s]) { const [vi, en] = M9[f.s].obj(); return { vi, en, t: M9[f.s].t(), story: true }; }
+  return null;
+};
+const _missionCard8 = missionCard;
+missionCard = function (n, es, vi, en, coins, nextEs, nextVi, nextEn, done) {
+  if (n === 7) { nextEs += ' Capítulo 3: la subida. Conquista las zonas de los otros cuatro señores de la guerra.'; nextVi += ' Chương 3: vươn lên. Chiếm vùng đất của bốn lãnh chúa còn lại.'; nextEn += ' Chapter 3: the rise. Take the areas of the other four warlords.'; }
+  return _missionCard8(n, es, vi, en, coins, nextEs, nextVi, nextEn, done);
+};
+
+// ---------- mission 9: "I cannot stay", the sirens, Grandma's last letter, the border ----------
+const m9Bus = () => m9Bus.s || (m9Bus.s = freeSpot((SPOT.market || { x: 0 }).x + 14, (SPOT.market || { z: -10 }).z - 4, 1));
+const M9 = [
+  { obj: () => [ST('Vuelve a tu finca. Hay una carta en la mesa.', 'Về trang trại. Có một lá thư trên bàn.'), 'Go back to your compound. There is a letter on the table.'], t: () => { const h = m4Home(); return { x: h.x, z: h.z }; } },
+  { obj: () => [ST('Ve a la parada de autobús, junto al mercado. ¡Rápido!', 'Đến trạm xe buýt, cạnh chợ. Nhanh lên!'), 'Go to the bus stop, next to the market. Quickly!'], t: m9Bus },
+  { obj: () => [ST('Ve al puesto de té de la abuela.', 'Đến quán trà của bà.'), "Go to Grandma's tea stand."], t: () => SPOT.ba }
+];
+const M9_BUS = () => [
+  [ME, ST('¡Lucía! ¡Espera!', 'Lan! Đợi đã!'), LUCIA + '! Wait!'],
+  [LUCIA, ST('Beni, por favor. No me lo pongas difícil.', 'Bin, em xin anh. Đừng làm khó em.'), ME + ', please. Don\'t make it hard for me.'],
+  [ME, ST('Tienes razón. Me he convertido en ellos.', 'Em nói đúng. Anh đã trở thành giống bọn chúng.'), 'You are right. I have become them.'],
+  [LUCIA, ST('¿Qué es ese ruido? ¿Son sirenas?', 'Tiếng gì vậy? Còi báo động à?'), 'What is that noise? Are those sirens?'],
+  [VECINA, ST('¡No hay autobuses! ¡Todos al puesto de té! ¡Hay una radio allí!', 'Không có xe buýt đâu! Mọi người ra quán trà đi! Ở đó có đài!'), 'There are no buses! Everyone to the tea stand! There is a radio there!']
+];
+const M9_GMA = () => [
+  [gmName(), ST('Beni, hijo. Toma. La escribí hace un mes. Léela ahora.', 'Bin, con à. Đây. Bà viết thư này một tháng trước. Đọc bây giờ đi.'), ME + ', dear. Here. I wrote it a month ago. Read it now.']
+];
+const M9_FORGET = () => [
+  [gmName(), ST('Hola, joven. ¿Quieres un té?', 'Chào cậu. Cậu uống trà không?'), 'Hello, young man. Would you like some tea?'],
+  [ME, ST('Abuela… soy yo. Soy Beni.', 'Bà ơi… con đây. Con là Bin.'), 'Grandma… it\'s me. It\'s ' + ME + '.'],
+  [gmName(), ST('¿Beni? Qué nombre tan bonito. Siéntate, hijo.', 'Bin à? Tên đẹp quá. Ngồi đi, cậu.'), ME + '? What a lovely name. Sit down, dear.'],
+  [ME, ST('Te llamas Flor. Yo lo recuerdo, abuela.', 'Bà tên là Hoa. Con nhớ mà, bà.'), 'Your name is ' + FLOR + '. I remember it, Grandma.']
+];
+const M9_END = () => [
+  [VECINA, ST('Beni… la gente tiene miedo. Todos te miran a ti.', 'Bin… mọi người sợ lắm. Ai cũng nhìn vào cháu.'), ME + '… people are afraid. Everyone is looking at you.'],
+  [VECINA, ST('Tú sabes luchar. Tú tienes hombres y armas. Ayúdanos.', 'Cháu biết đánh nhau. Cháu có người và có súng. Giúp chúng tôi đi.'), 'You know how to fight. You have men and weapons. Help us.'],
+  [ME, ST('Lucía… lo siento. No hay autobús.', 'Lan… anh xin lỗi. Không có xe buýt.'), LUCIA + '… I am sorry. There is no bus.'],
+  [LUCIA, ST('Me quedo, Beni. Por ahora. No por ti. Por ellos.', 'Em ở lại, Bin. Bây giờ thôi. Không phải vì anh. Vì họ.'), 'I am staying, ' + ME + '. For now. Not for you. For them.']
+];
+function m9Place() {
+  const f = G.flags.story || { m: 1, s: 0 }, key = 'm9:' + f.m + ':' + f.s; if (M9.key === key) return; M9.key = key;
+  const L = NPCS.lucia, V = NPCS.vecina, A = NPCS.ba2; if (!L || !V || !A || f.m !== 9) return;
+  if (f.s === 1) { const b = m9Bus(); placeNPC('lucia', b.x, b.z, 0, 'idle'); L.mute = true; }
+  if (f.s === 2) { const s = m4Stand(); placeNPC('lucia', s.x, s.z, Math.atan2(SPOT.ba.x - s.x, SPOT.ba.z - s.z), 'idle'); L.mute = true; const v = freeSpot(SPOT.ba.x - 2.5, SPOT.ba.z + 3, 0.6); placeNPC('vecina', v.x, v.z, 2.6, 'idle'); }
+}
+function m9Done() {
+  const f = stF(); f.m = 10; f.s = 0; f.m9 = 1; saveGame();
+  SFX.play('win');
+  openOv(`<div class="card story" style="text-align:center"><div class="eyebrow">${ST('Fin de la historia', 'Hết câu chuyện')}</div><h2>${glossHTML(ST('Continuará…', 'Còn tiếp…'))}</h2><p class="en">To be continued…</p><p>${glossHTML(ST('Has ganado todo y has perdido a casi todos. Ahora viene la guerra.', 'Bạn đã thắng tất cả và mất gần hết mọi người. Bây giờ chiến tranh đến.'))}</p><p class="en">You have won everything and lost almost everyone. Now the war is coming.</p><div class="row" style="justify-content:center"><button class="btn pri" id="m9Ok">${ST('Fin', 'Hết')}</button></div></div>`);
+  ov.dataset.lock = '1'; Speech.say(ST('Continuará.', 'Còn tiếp.'), 2);
+  $('#m9Ok').onclick = () => { Speech.stop(); closeOv(); objectiveChanged(); };
+}
+const _talkTo8 = talkTo;
+talkTo = function (id) {
+  if (stOn()) {
+    const f = stF();
+    if (f.m === 9 && f.s === 1 && id === 'lucia') return;
+  }
+  return _talkTo8(id);
+};
+const _questUpdate8 = questUpdate;
+questUpdate = function (dt) {
+  _questUpdate8(dt);
+  if (!NPCS.lucia || !NPCS.vecina) return; m9Place();
+  if (!stOn()) return; const f = stF();
+  // mission 8: a diary page for every warlord area you hold
+  if (f.m === 8 && !G.ov && !M9.busy) {
+    f.dp = f.dp || [];
+    const g = riseTaken().find(k => f.dp.indexOf(k) < 0);
+    if (g !== undefined) { f.dp.push(g); saveGame(); const k = f.dp.length; M9.busy = true;
+      toast(ST('En el cuartel encuentras una página del diario del abuelo.', 'Trong sở chỉ huy, bạn tìm thấy một trang nhật ký của ông.'), "In the headquarters you find a page of Grandpa's diary.", 'good');
+      setTimeout(() => letterFlow('diario' + k, () => { closeOv(); M9.busy = false; if (k >= 4) { f.m = 9; f.s = 0; f.m8 = 1; missionCard(8, 'La subida', 'Vươn lên', 'The rise', 500, 'Todo el mapa es tuyo. Mandas por el miedo, como Los Halcones. Vuelve a casa.', 'Cả bản đồ là của bạn. Bạn cai trị bằng sự sợ hãi, giống bọn Diều Hâu. Về nhà đi.', 'The whole map is yours. You rule by fear, like the Hawks. Go home.'); } else objectiveChanged(); }), 1500);
+    }
+  }
+  if (f.m !== 9 || G.ov) return;
+  const h = m4Home();
+  if (f.s === 0 && pdist(h.x, h.z) < 18) { f.s = 0.5; letterFlow('quedarme', () => { closeOv(); stSet(1); stBanner('El autobús sale a las diez. ¡Corre!', 'Xe buýt chạy lúc mười giờ. Chạy nhanh lên!', 'The bus leaves at ten. Hurry!'); }); }
+  if (f.s === 1) { const b = m9Bus(); if (pdist(b.x, b.z) < 9) { f.s = 1.5; dialog(M9_BUS(), () => { SFX.play('siren'); stSet(2); }); setTimeout(() => SFX.play('siren'), 6000); } }
+  if (f.s === 2 && SPOT.ba && pdist(SPOT.ba.x, SPOT.ba.z) < 10) { f.s = 2.5; dialog(M9_GMA(), () => letterFlow('ultima', () => { closeOv(); dialog(M9_FORGET(), () => letterFlow('radio', () => { closeOv(); dialog(M9_END(), m9Done); })); })); }
+};
+// half-steps are only in memory: a reload puts you back at the start of that step
+const _startGame8 = startGame;
+startGame = function (cont) { _startGame8(cont); const f = G.flags.story; if (f && f.m === 9 && f.s % 1) f.s = Math.floor(f.s); M9.key = ''; };
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
@@ -14662,7 +14879,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { STORY8: { M9, m9Bus, riseTaken, captureArea: (...a) => captureArea(...a) }, STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
