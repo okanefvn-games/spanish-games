@@ -2140,6 +2140,11 @@ go|go (English)|Đi, tiếng Anh.
 pa|(part of "pa-tê", pâté)|Trong từ pa-tê.
 tê|(part of "pa-tê", pâté); numb|Trong từ pa-tê.
 lịch sự|polite|Biết cư xử đẹp với người khác.
+ma túy|drugs|Thứ độc mà bọn xã hội đen bán.
+liên|Liên (a name)|Tên một người phụ nữ.
+phúc|Phúc (a name)|Tên một người đàn ông.
+thưa|(polite word before addressing someone)|Từ lễ phép khi nói với người trên.
+vâng, thưa ông|yes, sir|Câu trả lời lễ phép.
 phòng thủ|to defend; defence|Bảo vệ, không cho kẻ thù vào.
 người phòng thủ|defender|Người bảo vệ một nơi.
 cửa sổ|window|Cái lỗ có kính trên tường hay trên xe.
@@ -15058,6 +15063,192 @@ questUpdate = function (dt) {
 const _startGame8 = startGame;
 startGame = function (cont) { _startGame8(cont); const f = G.flags.story; if (f && f.m === 9 && f.s % 1) f.s = Math.floor(f.s); M9.key = ''; };
 
+// ===================== CHAPTER 2: THE ROAD TO DÁMASO (between the funeral and the tunnel map) =====================
+// Dámaso is too strong to hit head-on. Beni goes after the Cobras, who helped with the raid, and catches them mid drug deal
+// with the Bulls. The Bulls blame Beni and attack Grandma's town while he is away; a text calls him home. The last Bull
+// carries a letter about a shipment of cocaine and gold at Pearl Island. Beni takes it, buys guns, and hits one of Dámaso's
+// small strongholds, where prisoners are kept: free them (they join you) or put them to work on your farm.
+// It runs while the story is at mission 6, step 0, before Paz hands over the tunnel map. Progress is f.r; f.rd = finished.
+const RDX = { u: [], van: null, key: '', warned: false, hit: 0, last: null, t: 0 };
+const RD_ON = () => { const f = G.flags.story; return !!f && stOn() && f.m === 6 && f.s === 0 && !f.rd; };
+const rdF = () => { const f = stF(); f.r = f.r || 0; return f; };
+function rdSet(r) { const f = stF(); f.r = r; saveGame(); objectiveChanged(); }
+const rdAlive = (g) => RDX.u.filter(u => !u.dead && UNITS.indexOf(u) >= 0 && (g === undefined || u.gang === g));
+function rdClear() { for (const u of RDX.u) { const i = UNITS.indexOf(u); if (i >= 0) UNITS.splice(i, 1); } RDX.u = []; RDX.sp = 0; }
+const COBRAS = () => gangName(1), BULLS = () => gangName(2);
+// the places: kept in the save so they stay put
+function rdDeal() { const f = stF(); if (f.dx === undefined) { const h = GANGS[1].hq, s = spotAround(h.x, h.z, 120, 220, 1) || freeSpot(h.x + 150, h.z); f.dx = s.x; f.dz = s.z; } return { x: f.dx, z: f.dz }; }
+const rdShip = () => rdShip.s || (rdShip.s = freeSpot(648, -52, 2));
+function rdHold() {
+  const f = stF(); if (f.hx === undefined) { const h = GANGS[3].hq, B = BASES[3]; let s = null;
+    for (let k = 0; k < 20 && !s; k++) { const c = spotAround(h.x, h.z, 270, 420, 3); if (c && Math.hypot(c.x - B.x, c.z - B.z) > 280) s = c; }
+    s = s || freeSpot(h.x + 300, h.z + 120); f.hx = s.x; f.hz = s.z; }
+  return { x: f.hx, z: f.hz };
+}
+const RD_PRIS = [['Carmen', 'Thảo', 'p1'], ['Pablo', 'Phúc', 'p4'], ['Thảo', 'Liên', 'p6']];
+const _initCastR = initCast;
+initCast = function () {
+  _initCastR();
+  RD_PRIS.forEach((p, i) => { const id = 'pris' + i; if (!NPCS[id]) { addNPC(id, p[2], ST(p[0], p[1]), { x: 0, z: -12, yaw: 0 }, 'sit', false); NPCS[id].en = ST(p[0], p[1]); } });
+  RDX.key = '';
+};
+function rdPlace() {
+  const f = G.flags.story || { m: 1, s: 0 }, key = (RD_ON() ? f.r : 'x') + ':' + (f.pr || '');
+  if (key === RDX.key) return; RDX.key = key;
+  const h = RD_ON() && f.r >= 9 ? rdHold() : null;
+  RD_PRIS.forEach((p, i) => { const N = NPCS['pris' + i]; if (!N) return;
+    if (h && f.r <= 10) { const q = freeSpot(h.x - 4 + i * 2, h.z - 6, 0.6); placeNPC('pris' + i, q.x, q.z, 0, 'sit'); }
+    else N.on = false; });
+}
+// ---------- the letter: what the last Bull was carrying ----------
+LETTERS.envio = mkLetter({ title: ['El barco del viernes', 'Con thuyền thứ sáu'], en_title: "Friday's boat",
+  vocab: [[['el barco', 'boat'], ['el oro', 'gold'], ['la droga', 'drugs'], ['llegar', 'to arrive'], ['esperar', 'to wait'], ['la isla', 'island']], [['con thuyền', 'boat'], ['vàng', 'gold'], ['ma túy', 'drugs'], ['đến', 'to arrive'], ['chờ', 'to wait'], ['hòn đảo', 'island']]],
+  quiz: [[['El ___ sale del puerto a las ocho.', 'barco', ['barco', 'oro', 'té'], 'The boat leaves the port at eight.'], ['El anillo es de ___.', 'oro', ['oro', 'isla', 'barco'], 'The ring is made of gold.'], ['El autobús ___ a las tres.', 'llega', ['llega', 'espera', 'canta'], 'The bus arrives at three.']],
+    [['___ rời cảng lúc tám giờ.', 'Con thuyền', ['Con thuyền', 'Vàng', 'Trà'], 'The boat leaves the port at eight.'], ['Cái nhẫn này làm bằng ___.', 'vàng', ['vàng', 'hòn đảo', 'con thuyền'], 'The ring is made of gold.'], ['Xe buýt ___ lúc ba giờ.', 'đến', ['đến', 'chờ', 'hát'], 'The bus arrives at three.']]],
+  match: [[['el barco', 'boat'], ['el oro', 'gold'], ['esperar', 'to wait'], ['la isla', 'island']], [['con thuyền', 'boat'], ['vàng', 'gold'], ['chờ', 'to wait'], ['hòn đảo', 'island']]],
+  text: [['Ramiro:', 'El viernes llega un barco a la Isla Perla.', 'Trae droga y oro. Mucho oro.', 'Espera en la playa con seis hombres. Hay una furgoneta blanca.', 'No hables con nadie. Ni con los Halcones.', 'El Toro'],
+    ['Tâm,', 'Thứ sáu có một con thuyền đến Đảo Ngọc.', 'Thuyền chở ma túy và vàng. Rất nhiều vàng.', 'Chờ ở bãi biển với sáu người. Có một chiếc xe tải trắng.', 'Đừng nói với ai. Kể cả bọn Diều Hâu.', 'Ông Trùm Bò Tót']],
+  en: [ST('Ramiro', 'Tâm') + ',', 'On Friday a boat arrives at Pearl Island.', 'It brings drugs and gold. A lot of gold.', 'Wait on the beach with six men. There is a white van.', 'Do not talk to anybody. Not even the Hawks.', ST('El Toro', 'The Bull boss')],
+  stamp: ['SECRETO', 'BÍ MẬT'], stampEn: 'SECRET',
+  comp: [[['¿Qué llega el viernes?', 'Un barco', ['Un barco', 'Un autobús', 'Un avión'], 'What arrives on Friday?', 'A boat'], ['¿Qué trae?', 'Droga y oro', ['Droga y oro', 'Flores', 'Té'], 'What does it bring?', 'Drugs and gold'], ['¿Dónde espera Ramiro?', 'En la playa', ['En la playa', 'En la iglesia', 'En el mercado'], 'Where does Ramiro wait?', 'On the beach']],
+    [['Thứ sáu cái gì đến?', 'Một con thuyền', ['Một con thuyền', 'Một chiếc xe buýt', 'Một chiếc máy bay'], 'What arrives on Friday?', 'A boat'], ['Thuyền chở gì?', 'Ma túy và vàng', ['Ma túy và vàng', 'Hoa', 'Trà'], 'What does it bring?', 'Drugs and gold'], ['Tâm chờ ở đâu?', 'Ở bãi biển', ['Ở bãi biển', 'Ở nhà thờ', 'Ở chợ'], 'Where does Tâm wait?', 'On the beach']]] });
+// ---------- what people say ----------
+const RD_PAZ = () => [
+  [VECINA, ST('Beni, espera. Sé que quieres ir a por Dámaso.', 'Bin, khoan đã. Cô biết cháu muốn đi tìm Đạt.'), ME + ', wait. I know you want to go after ' + DAMASO + '.'],
+  [VECINA, ST('Pero Dámaso tiene muchos hombres. Si vas ahora, mueres.', 'Nhưng Đạt có rất nhiều người. Nếu cháu đi bây giờ, cháu sẽ chết.'), DAMASO + ' has a lot of men. If you go now, you die.'],
+  [VECINA, ST('En la furgoneta había hombres con camisas verdes. Eran ' + COBRAS() + '.', 'Trên xe tải có mấy người mặc áo xanh lá. Là bọn ' + COBRAS() + '.'), 'In the van there were men in green shirts. They were ' + GANGS[1].en + '.'],
+  [VECINA, ST(COBRAS() + ' ayudan a Dámaso, pero son más débiles. Empieza por ellos.', 'Bọn ' + COBRAS() + ' giúp Đạt, nhưng chúng yếu hơn. Bắt đầu từ chúng.'), GANGS[1].en + ' help ' + DAMASO + ', but they are weaker. Start with them.'],
+  [VECINA, ST('Hoy están en un almacén cerca de la fábrica. Ten cuidado.', 'Hôm nay chúng ở một nhà kho gần nhà máy. Cẩn thận nhé.'), 'Today they are at a warehouse near the factory. Be careful.']
+];
+const RD_PAZ2 = () => [[VECINA, ST('Ve, Beni. Y vuelve vivo.', 'Đi đi, Bin. Và về nhà an toàn nhé.'), 'Go, ' + ME + '. And come back alive.']];
+const RD_DEAL = () => [[ST('Un Toro', 'Một tên Bò Tót'), ST('¡Una trampa! ¡' + COBRAS() + ' nos venden! ¡Vamos a quemar tu pueblo, chico!', 'Bẫy! Bọn ' + COBRAS() + ' bán đứng bọn tao! Tao sẽ đốt làng của mày, thằng nhóc!'), "A trap! " + GANGS[1].en + " sold us out! We are going to burn your town, kid!"]];
+const RD_TEXT = () => [ST('¡Beni! Hay hombres con camisas rojas en el pueblo. Disparan a todos. ¡La abuela está aquí!', 'Bin! Có mấy người mặc áo đỏ trong làng. Chúng bắn mọi người. Bà đang ở đây!'), ME + '! There are men in red shirts in the town. They are shooting at everyone. Grandma is here!'];
+const RD_GMA = () => [
+  [gmName(), ST('Beni, ¿estás bien? Esos hombres buscaban a mi nieto.', 'Bin, cháu có sao không? Bọn chúng đi tìm cháu của bà.'), ME + ', are you all right? Those men were looking for my grandson.'],
+  [ME, ST('Mira, abuela. Una carta de los Toros.', 'Bà xem này. Một lá thư của bọn Bò Tót.'), 'Look, Grandma. A letter from the Bulls.'],
+  [gmName(), ST('Droga y oro… Con ese dinero puedes comprar armas.', 'Ma túy và vàng… Với số tiền đó cháu có thể mua súng.'), 'Drugs and gold… With that money you can buy guns.'],
+  [gmName(), ST('Con armas, puedes atacar las casas pequeñas de Dámaso.', 'Có súng rồi, cháu có thể đánh mấy căn cứ nhỏ của Đạt.'), "With guns, you can attack " + DAMASO + "'s small strongholds."],
+  [gmName(), ST('No me gusta. Pero tu abuelo decía: «A veces no hay otro camino».', 'Bà không thích. Nhưng ông cháu từng nói: «Có khi không còn đường nào khác».'), 'I do not like it. But your grandfather used to say: "Sometimes there is no other way."']
+];
+const RD_PRIS_TALK = () => [
+  [ST('Carmen', 'Thảo'), ST('¿Quién eres? ¿Eres de los Halcones?', 'Anh là ai? Anh là người của bọn Diều Hâu à?'), 'Who are you? Are you one of the Hawks?'],
+  [ME, ST('No. Los Halcones están muertos. ¿Por qué estáis aquí?', 'Không. Bọn Diều Hâu chết hết rồi. Sao mọi người ở đây?'), 'No. The Hawks are dead. Why are you here?'],
+  [ST('Pablo', 'Phúc'), ST('Trabajamos para ellos. Sin dinero, sin comida. Años.', 'Chúng tôi làm việc cho chúng. Không tiền, không ăn. Nhiều năm rồi.'), 'We work for them. No money, no food. For years.']
+];
+const RD_FREE = () => [
+  [ME, ST('Sois libres. Si queréis, venid conmigo. Vamos a por Dámaso.', 'Mọi người được tự do. Nếu muốn, đi với tôi. Chúng ta đi tìm Đạt.'), 'You are free. If you want, come with me. We are going after ' + DAMASO + '.'],
+  [ST('Thảo', 'Liên'), ST('Gracias. Vamos contigo.', 'Cảm ơn anh. Chúng tôi đi với anh.'), 'Thank you. We are coming with you.']
+];
+const RD_WORK = () => [
+  [ME, ST('Ahora trabajáis para mí. En mi finca.', 'Bây giờ các người làm việc cho tôi. Ở trang trại của tôi.'), 'Now you work for me. On my farm.'],
+  [ST('Thảo', 'Liên'), ST('…Sí, señor.', '…Vâng, thưa ông.'), '…Yes, sir.']
+];
+// ---------- the objectives ----------
+const RD_OBJ = [
+  () => [ST('Habla con ' + VECINA + ' en tu finca.', 'Nói chuyện với ' + VECINA + ' ở trang trại.'), 'Talk to ' + ST('Mrs. Paz', 'Mrs. Ngân') + ' at your compound.', () => NPCS.vecina && NPCS.vecina.on ? { x: NPCS.vecina.a.x, z: NPCS.vecina.a.z } : m4Home()],
+  () => [ST('Ve al almacén. ' + COBRAS() + ' venden droga a los Toros.', 'Đến nhà kho. Bọn ' + COBRAS() + ' đang bán ma túy cho bọn Bò Tót.'), 'Go to the warehouse. ' + GANGS[1].en + ' are selling drugs to the Bulls.', rdDeal],
+  () => { const n = rdAlive(1).length; return [ST('Lucha contra ' + COBRAS() + '. Quedan ' + n + '.', 'Đánh bọn ' + COBRAS() + '. Còn ' + n + ' tên.'), 'Fight ' + GANGS[1].en + '. ' + n + ' left.', rdDeal]; },
+  () => [ST('Bien. Ahora, descansa un poco.', 'Tốt. Giờ nghỉ một chút đi.'), 'Good. Now, rest a little.', null],
+  () => { const n = rdAlive(2).length; return [n ? ST('Ve al pueblo y echa a los Toros. Quedan ' + n + '.', 'Về làng và đuổi bọn Bò Tót. Còn ' + n + ' tên.') : ST('Ve al pueblo de la abuela. ¡Rápido!', 'Về làng của bà. Nhanh lên!'), n ? 'Go to the town and drive out the Bulls. ' + n + ' left.' : "Go to Grandma's town. Quick!", () => SPOT.ba]; },
+  () => [ST('El último Toro llevaba algo. Busca en su cuerpo.', 'Tên Bò Tót cuối cùng mang theo cái gì đó. Lục người hắn.'), 'The last Bull was carrying something. Search his body.', () => { const f = stF(); return { x: f.rx, z: f.rz }; }],
+  () => [ST('Enseña la carta a la abuela.', 'Đưa lá thư cho bà xem.'), 'Show Grandma the letter.', () => SPOT.ba],
+  () => { const n = rdAlive(2).length; return [n ? ST('Lucha contra los Toros de la playa. Quedan ' + n + '.', 'Đánh bọn Bò Tót ở bãi biển. Còn ' + n + ' tên.') : ST('Ve a la Isla Perla. La furgoneta está en la playa.', 'Đến Đảo Ngọc. Chiếc xe tải ở trên bãi biển.'), n ? 'Fight the Bulls on the beach. ' + n + ' left.' : 'Go to Pearl Island. The van is on the beach.', () => RDX.van && !RDX.van.dead ? { x: RDX.van.x, z: RDX.van.z } : rdShip()]; },
+  () => P.veh === RDX.van ? [ST('Lleva la furgoneta a tu finca.', 'Lái chiếc xe tải về trang trại.'), 'Drive the van to your compound.', m4Home] : [ST('Sube a la furgoneta.', 'Lên chiếc xe tải.'), 'Get in the van.', () => RDX.van ? { x: RDX.van.x, z: RDX.van.z } : rdShip()],
+  () => { const n = rdAlive(3).length; return [n ? ST('Ataca la casa de los Halcones. Quedan ' + n + '.', 'Tấn công căn cứ của bọn Diều Hâu. Còn ' + n + ' tên.') : ST('Ve a la casa pequeña de los Halcones, cerca de la granja.', 'Đến căn cứ nhỏ của bọn Diều Hâu, gần trang trại.'), n ? "Attack the Hawks' stronghold. " + n + ' left.' : "Go to the Hawks' small stronghold, near the farm.", rdHold]; },
+  () => [ST('Hay prisioneros. Habla con ellos.', 'Có tù nhân. Nói chuyện với họ.'), 'There are prisoners. Talk to them.', () => { const N = NPCS.pris0; return N && N.on ? { x: N.a.x, z: N.a.z } : rdHold(); }]
+];
+const _storyObjectiveR = storyObjective;
+storyObjective = function () {
+  if (RD_ON()) { const f = rdF(), o = RD_OBJ[f.r]; if (o) { const [vi, en, t] = o(); const p = t ? t() : null; return { vi, en, t: p || m4Home(), story: true }; } }
+  return _storyObjectiveR();
+};
+const _talkToR = talkTo;
+talkTo = function (id) {
+  if (RD_ON()) {
+    const f = rdF();
+    if (id === 'vecina') { PRE.pending = id; if (f.r === 0) dialog(RD_PAZ(), () => { rdSet(1); stBanner('Ve al almacén de ' + COBRAS() + '.', 'Đến nhà kho của bọn ' + COBRAS() + '.', 'Go to the ' + GANGS[1].en + "' warehouse."); }); else dialog(RD_PAZ2()); return; }
+    if (/^pris\d$/.test(id) && f.r === 10) { PRE.pending = id; dialog(RD_PRIS_TALK(), rdChoice); return; }
+  }
+  return _talkToR(id);
+};
+function rdText() {
+  ringTone(); const [es, en] = RD_TEXT();
+  openOv(`<div class="card story"><div class="eyebrow">💬 ${ST('Mensaje', 'Tin nhắn')} · ${esc(VECINA)}</div><p style="font-size:20px">${glossHTML(es)}</p><p class="en">${esc(en)}</p><div class="row" style="justify-content:center"><button class="btn pri" id="rdOk">${ST('¡Voy!', 'Về ngay!')}</button></div></div>`);
+  ov.dataset.lock = '1'; Speech.say(es, 2);
+  $('#rdOk').onclick = () => { Speech.stop(); closeOv(); rdClear(); RDX.busy = 0; rdSet(4); };
+}
+function rdChoice() {
+  const f = stF();
+  openOv(`<div class="card story" style="text-align:center"><div class="eyebrow">${ST('Tú decides', 'Bạn quyết định')}</div><h2>${glossHTML(ST('¿Qué haces con los prisioneros?', 'Bạn làm gì với các tù nhân?'))}</h2><p class="en">What do you do with the prisoners?</p><div class="row" style="justify-content:center;gap:12px"><button class="btn pri" id="rdFree">🕊 ${ST('Liberarlos', 'Thả họ ra')}</button><button class="btn" id="rdWork">⛓ ${ST('Ponerlos a trabajar', 'Bắt họ làm việc')}</button></div><p class="en small">Free them (they join your people) · Put them to work on your farm (coins)</p></div>`);
+  ov.dataset.lock = '1'; Speech.say(ST('¿Qué haces con los prisioneros?', 'Bạn làm gì với các tù nhân?'), 2);
+  const end = (es, vi, en) => { f.rd = 1; f.r = 11; RDX.key = ''; for (let i = 0; i < 3; i++) if (NPCS['pris' + i]) NPCS['pris' + i].on = false;
+    missionCard('5.4', 'La casa de los Halcones', 'Căn cứ của Diều Hâu', "The Hawks' stronghold", 250, es, vi, en); };
+  $('#rdFree').onclick = () => { Speech.stop(); closeOv(); f.pr = 'free'; dialog(RD_FREE(), () => { RD_PRIS.forEach(p => addRecruit(ST(p[0], p[1]))); end('Carmen, Pablo e Inés se unen a ti. ' + VECINA + ' te espera en tu finca: tiene noticias de Sixto.', 'Thảo, Phúc và Liên đi theo bạn. ' + VECINA + ' đang chờ ở trang trại: cô có tin của chú Sáu.', ST('Carmen, Pablo and Inés', 'Thảo, Phúc and Liên') + ' join you. ' + ST('Mrs. Paz', 'Mrs. Ngân') + ' is waiting at your compound: she has news from ' + ST('Sixto', 'Sáu') + '.'); }); };
+  $('#rdWork').onclick = () => { Speech.stop(); closeOv(); f.pr = 'work'; dialog(RD_WORK(), () => { addCoins(300); end('Ahora trabajan en tu finca. Ganas más dinero… y te pareces más a Dámaso. ' + VECINA + ' te espera: tiene noticias de Sixto.', 'Giờ họ làm việc ở trang trại của bạn. Bạn kiếm thêm tiền… và bạn giống Đạt hơn. ' + VECINA + ' đang chờ: cô có tin của chú Sáu.', 'They work on your farm now. You earn more money… and you look more like ' + DAMASO + '. ' + ST('Mrs. Paz', 'Mrs. Ngân') + ' is waiting: she has news from ' + ST('Sixto', 'Sáu') + '.'); }); };
+}
+// ---------- what happens in the world ----------
+function rdSpawn(g, p, n, o) { const us = spawnMilitia(g, p.x, p.z, n, Object.assign({ hp: 6 }, o || {})); for (const u of us) { u.rd = 1; } RDX.u = RDX.u.concat(us); return us; }
+const _questUpdateR = questUpdate;
+questUpdate = function (dt) {
+  _questUpdateR(dt);
+  if (!NPCS.pris0) return; rdPlace();
+  if (!RD_ON()) { if (RDX.u.length) rdClear(); return; }
+  const f = rdF(); RDX.t += dt;
+  const live = rdAlive(); if (live.length !== RDX.nl) { RDX.nl = live.length; objectiveChanged(true); } if (live.length) RDX.last = { x: live[live.length - 1].a.x, z: live[live.length - 1].a.z };
+  // Dámaso is too strong for now: go near his headquarters or his northern base and a crowd of Hawks comes out
+  if (f.r < 9 && !RDX.hit) { for (const p of [GANGS[3].hq, BASES[3]]) if (pdist(p.x, p.z) < 220) { RDX.hit = 1; for (const u of spawnMilitia(3, p.x, p.z, 12, { hp: 8 })) u.alert = true; stBanner('¡Son demasiados! Dámaso es muy fuerte. Ve primero a por ' + COBRAS() + '.', 'Đông quá! Đạt mạnh quá. Đánh bọn ' + COBRAS() + ' trước đã.', 'There are too many! ' + DAMASO + ' is too strong. Go after ' + GANGS[1].en + ' first.'); break; } }
+  if (RDX.hit && pdist(GANGS[3].hq.x, GANGS[3].hq.z) > 600 && pdist(BASES[3].x, BASES[3].z) > 600) RDX.hit = 0;
+  const far = (p, d) => pdist(p.x, p.z) > d;
+  // 1–2: the deal at the warehouse
+  if (f.r === 1 || f.r === 2) {
+    const d = rdDeal();
+    if (!RDX.sp && !far(d, 150)) { RDX.sp = 1; rdSpawn(1, { x: d.x - 4, z: d.z }, 4); rdSpawn(2, { x: d.x + 4, z: d.z }, 4); for (const u of RDX.u) u.alert = false; if (!RDX.dv || VS.indexOf(RDX.dv) < 0) { RDX.dv = newVehicle('van', 1, d.x, d.z + 7, 0); RDX.dv.locked = true; } }
+    if (RDX.sp && f.r === 1 && !far(d, 55)) { for (const u of rdAlive()) u.alert = true; rdSet(2); }
+    if (RDX.sp && f.r === 2 && !rdAlive(1).length && !G.ov && !RDX.busy) { RDX.busy = 1;
+      for (const u of rdAlive(2)) { u.keep = false; u.def = false; u.st = 'retreat'; u.alert = false; }
+      dialog(RD_DEAL(), () => { RDX.busy = 0; rdClear(); RDX.t = 0; f.r = 3; saveGame(); missionCard('5.1', 'Kho', 'Nhà kho', 'The warehouse', 150, 'Los Toros creen que es tu culpa. Ten el teléfono cerca.', 'Bọn Bò Tót nghĩ là lỗi của bạn. Để điện thoại gần bên.', 'The Bulls think it is your fault. Keep your phone close.'); });
+    }
+    if (RDX.sp && far(d, 450)) { rdClear(); if (f.r === 2) rdSet(1); }
+  }
+  // 3: a quiet minute, then the neighbour texts
+  if (f.r === 3 && RDX.t > 45 && !G.ov && !RDX.busy) { RDX.busy = 1; rdText(); }
+  // 4: the Bulls in Grandma's town
+  if (f.r === 4 && SPOT.ba) {
+    const b = SPOT.ba;
+    if (!RDX.sp && !far(b, 200)) { RDX.sp = 1; for (let k = 0; k < 4; k++) { const a = k * TAU / 4; rdSpawn(2, { x: b.x + Math.cos(a) * 28, z: b.z + Math.sin(a) * 28 }, 2); } for (const u of RDX.u) u.alert = true; objectiveChanged(); }
+    if (RDX.sp && !rdAlive().length && RDX.last) { f.rx = RDX.last.x; f.rz = RDX.last.z; rdClear(); rdSet(5); stBanner('El pueblo está limpio. El último Toro llevaba algo…', 'Làng đã sạch bóng. Tên Bò Tót cuối cùng mang theo cái gì đó…', 'The town is clear. The last Bull was carrying something…'); }
+    if (RDX.sp && far(b, 500)) rdClear();
+  }
+  // 5: the letter on the body
+  if (f.r === 5 && !G.ov && !RDX.busy && f.rx !== undefined && pdist(f.rx, f.rz) < 3.5 && !P.veh) { RDX.busy = 1; letterFlow('envio', () => { RDX.busy = 0; rdSet(6); }); }
+  if (f.r === 6 && !G.ov && !RDX.busy && SPOT.ba && pdist(SPOT.ba.x, SPOT.ba.z) < 9) { RDX.busy = 1; dialog(RD_GMA(), () => { RDX.busy = 0; f.r = 7; missionCard('5.2', 'El pueblo de la abuela', 'Làng của bà', "Grandma's town", 200, 'Ve a la Isla Perla y róbales el barco a los Toros. Hay un puente desde la carretera de la costa.', 'Đến Đảo Ngọc và cướp chuyến hàng của bọn Bò Tót. Có cây cầu từ đường ven biển.', "Go to Pearl Island and steal the Bulls' shipment. There is a bridge from the coast road."); }); }
+  // 7–8: the shipment on Pearl Island
+  if (f.r === 7 || f.r === 8) {
+    const s = rdShip();
+    if (!RDX.van || RDX.van.dead || VS.indexOf(RDX.van) < 0) { if (f.r === 8 && RDX.van) { rdSet(7); stBanner('¡La furgoneta está rota! Vuelve a la isla: hay otra.', 'Xe tải hỏng rồi! Quay lại đảo: còn một chiếc khác.', 'The van is wrecked! Go back to the island: there is another one.'); } RDX.van = newVehicle('van', 0, s.x, s.z, 1.2); RDX.van.locked = true; }
+    if (f.r === 7) {
+      if (!RDX.sp && !far(s, 160)) { RDX.sp = 1; rdSpawn(2, { x: s.x + 6, z: s.z + 4 }, 6); objectiveChanged(); }
+      if (RDX.sp) RDX.van.locked = rdAlive().length > 0;
+      if (RDX.sp && P.veh === RDX.van) { rdSet(8); stBanner('Hay oro y droga detrás. Llévala a casa.', 'Phía sau có vàng và ma túy. Lái về nhà.', 'There is gold and drugs in the back. Take it home.'); }
+      if (RDX.sp && far(s, 500) && P.veh !== RDX.van) rdClear();
+    }
+    if (f.r === 8) { const h = m4Home(); if (P.veh === RDX.van && pdist(h.x, h.z) < 30) { rdClear(); rdSet(9); missionCard('5.3', 'El barco del viernes', 'Con thuyền thứ sáu', "Friday's boat", 1200, 'Con ese dinero compras armas. Ataca una casa pequeña de los Halcones, cerca de una granja.', 'Với số tiền đó bạn mua súng. Tấn công một căn cứ nhỏ của Diều Hâu, gần một trang trại.', "With that money you buy guns. Attack one of the Hawks' small strongholds, near a farm."); } }
+  }
+  // 9–10: the stronghold and its prisoners
+  if (f.r === 9) {
+    const h = rdHold();
+    if (!RDX.sp && !far(h, 150)) { RDX.sp = 1; rdSpawn(3, { x: h.x, z: h.z + 5 }, 5); rdSpawn(3, { x: h.x + 10, z: h.z - 8 }, 3); for (const u of RDX.u) u.alert = true; objectiveChanged(); }
+    if (RDX.sp && !rdAlive().length) { rdSet(10); stBanner('Los guardias están muertos. Se oye a alguien…', 'Lính gác chết hết rồi. Có tiếng ai đó…', 'The guards are dead. You can hear somebody…'); }
+    if (RDX.sp && far(h, 450)) rdClear();
+  }
+};
+const _missionCardR = missionCard;
+missionCard = function (n, es, vi, en, coins, nextEs, nextVi, nextEn, done) {
+  // mission 5 now leads into the road to Dámaso
+  if (n === 5) { nextEs = 'Dámaso es demasiado fuerte para atacarlo ahora. ' + VECINA + ' te espera en tu finca.'; nextVi = 'Đạt quá mạnh để tấn công ngay bây giờ. ' + VECINA + ' đang chờ bạn ở trang trại.'; nextEn = DAMASO + ' is too strong to attack now. ' + ST('Mrs. Paz', 'Mrs. Ngân') + ' is waiting at your compound.'; }
+  return _missionCardR(n, es, vi, en, coins, nextEs, nextVi, nextEn, done);
+};
+
 // ===================== ONLINE SAVE =====================
 // Your saved game kept online (Firebase Firestore, used through its plain web address, no extra library).
 // One 8-letter save code holds the Spanish and the Vietnamese game side by side: fields es_* and vi_*.
@@ -15146,7 +15337,7 @@ function cloudCard(newer) {
     if (!r) { msg(L('There is no save with that code.', 'Không có ván chơi nào với mã đó.')); return; }
     CLOUD.code = c;
     if (r.data) cloudApply(r.data, r.t); else await cloudPush(c);   // that code has no game in this language yet: start it from this phone
-    cloudCard(); msg(r.data ? L('Loaded. Tap "Continue saved game".', 'Đã tải.') : L('Linked. This phone\'s game is now saved there.', 'Listo.'));
+    cloudCard(); msg(r.data ? L('Loaded. Tap "Continue saved game".', 'Đã tải.') : L('Linked. This phone\'s game is now saved there.', 'Xong.'));
   });
   on('clUp', async () => { msg(L('Sending…', 'Đang gửi…')); msg(await cloudPush(CLOUD.code) ? L('Sent.', 'Đã gửi.') : L('Could not reach the online save. Check the internet and try again.', 'Không có kết nối. Xem lại mạng.')); });
   on('clDown', async () => {
@@ -15238,7 +15429,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { CLOUDM: { CLOUD, CLOUD_CFG, cloudCard, cloudCheck, toMenu: () => toMenu(), showMenu: () => showMenu() }, STORY8: { M9, m9Bus, riseTaken, captureArea: (...a) => captureArea(...a) }, STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { ROAD: { RD: RDX, rdDeal, rdShip, rdHold, rdAlive }, CLOUDM: { CLOUD, CLOUD_CFG, cloudCard, cloudCheck, toMenu: () => toMenu(), showMenu: () => showMenu() }, STORY8: { M9, m9Bus, riseTaken, captureArea: (...a) => captureArea(...a) }, STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
