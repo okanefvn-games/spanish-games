@@ -270,7 +270,7 @@ body.editing #full{z-index:21}
 <div id="game"></div>
 <div id="touch" hidden></div>
 <div id="hud" hidden>
-  <div id="topl"><div id="hp"><i></i></div><div id="heat"><i></i></div><div id="obj"><div class="lbl">Misión · <span data-en="Objective" data-vi="Mục tiêu">Objective</span></div><div class="vi"></div><div class="en"></div></div><div id="weap"></div></div>
+  <div id="topl"><div id="hp"><i></i></div><div id="heat"><i></i></div><div id="obj"><div class="lbl">Misión · <span data-en="Objective" data-vi="Misión">Objective</span></div><div class="vi"></div><div class="en"></div></div><div id="weap"></div></div>
   <div id="prompts"></div>
   <div id="sub" hidden></div>
   <div id="tut" hidden></div>
@@ -288,7 +288,7 @@ body.editing #full{z-index:21}
   <button class="ctl pb x" data-id="x" aria-label="Cross">✕</button>
   <button class="ctl pb sys" data-id="inv" aria-label="Bag" data-en="Bag" data-vi="Túi">Bag</button>
   <button class="ctl pb sys" data-id="pause" aria-label="Pause">II</button>
-  <button class="ctl pb sys" data-id="map" aria-label="Map" data-en="Map" data-vi="Bản đồ">Mapa</button>
+  <button class="ctl pb sys" data-id="map" aria-label="Map" data-en="Map" data-vi="Mapa">Mapa</button>
   <div class="ctl" id="compassWrap" data-id="compass" hidden><canvas id="compass" width="220" height="220"></canvas></div>
 </div>
 <div id="menu" hidden>
@@ -296,20 +296,20 @@ body.editing #full{z-index:21}
   <h1>WARLORD</h1>
   <p class="tag">Conquista las cinco zonas, ayuda a la gente y aprende español. <span class="en" style="display:block">Take over the five areas, help people, and learn Spanish (A1) on the way. Online with up to 10 players.</span></p>
   <div class="mbtns">
-    <button class="btn pri" id="mPlay" data-en="New game" data-vi="Chơi từ đầu">New game</button>
+    <button class="btn pri" id="mPlay" data-en="New game" data-vi="Partida nueva">New game</button>
     <button class="btn pri" id="mOnline">Play online together</button>
-    <button class="btn" id="mContinue" hidden data-en="Continue saved game" data-vi="Chơi tiếp">Continue saved game</button>
-    <button class="btn" id="mHelp" data-en="Controls" data-vi="Cách chơi">Controls</button>
+    <button class="btn" id="mContinue" hidden data-en="Continue saved game" data-vi="Seguir la partida">Continue saved game</button>
+    <button class="btn" id="mHelp" data-en="Controls" data-vi="Controles">Controls</button>
     <a class="btn" id="mLang" href="vi.html" style="text-decoration:none;text-align:center">🇻🇳 Learn Vietnamese instead</a>
-    <button class="btn" id="mLayout" data-en="Move and resize buttons" data-vi="Sửa vị trí và cỡ nút">Move and resize buttons</button>
-    <button class="btn" id="mSettings" data-en="Settings and voice" data-vi="Cài đặt và giọng đọc">Settings and voice</button>
+    <button class="btn" id="mLayout" data-en="Move and resize buttons" data-vi="Mover y cambiar el tamaño de los botones">Move and resize buttons</button>
+    <button class="btn" id="mSettings" data-en="Settings and voice" data-vi="Ajustes y voz">Settings and voice</button>
   </div>
 </div>
 <div id="rotate" hidden>Gira el teléfono para jugar · Turn your phone sideways to play</div>
 <div id="ov" hidden></div>
 <div id="boot"><b>WARLORD</b><div>Construyendo Puerto Nube…</div><div class="small" style="color:#b4a88e">Building the town of Puerto Nube…</div></div>
-<button class="ctl pb" id="gear" data-id="gear" aria-label="Settings" title="Settings · Cài đặt">⚙</button>
-<button class="ctl pb" id="full" data-id="full" aria-label="Fullscreen" title="Fullscreen · Toàn màn hình" hidden>⛶</button>
+<button class="ctl pb" id="gear" data-id="gear" aria-label="Settings" title="Settings · Ajustes">⚙</button>
+<button class="ctl pb" id="full" data-id="full" aria-label="Fullscreen" title="Fullscreen · Pantalla completa" hidden>⛶</button>
 <script src="../ghost-month/peerjs.min.js"></script>
 <script>
 (function(){'use strict';
@@ -6477,7 +6477,7 @@ function tunnelInteract(add) {
   if (P.veh) return; for (let i = 0; i < TUNNELS.length; i++) { const h = TUNNELS[i]; if (pdist(h.x, h.z) < 6) add('x', h.x, h.z, 1.6, 'Bajar a los túneles', 'Crawl into the tunnel', () => throughTunnel(i), true, 1); }
 }
 function throughTunnel(i) {
-  const to = TUNNELS[(i + 1) % TUNNELS.length]; SFX.play('thud'); openOv(`<div class="card story"><div class="eyebrow">${L('Old tunnels', 'Los túneles')}</div><p>${glossHTML('Gateas en la oscuridad… La tierra está húmeda, el camino es estrecho y largo. Luego hay luz.')}</p><p class="en">You crawl in the dark… Damp earth, a long narrow way. Then light.</p><div class="row"><button class="btn pri" id="cOk">${L('Climb out', 'Leo lên')}</button>${transBtn()}</div></div>`);
+  const to = TUNNELS[(i + 1) % TUNNELS.length]; SFX.play('thud'); openOv(`<div class="card story"><div class="eyebrow">${L('Old tunnels', 'Los túneles')}</div><p>${glossHTML('Gateas en la oscuridad… La tierra está húmeda, el camino es estrecho y largo. Luego hay luz.')}</p><p class="en">You crawl in the dark… Damp earth, a long narrow way. Then light.</p><div class="row"><button class="btn pri" id="cOk">${L('Climb out', 'Subir')}</button>${transBtn()}</div></div>`);
   wireTrans(ov); Speech.say('Gateas en la oscuridad.', 3); $('#cOk').onclick = () => { closeOv(); const f = freeSpot(to.x + 1.5, to.z + 1); P.x = f.x; P.z = f.z; P.y = groundY(f.x, f.z); P.stance = 'crouch'; G.flags.tunnels = (G.flags.tunnels || 0) + 1; if (G.flags.tunnels === TUNNELS.length) { addCoins(50); toast('¡Has recorrido todos los túneles! +50 monedas', 'You have been through every tunnel! +50 coins'); } };
 }
 function placeRegionPeople() { for (let i = 0; i < REGION_PEOPLE.length; i++) { const p = REGION_PEOPLE[i], n = addNPC('rp' + i, i % 5 === 0 ? 'o' + (i % 7) : p.k, '', { x: p.x, z: p.z, yaw: p.yaw }, p.anim); n.mute = true; n.crowd = true; } }
@@ -7221,7 +7221,7 @@ function updatePlayer(dt) {
   const a = P.actor; holdGestures(); P.kickT -= dt; P.throwT -= dt; P.dodgeT -= dt; P.slapT = (P.slapT || 0) - dt; P.flapT = (P.flapT || 0) - dt;
   if (P.veh) { updateDrive(dt); return; }
   SFX.engine(null);
-  if (P.tea) { a.x = P.tea.x; a.z = P.tea.z; a.y = P.tea.y; a.yaw = P.tea.yaw; a.anim = 'sit'; a.seat = 0; a.roll = a.pitch = 0; poseActor(a, dt); drawActor(a); P.speed = 0; return; }
+  if (P.tea) { a.x = P.tea.x; a.z = P.tea.z; a.y = P.tea.y; a.yaw = P.tea.yaw; a.anim = P.tea.lie ? 'lie' : 'sit'; a.seat = 0; a.roll = 0; a.pitch = P.tea.lie ? -Math.PI / 2 : 0; poseActor(a, dt); drawActor(a); P.speed = 0; return; }
   // knocked flying: tumble until you land and get back up
   if (a.rag) {
     const on = updateTumble(a, dt); P.x = a.x = clamp(a.x, WORLD.x0, WORLD.x1); P.z = a.z = clamp(a.z, WORLD.z0, WORLD.z1); P.speed = 0; P.moving = false; P.vy = 0;
@@ -7786,12 +7786,12 @@ function jobWin() {
   const n = NPCS[j.npc]; jobClean(); JOB.cur = null; addCoins(pay); SFX.play('win'); confetti(P.x, P.y + 2, P.z, 36);
   toast(`¡Trabajo hecho! +${pay} monedas`, `Job done! +${pay} coins`); setTimeout(() => { showSub(j.win[0], j.win[1], j.win[2]); Speech.say(j.win[1], 1); }, 900);
   // some jobs end with a scene, and the phrases from it as questions
-  if (j.scene) setTimeout(() => { if (G.ov) return; dialog(j.scene, () => { if (j.qs) runQs(j.qs.map(q => ({ type: 'fill', prompt: q.q, answer: q.a, options: shuffle(q.opts.slice()), vi: q.q.replace('___', q.a), en: q.en })), { title: L('Useful phrases', 'Câu nói hay') }, () => closeOv()); }); }, 3200);
+  if (j.scene) setTimeout(() => { if (G.ov) return; dialog(j.scene, () => { if (j.qs) runQs(j.qs.map(q => ({ type: 'fill', prompt: q.q, answer: q.a, options: shuffle(q.opts.slice()), vi: q.q.replace('___', q.a), en: q.en })), { title: L('Useful phrases', 'Frases útiles') }, () => closeOv()); }); }, 3200);
   objectiveChanged(); saveGame(); if (n) n.jt = true;
 }
 function jobFail(vi, en) {
   const j = JOB.cur; if (!j || G.ov) return; Speech.stop(); SFX.play('fail'); jobClean(); JOB.cur = null;
-  openOv(`<div class="card story"><div class="eyebrow bad">${L('Not this time', 'Chưa được rồi')}</div><p>${glossHTML(vi)}</p><p class="en">${esc(en)}</p><div class="row"><button class="btn pri" id="jRetry">${L('Try again', 'Thử lại')}</button><button class="btn" id="jStop">${L('Leave it', 'Thôi')}</button>${transBtn()}</div></div>`);
+  openOv(`<div class="card story"><div class="eyebrow bad">${L('Not this time', 'Esta vez no')}</div><p>${glossHTML(vi)}</p><p class="en">${esc(en)}</p><div class="row"><button class="btn pri" id="jRetry">${L('Try again', 'Otra vez')}</button><button class="btn" id="jStop">${L('Leave it', 'Déjalo')}</button>${transBtn()}</div></div>`);
   wireTrans(ov); Speech.say(vi, 3);
   $('#jRetry').onclick = () => { closeOv(); const g = NPCS[j.npc].a, f = freeSpot(g.x + Math.sin(g.yaw) * 4, g.z + Math.cos(g.yaw) * 4, 1.2); if (P.veh) { P.veh.x = f.x; P.veh.z = f.z; P.veh.y = groundY(f.x, f.z); P.veh.v = 0; P.veh.hp = P.veh.def.hp; } else { P.x = f.x; P.z = f.z; P.y = groundY(f.x, f.z); } startJob(j); };
   $('#jStop').onclick = () => { closeOv(); objectiveChanged(); };
@@ -7832,14 +7832,14 @@ function jobUpdate(dt) {
     const ready = inVeh(j) && (!j.pass || s.paOn);
     for (let i = 0; i < s.left.length; i++) { const c = s.left[i]; if (j.seq && i > 0) break; if (!ready || (c.load ? s.carry : !s.carry && j.stops.some(p => p[2]))) continue;
       if (Math.hypot(c.x - px, c.z - pz) < (pv ? 4.2 : 2.4)) { s.left.splice(i, 1); i--; if (c.load) { s.carry = true; SFX.play('clank'); toast('¡Ya tengo la carga!', 'Loaded!'); } else { s.n++; SFX.play('ok'); coinBurst(c.x, groundY(c.x, c.z) + 1.6, c.z, 4); if (j.stops.some(p => p[2])) s.carry = false; if (j.say && s.n <= j.say.length && s.left.length) { const b = j.say[s.n - 1], three = b.length === 3; showSub(three ? b[0] : 'El turista', b[three ? 1 : 0], b[three ? 2 : 1]); Speech.say(b[three ? 1 : 0], 1); } else if (s.left.length) toast(`¡Entregado ${s.n}/${s.total}!`, `Delivered ${s.n} of ${s.total}!`); } } }
-    const hint = !inVeh(j) ? ` · ${L('Get on the ' + VEH[j.veh].en.replace(/^the /, ''), 'Subir: ' + VEH[j.veh].vi)}` : j.pass && !s.paOn ? ` · ${L('Pick up the passenger', 'Đón khách')}` : '';
+    const hint = !inVeh(j) ? ` · ${L('Get on the ' + VEH[j.veh].en.replace(/^the /, ''), 'Subir: ' + VEH[j.veh].vi)}` : j.pass && !s.paOn ? ` · ${L('Pick up the passenger', 'Recoge al pasajero')}` : '';
     setMis(`${clock}${esc(T)} ${s.n}/${s.total}${j.fragile && s.spill ? ' · 💐' + s.spill + '/3' : ''}${hint}`, low); if (s.n >= s.total) jobWin();
   } else if (j.t === 'smash') setMis(`${clock}${esc(T)} ${Math.min(s.n, j.n)}/${j.n}`, low);
   else if (j.t === 'photo') setMis(`${clock}📷 ${s.n}/${s.left.length}`, low);
   else if (j.t === 'ram' || j.t === 'jumps' || j.t === 'catch') setMis(`${clock}${esc(T)} ${Math.min(s.n, j.n)}/${j.n}`, low);
   else if (j.t === 'wake') { setMis(`${clock}${esc(T)} ${s.n}/${s.left.length}`, low); for (const o of s.left) if (o.a && o.done && (o.t -= dt) < 0 && o.a.anim !== 'walk') o.a.anim = 'hips'; }
   else if (j.t === 'police') {
-    if (s.count > 0) { const was = Math.ceil(s.count); s.count -= dt; const now = Math.ceil(s.count); if (now !== was) { SFX.play(now > 0 ? 'tick' : 'red'); if (now > 0) showSub('Agente Diego', ['Ba!', 'Hai!', '¡Uno!'][3 - now] || 'Ba!', ['Three!', 'Two!', 'One!'][3 - now] || 'Three!'); } setMis(s.count > 0 ? String(Math.ceil(s.count)) : L('RUN!', 'CHẠY!')); if (s.count <= 0) startChase(); return; }
+    if (s.count > 0) { const was = Math.ceil(s.count); s.count -= dt; const now = Math.ceil(s.count); if (now !== was) { SFX.play(now > 0 ? 'tick' : 'red'); if (now > 0) showSub('Agente Diego', ['Ba!', 'Hai!', '¡Uno!'][3 - now] || 'Ba!', ['Three!', 'Two!', 'One!'][3 - now] || 'Three!'); } setMis(s.count > 0 ? String(Math.ceil(s.count)) : L('RUN!', '¡CORRE!')); if (s.count <= 0) startChase(); return; }
     setMis(G.chase ? `🚨 ${esc(T)} · ${Math.round(G.unseenT)}/12s` : esc(T));
   } else if (j.t === 'thief') {
     const v = s.thief; if (!v || !VS.includes(v)) { if (!G.ov && s.hits < j.n) jobFail('¡El ladrón se ha escapado!', 'The thief got away!'); return; }
@@ -8124,7 +8124,7 @@ function endChase(caught) {
 function hurtUnit(u, dmg, dx, dz, blast) {
   if (u.out) return; u.hp -= dmg; feathers(u.a.x, u.a.y + 1.3, u.a.z, 3); sparks(u.a.x, u.a.y + 1.2, u.a.z, 3, [255, 90, 70]);
   if (u.hp <= 0 || blast || Math.random() < 0.45) { const l = Math.hypot(dx, dz) || 1; tumble(u.a, dx / l * (blast ? 14 * blast : 5), blast ? 8 : 4, dz / l * (blast ? 14 * blast : 5), 1.3); }
-  if (u.hp <= 0) { u.out = true; u.dead = true; G.downed = (G.downed || 0) + 1; addHeat(30); bloodPool(u.a.x, u.a.z); scream(u.a.x, u.a.z, true); if (Math.random() < 0.8) dropLoot(u.a.x, u.a.z, true); if (G.chase && G.wanted < 3) escalate(G.wanted + 1); }
+  if (u.hp <= 0) { u.out = true; u.dead = true; G.downed = (G.downed || 0) + 1; addHeat(30); bloodPool(u.a.x, u.a.z); scream(u.a.x, u.a.z, true); dropLoot(u.a.x, u.a.z, true); if (G.chase && G.wanted < 3) escalate(G.wanted + 1); }
   else bleed(u.a.x, u.a.y + 1.1, u.a.z, 2);
   if (G.chase && G.wanted === 1) escalate(2);
 }
@@ -8168,8 +8168,8 @@ function updateCop(dt) {
   }
   for (let i = UNITS.length - 1; i >= 0; i--) {
     const u = UNITS[i], a = u.a, d = Math.hypot(a.x - tgtX, a.z - tgtZ); if (d < near) { near = d; nearest = a; }
-    if (a.rag) { const up = updateTumble(a, dt); if (a.rag) a.y = a.rag.cy - 0.9 * a.sc; if (!up && !u.out) a.anim = 'idle'; if (u.out && a.rag && a.rag.st === 'up') { a.rag.st = 'slide'; a.rag.t = 0; a.rag.lie = 1e9; } }
-    else if (u.out) { a.anim = 'lie'; }
+    if (a.rag) { const up = updateTumble(a, dt); if (a.rag) a.y = a.rag.cy - 0.9 * a.sc; if (u.out && a.rag) a.rag.lie = 1e9; if (!up && !u.out) a.anim = 'idle'; if (u.out && a.rag && a.rag.st === 'up') { a.rag.st = 'slide'; a.rag.t = 0; a.rag.lie = 1e9; } }
+    else if (u.out) { a.anim = 'lie'; if (Math.abs(a.pitch) < 1.2) a.pitch = -Math.PI / 2; a.roll = 0; a.y = groundY(a.x, a.z) + 0.18 * (a.sc || 1); }
     else {
       const gy = groundY(a.x, a.z), range = u.gun === 'pistol' ? 16 : u.gun === 'rifle' ? 26 : 22; a.yaw = lerpAngle(a.yaw, Math.atan2(tgtX - a.x, tgtZ - a.z), dt * 8);
       if (d > 140) { u.far += dt; if (u.far > 20) { UNITS.splice(i, 1); continue; } }
@@ -8288,7 +8288,7 @@ function refuel() {
   if (G.chase) { toast('¡No puedes echar gasolina en una persecución!', "You can't fill up while you're being chased!"); return; }
   if (Math.abs(v.v) > 2) { toast('Primero para el vehículo.', 'Stop first.'); return; }
   v.v = 0; const need = 3;
-  runQs(quickItems(need), { title: L('Fill up', 'Đổ xăng'), sub: L(`Each right answer fills a third of the tank.`, `Mỗi câu đúng đổ được một phần ba bình.`), onRight: () => { v.fuel = Math.min(1, (v.fuel || 0) + 0.34); } },
+  runQs(quickItems(need), { title: L('Fill up', 'Llenar el depósito'), sub: L(`Each right answer fills a third of the tank.`, `Mỗi câu đúng đổ được một phần ba bình.`), onRight: () => { v.fuel = Math.min(1, (v.fuel || 0) + 0.34); } },
     () => { v.fuel = 1; v.lowWarn = false; closeOv(); toast('¡Depósito lleno!', 'Full tank!'); SFX.play('ok'); saveGame && saveGame(); });
 }
 
@@ -8766,7 +8766,7 @@ function openLoot(b, rammed) {
 // a card with a poem or a piece of history: every word can be tapped, and it can be read aloud
 function showCulture(c, kind) {
   const [title, vi, en] = c; Speech.stop(); G.stats.culture = (G.stats.culture || 0) + 1;
-  openOv(`<div class="card story culture"><div class="eyebrow">${kind === 'poem' ? L('A poem in the box', 'Một bài thơ trong hộp') : L('Did you know?', 'Bạn có biết?')} · ${esc(title)}</div><p class="${kind === 'poem' ? 'poem' : ''}">${vi.split('\n').map(glossHTML).join('<br>')}</p><p class="en">${esc(en)}</p><div class="row"><button class="btn" id="cuSay">🔊 ${L('Read aloud', 'Đọc to')}</button>${transBtn()}<button class="btn pri" id="cOk">${L('Keep going', 'Đi tiếp')}</button></div></div>`);
+  openOv(`<div class="card story culture"><div class="eyebrow">${kind === 'poem' ? L('A poem in the box', 'Un poema en la caja') : L('Did you know?', '¿Sabías que…?')} · ${esc(title)}</div><p class="${kind === 'poem' ? 'poem' : ''}">${vi.split('\n').map(glossHTML).join('<br>')}</p><p class="en">${esc(en)}</p><div class="row"><button class="btn" id="cuSay">🔊 ${L('Read aloud', 'Leer en voz alta')}</button>${transBtn()}<button class="btn pri" id="cOk">${L('Keep going', 'Seguir')}</button></div></div>`);
   wireTrans(ov); $('#cuSay').onclick = () => Speech.say(vi.replace(/\n/g, ' '), 3); Speech.say(vi.replace(/\n/g, ' '), 3); $('#cOk').onclick = () => { Speech.stop(); closeOv(); };
 }
 
@@ -8886,11 +8886,11 @@ function teaMenu() {
   openOv(`<div class="card story"><div class="eyebrow">${L('Iced tea stall', 'El puesto de té helado')}</div><p>${glossHTML('¿Qué quieres? ¿Un té helado o un puro?')}</p><p class="en">What would you like? A glass of iced tea, or a cigar?</p>
     <div class="col" style="display:flex;flex-direction:column;gap:8px">
       <button class="btn" id="tmTea">🍵 ${L(n ? `Drink tea and rest (${n} questions)` : 'Drink tea', n ? `Tomar un té y descansar (${n} preguntas)` : 'Tomar un té')}</button>
-      <button class="btn" id="tmSmoke">🎋 ${L('Smoke a pipe of thuốc lào', 'Hút một điếu thuốc lào')}</button>
-      ${dr ? `<button class="btn" id="tmDrunk">🍺 ${L('Talk to the drunk man (a lift home pays coins)', 'Nói chuyện với ông say (chở về nhà được tiền)')}</button>` : ''}
-      <div class="small" style="margin-top:6px">${L('Call one of your vehicles here:', 'Gọi xe của bạn đến đây:')}</div>
+      <button class="btn" id="tmSmoke">🎋 ${L('Smoke a pipe of thuốc lào', 'Fumar una pipa de tabaco')}</button>
+      ${dr ? `<button class="btn" id="tmDrunk">🍺 ${L('Talk to the drunk man (a lift home pays coins)', 'Habla con el borracho (llevarlo a casa da monedas)')}</button>` : ''}
+      <div class="small" style="margin-top:6px">${L('Call one of your vehicles here:', 'Llama a uno de tus vehículos:')}</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px">${cars.map(c => `<button class="btn sm" data-car="${c[0]}">${esc(L(c[2], c[1]))}</button>`).join('')}</div>
-      <button class="btn pri" id="tmClose">${L('Back', 'Quay lại')}</button></div></div>`);
+      <button class="btn pri" id="tmClose">${L('Back', 'Volver')}</button></div></div>`);
   $('#tmClose').onclick = closeOv; $('#tmTea').onclick = () => { closeOv(); if (n) quickQuiz('heal', n); else { SFX.play('slurp'); toast('¡Qué fresco está el té!', 'The iced tea is lovely and cold!'); } };
   $('#tmSmoke').onclick = () => { closeOv(); smokePipe(); };
   if (dr) $('#tmDrunk').onclick = () => { closeOv(); standUp(); talkTo(dr.id); };
@@ -9336,8 +9336,8 @@ function openInventory() {
     else if (invTab === 'q') {
       // the main objective, and the side job if there is one
       const j = JOB.cur; JOB.cur = null; const so = objective(); JOB.cur = j; const jo = j ? jobObjective() : null;
-      body = `<div class="objcard"><div class="eyebrow">${L('Chapter', 'Chương')} ${G.ch || 1} · ${L('Main objective', 'Nhiệm vụ chính')}</div><p class="big">${glossHTML(so.vi)}</p><p class="en">${esc(so.en)}</p><button class="btn sm" data-say="${esc(so.vi)}">🔊 ${L('Read aloud', 'Đọc to')}</button></div>`
-        + (jo ? `<div class="objcard"><div class="eyebrow">${L('Side job', 'Trabajo')} · ${glossHTML(j.title[0])}</div><p class="big">${glossHTML(jo.vi)}</p><p class="en">${esc(jo.en)}</p><button class="btn sm" data-say="${esc(jo.vi)}">🔊 ${L('Read aloud', 'Đọc to')}</button></div>` : `<p class="small">${glossHTML('Las personas con una estrella encima tienen trabajo para ti.')} <span class="en">Anyone with a star over their head has a side job for you.</span></p>`);
+      body = `<div class="objcard"><div class="eyebrow">${L('Chapter', 'Capítulo')} ${G.ch || 1} · ${L('Main objective', 'Misión principal')}</div><p class="big">${glossHTML(so.vi)}</p><p class="en">${esc(so.en)}</p><button class="btn sm" data-say="${esc(so.vi)}">🔊 ${L('Read aloud', 'Leer en voz alta')}</button></div>`
+        + (jo ? `<div class="objcard"><div class="eyebrow">${L('Side job', 'Trabajo')} · ${glossHTML(j.title[0])}</div><p class="big">${glossHTML(jo.vi)}</p><p class="en">${esc(jo.en)}</p><button class="btn sm" data-say="${esc(jo.vi)}">🔊 ${L('Read aloud', 'Leer en voz alta')}</button></div>` : `<p class="small">${glossHTML('Las personas con una estrella encima tienen trabajo para ti.')} <span class="en">Anyone with a star over their head has a side job for you.</span></p>`);
     }
     else if (invTab === 'l') { const ls = Object.keys(G.flags.letters || {}); body = ls.length ? `<div class="items">${ls.map(id => `<button class="item" data-l="${id}"><b>${esc(LETTERS[id].title)}</b><span>${esc(LETTERS[id].en_title)}</span></button>`).join('')}</div>` : `<p class="small">No hay cartas. <span class="en">No letters yet.</span></p>`; }
     else if (invTab === 'k') { const got = G.flags.cards || {}, ks = Object.keys(got); body = `<p class="small">${ks.length}/${CARDS.length} · Toca una tarjeta para oírla. <span class="en">Tap a card to hear it.</span></p>` + (ks.length ? `<div class="cards">${ks.map(i => `<button class="item" data-w="${i}"><b>${esc(CARDS[i][0])}</b><span>${esc(CARDS[i][1])}</span></button>`).join('')}</div>` : `<p class="small">Busca las tarjetas azules por el pueblo. <span class="en">Look for the blue cards around town.</span></p>`); }
@@ -9445,7 +9445,7 @@ let glossPaused = false;
 function showGloss(k, el) {
   const d = DICT[k]; if (!d) return; closeGloss();
   const g = document.createElement('div'); g.id = 'gloss'; g.setAttribute('role', 'dialog');
-  g.innerHTML = `<div class="gw"><b>${esc(d.w)}</b><button class="say" id="glSay" aria-label="${L('Read the word aloud', 'Đọc to từ này')}">🔊</button><button class="gx" id="glX" aria-label="${L('Close', 'Đóng')}">✕</button></div><div class="gen"><span class="lab">${L('English', 'Tiếng Anh')}</span>${esc(d.en)}</div>${d.vi ? `<div class="gvi"><span class="lab">${L('In simple Spanish', 'Nghĩa (tiếng Việt)')}</span>${esc(d.vi)}</div>` : ''}`;
+  g.innerHTML = `<div class="gw"><b>${esc(d.w)}</b><button class="say" id="glSay" aria-label="${L('Read the word aloud', 'Leer la palabra en voz alta')}">🔊</button><button class="gx" id="glX" aria-label="${L('Close', 'Cerrar')}">✕</button></div><div class="gen"><span class="lab">${L('English', 'Inglés')}</span>${esc(d.en)}</div>${d.vi ? `<div class="gvi"><span class="lab">${L('In simple Spanish', 'En español fácil')}</span>${esc(d.vi)}</div>` : ''}`;
   document.body.appendChild(g);
   const r = el.getBoundingClientRect(), W = Math.min(300, innerWidth - 24); g.style.width = W + 'px';
   const left = clamp(r.left + r.width / 2 - W / 2, 12, innerWidth - W - 12); g.style.left = left + 'px';
@@ -9466,8 +9466,8 @@ document.addEventListener('click', e => {
 function toast(vi, en, kind) { const t = $('#toast'); t.innerHTML = `<div class="vi">${glossHTML(vi)}</div><div class="en">${esc(en)}</div>`; t.style.borderColor = kind === 'danger' ? 'var(--danger)' : ''; t.hidden = false; toastT = 3.6; Speech.say(vi, 2); }
 function showSub(who, vi, en) { const s = $('#sub'); s.innerHTML = `<div class="who">${esc(who)}</div><div class="vi">${glossHTML(vi)}</div><div class="en">${esc(en)}</div>`; s.hidden = false; subT = 3.2; }
 function setObjectiveText(o) { $('#obj .vi').innerHTML = glossHTML(o.vi); $('#obj .en').textContent = o.en; }
-function transBtn() { return `<button class="btn sm tr" type="button">${L('Translate', 'Dịch')}</button>`; }
-function wireTrans(root) { root.querySelectorAll('.tr').forEach(b => b.onclick = e => { e.stopPropagation(); const box = b.closest('.card,.dlg'); box.classList.toggle('showen'); b.textContent = box.classList.contains('showen') ? L('Hide translation', 'Ẩn bản dịch') : L('Translate', 'Dịch'); }); }
+function transBtn() { return `<button class="btn sm tr" type="button">${L('Translate', 'Traducir')}</button>`; }
+function wireTrans(root) { root.querySelectorAll('.tr').forEach(b => b.onclick = e => { e.stopPropagation(); const box = b.closest('.card,.dlg'); box.classList.toggle('showen'); b.textContent = box.classList.contains('showen') ? L('Hide translation', 'Ocultar la traducción') : L('Translate', 'Traducir'); }); }
 
 // ---------- dialogue and story cards (read aloud automatically) ----------
 const SPEAKER = { 'Lan': 'lan', 'El viejo Tigre': 'jMech', 'Abuela Flor': 'ba', 'Tío Pepe': 'teo', 'Doña Marta': 'mai', 'Don Tomás': 'tho', 'Hermano Tadeo': 'tam', 'Ana': 'ha', 'Director Vargas': 'vu', 'Agente Diego': 'dung' };
@@ -9490,13 +9490,13 @@ function dialog(lines, done) {
 function dlgBack() { if (!dlgState || !dlgState.i) return; Speech.stop(); dlgState.i--; dlgState.show(); }
 function dlgNext() { if (!dlgState) return; dlgState.i++; if (dlgState.i >= dlgState.lines.length) { const d = dlgState.done; dlgState = null; G.dcam = null; closeOv(); Speech.stop(); speakerTalks(''); d && d(); } else dlgState.show(); }
 function story(lines, btnEn, btnVi, done) {
-  openOv(`<div class="card story"><div class="eyebrow">Warlord · ${L('Chapter', 'Chương')} ${G.ch || 1}</div>${lines.map(([v, e], i) => `<p data-i="${i}">${glossHTML(v)}</p><p class="en">${esc(e)}</p>`).join('')}<div class="row"><button class="btn pri" id="stNext">${L(btnEn, btnVi)}</button><button class="btn sm say-all" id="stRe">🔊 ${L('Hear it again', 'Nghe lại')}</button>${transBtn()}</div></div>`);
+  openOv(`<div class="card story"><div class="eyebrow">Warlord · ${L('Chapter', 'Capítulo')} ${G.ch || 1}</div>${lines.map(([v, e], i) => `<p data-i="${i}">${glossHTML(v)}</p><p class="en">${esc(e)}</p>`).join('')}<div class="row"><button class="btn pri" id="stNext">${L(btnEn, btnVi)}</button><button class="btn sm say-all" id="stRe">🔊 ${L('Hear it again', 'Escuchar otra vez')}</button>${transBtn()}</div></div>`);
   ov.dataset.lock = '1';
   const read = () => Speech.sayList(lines.map(l => l[0]), i => ov.querySelectorAll('p[data-i]').forEach(p => p.classList.toggle('hl', +p.dataset.i === i)), 3);
   read(); $('#stRe').onclick = read; wireTrans(ov); $('#stNext').onclick = () => { Speech.stop(); closeOv(); done && done(); };
 }
 function paperCard(vi, en) {
-  openOv(`<div class="card"><div class="paper">${vi.map(l => `<p>${glossHTML(l)}</p>`).join('')}</div><div class="en" style="margin-top:10px;font-size:13px">${en.map(esc).join('<br>')}</div><div class="row"><button class="btn pri" id="sgClose">${L('Close', 'Đóng')}</button>${transBtn()}</div></div>`);
+  openOv(`<div class="card"><div class="paper">${vi.map(l => `<p>${glossHTML(l)}</p>`).join('')}</div><div class="en" style="margin-top:10px;font-size:13px">${en.map(esc).join('<br>')}</div><div class="row"><button class="btn pri" id="sgClose">${L('Close', 'Cerrar')}</button>${transBtn()}</div></div>`);
   Speech.sayList(vi, null, 3); wireTrans(ov); $('#sgClose').onclick = () => { Speech.stop(); closeOv(); };
 }
 function readSign(k) { const s = NOTICES[k]; paperCard(s.vi, s.en); }
@@ -9513,10 +9513,10 @@ function letterFlow(id, after) {
   if (G.flags.letters[id]) { showLetter(id, after, false); return; }
   const fills = Lt.quiz.map(q => ({ type: 'fill', prompt: q.q, answer: q.a, options: q.opts, vi: q.q.replace('___', q.a), en: q.en }));
   const comps = Lt.comp.map(q => ({ type: 'q', prompt: q.q, answer: q.a, options: q.opts, vi: q.q + ' ' + q.a + '.', en: q.en + ' ' + q.aen + '.' }));
-  vocabIntro(Lt, () => runQs(fills, { title: L('New words', 'Từ mới') + ' · ' + Lt.title }, () => runMatch(Lt, () => showLetter(id, () => runQs(comps, { title: L('Reading questions', 'Câu hỏi đọc hiểu') + ' · ' + Lt.title, letter: id }, () => { G.flags.letters[id] = true; saveGame(); closeOv(); after && after(); }), true))));
+  vocabIntro(Lt, () => runQs(fills, { title: L('New words', 'Palabras nuevas') + ' · ' + Lt.title }, () => runMatch(Lt, () => showLetter(id, () => runQs(comps, { title: L('Reading questions', 'Preguntas de lectura') + ' · ' + Lt.title, letter: id }, () => { G.flags.letters[id] = true; saveGame(); closeOv(); after && after(); }), true))));
 }
 function vocabIntro(Lt, done) {
-  openOv(`<div class="card"><div class="eyebrow">${L('New words', 'Từ mới')} · ${esc(Lt.title)}</div><h2>${L('Learn these words before you read the letter', 'Học các từ này trước khi đọc thư')}</h2><p class="small">${L('Tap a word to hear it.', 'Chạm vào một từ để nghe.')}</p><div class="vocab">${Lt.vocab.map(([v, e], i) => { const d = DICT[v.toLowerCase()]; return `<button data-i="${i}"><b>${esc(v)}</b><span class="ve">${esc(e)}</span>${d && d.vi ? `<span class="vd">${esc(d.vi)}</span>` : ''}</button>`; }).join('')}</div><div class="row"><button class="btn pri" id="vNext">${L('Start the questions', 'Bắt đầu câu hỏi')}</button><button class="btn sm" id="vRe">🔊 ${L('Hear all the words', 'Nghe tất cả')}</button></div></div>`);
+  openOv(`<div class="card"><div class="eyebrow">${L('New words', 'Palabras nuevas')} · ${esc(Lt.title)}</div><h2>${L('Learn these words before you read the letter', 'Aprende estas palabras antes de leer la carta')}</h2><p class="small">${L('Tap a word to hear it.', 'Toca una palabra para escucharla.')}</p><div class="vocab">${Lt.vocab.map(([v, e], i) => { const d = DICT[v.toLowerCase()]; return `<button data-i="${i}"><b>${esc(v)}</b><span class="ve">${esc(e)}</span>${d && d.vi ? `<span class="vd">${esc(d.vi)}</span>` : ''}</button>`; }).join('')}</div><div class="row"><button class="btn pri" id="vNext">${L('Start the questions', 'Empezar las preguntas')}</button><button class="btn sm" id="vRe">🔊 ${L('Hear all the words', 'Escuchar todas')}</button></div></div>`);
   ov.dataset.lock = '1';
   const btns = ov.querySelectorAll('.vocab button');
   btns.forEach(b => b.onclick = () => { btns.forEach(x => x.classList.toggle('on', x === b)); Speech.say(Lt.vocab[+b.dataset.i][0], 4); });
@@ -9525,7 +9525,7 @@ function vocabIntro(Lt, done) {
 }
 function showLetter(id, after, firstTime, backLabel) {
   const Lt = LETTERS[id];
-  openOv(`<div class="card"><div class="eyebrow">${esc(Lt.title)}</div><div class="paper" id="paper">${Lt.vi.map((s, i) => `<p data-i="${i}">${glossHTML(s)}</p>`).join('')}${Lt.stamp ? `<div class="stamp">${glossHTML(Lt.stamp[0])}</div>` : ''}</div><details class="trans"${settings.trans ? ' open' : ''}><summary>${L('English translation', 'Bản dịch tiếng Anh')}</summary>${Lt.en.map(s => `<p>${esc(s)}</p>`).join('')}${Lt.stamp ? `<p><i>${esc(Lt.stamp[1])}</i></p>` : ''}</details><div class="row"><button class="btn pri" id="lNext">${backLabel || (firstTime ? L('Answer the questions', 'Trả lời câu hỏi') : L('Close the letter', 'Đóng thư'))}</button><button class="btn sm" id="lRe">🔊 ${L('Hear it again', 'Nghe lại')}</button></div><p class="small">${L('Tap a word for its meaning. Tap the space after a sentence to hear it again.', 'Chạm vào một từ để xem nghĩa. Chạm vào cuối câu để nghe lại câu đó.')}</p></div>`);
+  openOv(`<div class="card"><div class="eyebrow">${esc(Lt.title)}</div><div class="paper" id="paper">${Lt.vi.map((s, i) => `<p data-i="${i}">${glossHTML(s)}</p>`).join('')}${Lt.stamp ? `<div class="stamp">${glossHTML(Lt.stamp[0])}</div>` : ''}</div><details class="trans"${settings.trans ? ' open' : ''}><summary>${L('English translation', 'Traducción al inglés')}</summary>${Lt.en.map(s => `<p>${esc(s)}</p>`).join('')}${Lt.stamp ? `<p><i>${esc(Lt.stamp[1])}</i></p>` : ''}</details><div class="row"><button class="btn pri" id="lNext">${backLabel || (firstTime ? L('Answer the questions', 'Responde las preguntas') : L('Close the letter', 'Cerrar la carta'))}</button><button class="btn sm" id="lRe">🔊 ${L('Hear it again', 'Escuchar otra vez')}</button></div><p class="small">${L('Tap a word for its meaning. Tap the space after a sentence to hear it again.', 'Toca una palabra para ver qué significa. Toca el final de una frase para escucharla otra vez.')}</p></div>`);
   if (firstTime || backLabel) ov.dataset.lock = '1';
   const ps = ov.querySelectorAll('#paper p');
   const read = () => Speech.sayList(Lt.vi.concat(Lt.stamp ? [Lt.stamp[0]] : []), i => ps.forEach((p, j) => p.classList.toggle('hl', i === j)), 3);
@@ -9534,13 +9534,13 @@ function showLetter(id, after, firstTime, backLabel) {
 }
 function runMatch(Lt, done) {
   const pairs = Lt.match, left = shuffle(pairs.map((p, i) => ({ t: p[0], i }))), right = shuffle(pairs.map((p, i) => ({ t: p[1], i })));
-  openOv(`<div class="card"><div class="eyebrow">${L('Matching', 'Ghép từ')} · ${esc(Lt.title)}</div><h2>${L('Match each Spanish word to its meaning', 'Ghép từ tiếng Việt với nghĩa tiếng Anh')}</h2><div class="match"><div class="col" id="mL">${left.map(o => `<button class="opt" data-i="${o.i}">${esc(o.t)}</button>`).join('')}</div><div class="col" id="mR">${right.map(o => `<button class="opt" data-i="${o.i}">${esc(o.t)}</button>`).join('')}</div></div><div class="fb-line" id="mfb"></div><div class="row" id="mNextRow" hidden><button class="btn pri" id="mNext">${L('Read the letter', 'Đọc thư')}</button></div></div>`);
+  openOv(`<div class="card"><div class="eyebrow">${L('Matching', 'Unir palabras')} · ${esc(Lt.title)}</div><h2>${L('Match each Spanish word to its meaning', 'Une cada palabra con su significado')}</h2><div class="match"><div class="col" id="mL">${left.map(o => `<button class="opt" data-i="${o.i}">${esc(o.t)}</button>`).join('')}</div><div class="col" id="mR">${right.map(o => `<button class="opt" data-i="${o.i}">${esc(o.t)}</button>`).join('')}</div></div><div class="fb-line" id="mfb"></div><div class="row" id="mNextRow" hidden><button class="btn pri" id="mNext">${L('Read the letter', 'Leer la carta')}</button></div></div>`);
   ov.dataset.lock = '1';
   let sel = null, n = 0;
   ov.querySelectorAll('#mL .opt').forEach(b => b.onclick = () => { if (b.classList.contains('right')) return; ov.querySelectorAll('#mL .opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = b; Speech.say(b.textContent, 4); });
   ov.querySelectorAll('#mR .opt').forEach(b => b.onclick = () => {
-    if (b.classList.contains('right')) return; if (!sel) { $('#mfb').textContent = L('Pick a Spanish word first.', 'Chọn một từ tiếng Việt trước.'); return; }
-    if (sel.dataset.i === b.dataset.i) { sel.classList.remove('sel'); sel.classList.add('right'); b.classList.add('right'); SFX.play('ok'); sel = null; n++; $('#mfb').textContent = ''; if (n === pairs.length) { $('#mfb').innerHTML = `<span class="good">${L('Well done!', 'Giỏi lắm!')}</span>`; $('#mNextRow').hidden = false; $('#mNext').onclick = done; } }
+    if (b.classList.contains('right')) return; if (!sel) { $('#mfb').textContent = L('Pick a Spanish word first.', 'Elige primero una palabra en español.'); return; }
+    if (sel.dataset.i === b.dataset.i) { sel.classList.remove('sel'); sel.classList.add('right'); b.classList.add('right'); SFX.play('ok'); sel = null; n++; $('#mfb').textContent = ''; if (n === pairs.length) { $('#mfb').innerHTML = `<span class="good">${L('Well done!', '¡Muy bien!')}</span>`; $('#mNextRow').hidden = false; $('#mNext').onclick = done; } }
     else { SFX.play('bad'); b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 450); }
   });
 }
@@ -9564,13 +9564,13 @@ function quickItems(n) {
   });
 }
 function qInstr(q) {
-  if (q.type === 'word') return L('What does this word mean?', 'Từ này có nghĩa là gì?');
-  if (q.type === 'fill') return L('Choose the missing word', 'Chọn từ còn thiếu');
-  if (q.type === 'rev') return L('Which Spanish word means this?', 'Từ tiếng Việt nào có nghĩa này?');
-  return L('Choose the right answer', 'Chọn câu trả lời đúng');
+  if (q.type === 'word') return L('What does this word mean?', '¿Qué significa esta palabra?');
+  if (q.type === 'fill') return L('Choose the missing word', 'Elige la palabra que falta');
+  if (q.type === 'rev') return L('Which Spanish word means this?', '¿Qué palabra en español significa esto?');
+  return L('Choose the right answer', 'Elige la respuesta correcta');
 }
 function qHead(q, right) {
-  if (right) return q.type === 'word' ? L(`Correct! ${q.prompt} means "${q.answer}".`, `Đúng rồi! ${q.prompt} có nghĩa là "${q.answer}".`) : L('Correct!', 'Đúng rồi!');
+  if (right) return q.type === 'word' ? L(`Correct! ${q.prompt} means "${q.answer}".`, `Đúng rồi! ${q.prompt} có nghĩa là "${q.answer}".`) : L('Correct!', '¡Correcto!');
   if (q.type === 'word') return L(`Not quite. ${q.prompt} means "${q.answer}".`, `Chưa đúng. ${q.prompt} có nghĩa là "${q.answer}".`);
   if (q.type === 'fill') return L(`Not quite. The missing word is ${q.answer}.`, `Chưa đúng. Từ còn thiếu là ${q.answer}.`);
   return L(`Not quite. The answer is ${q.answer}.`, `Chưa đúng. Câu trả lời là ${q.answer}.`);
@@ -9581,10 +9581,10 @@ function runQs(items, o, done) {
 }
 function renderQ() {
   const z = QZ, q = z.queue[0], o = z.o;
-  const prompt = q.type === 'word' ? `<span class="bigword">${esc(q.prompt)}</span><button class="say" id="qSayW" aria-label="${L('Read the word aloud', 'Đọc to từ này')}">🔊</button>`
+  const prompt = q.type === 'word' ? `<span class="bigword">${esc(q.prompt)}</span><button class="say" id="qSayW" aria-label="${L('Read the word aloud', 'Leer la palabra en voz alta')}">🔊</button>`
     : q.type === 'rev' ? `<span>“${esc(q.prompt)}”</span>`
       : q.type === 'fill' ? glossHTML(q.prompt).replace('___', '<span class="blank" aria-label="blank"></span>') : glossHTML(q.prompt);
-  openOv(`<div class="card qcard"><div class="qtop"><span class="eyebrow">${esc(o.title)}</span><span class="qprog">${L(`${z.got} of ${z.n} done`, `Xong ${z.got}/${z.n}`)}</span></div><div class="qbar"><i style="width:${100 * z.got / z.n}%"></i></div>${o.sub ? `<p class="small">${esc(o.sub)}</p>` : ''}${o.letter ? `<button class="btn sm" id="qLetter">📜 ${L('Read the letter again', 'Đọc lại lá thư')}</button>` : ''}<p class="instr">${qInstr(q)}</p><div class="prompt ${q.type}" id="qPrompt">${prompt}</div>${q.type === 'fill' ? `<div class="listen"><button class="say listen-btn" id="qListen"><span aria-hidden="true">🔊</span><span>${L('Hear the sentence', 'Nghe câu')}</span></button></div>` : ''}<div class="options">${shuffle(q.options.slice()).map((t, i) => `<button class="opt" data-a="${esc(t)}"><kbd>${i + 1}</kbd><span>${esc(t)}</span></button>`).join('')}</div><div class="fb" id="fb" hidden><p class="fb-head" id="fbHead"></p><div class="pair"><div class="vi"><span class="lab">${L('Spanish', 'Tiếng Việt')}</span><p><button class="say" id="fbSay" aria-label="${L('Read the sentence aloud', 'Đọc to câu này')}">🔊</button><span>${glossHTML(q.vi)}</span></p></div><div class="enb"><span class="lab">${L('English', 'Tiếng Anh')}</span><p>${esc(q.en)}</p></div></div><button class="btn pri" id="fbNext"></button></div></div>`);
+  openOv(`<div class="card qcard"><div class="qtop"><span class="eyebrow">${esc(o.title)}</span><span class="qprog">${L(`${z.got} of ${z.n} done`, `Xong ${z.got}/${z.n}`)}</span></div><div class="qbar"><i style="width:${100 * z.got / z.n}%"></i></div>${o.sub ? `<p class="small">${esc(o.sub)}</p>` : ''}${o.letter ? `<button class="btn sm" id="qLetter">📜 ${L('Read the letter again', 'Leer la carta otra vez')}</button>` : ''}<p class="instr">${qInstr(q)}</p><div class="prompt ${q.type}" id="qPrompt">${prompt}</div>${q.type === 'fill' ? `<div class="listen"><button class="say listen-btn" id="qListen"><span aria-hidden="true">🔊</span><span>${L('Hear the sentence', 'Escuchar la frase')}</span></button></div>` : ''}<div class="options">${shuffle(q.options.slice()).map((t, i) => `<button class="opt" data-a="${esc(t)}"><kbd>${i + 1}</kbd><span>${esc(t)}</span></button>`).join('')}</div><div class="fb" id="fb" hidden><p class="fb-head" id="fbHead"></p><div class="pair"><div class="vi"><span class="lab">${L('Spanish', 'Español')}</span><p><button class="say" id="fbSay" aria-label="${L('Read the sentence aloud', 'Leer la frase en voz alta')}">🔊</button><span>${glossHTML(q.vi)}</span></p></div><div class="enb"><span class="lab">${L('English', 'Inglés')}</span><p>${esc(q.en)}</p></div></div><button class="btn pri" id="fbNext"></button></div></div>`);
   z.phase = 'ask'; ov.dataset.lock = '1';
   if (q.type === 'word') { setTimeout(() => { if (QZ === z && z.phase === 'ask') Speech.say(q.prompt, 5, 'q'); }, 300); $('#qSayW').onclick = () => Speech.say(q.prompt, 5, 'q'); }
   if (q.type === 'fill') $('#qListen').onclick = () => Speech.say(q.vi, 5, 'q');
@@ -9597,7 +9597,7 @@ function renderQ() {
 function peekLetter(id) {
   const nodes = [...ov.childNodes], cls = ov.className, qz = QZ, top = ov.scrollTop;
   nodes.forEach(n => n.remove()); QZ = null; Speech.stop();
-  showLetter(id, () => { ov.className = cls; ov.innerHTML = ''; nodes.forEach(n => ov.append(n)); ov.hidden = false; G.ov = 1; G.paused = true; QZ = qz; ov.scrollTop = top; }, false, L('Back to the questions', 'Quay lại câu hỏi'));
+  showLetter(id, () => { ov.className = cls; ov.innerHTML = ''; nodes.forEach(n => ov.append(n)); ov.hidden = false; G.ov = 1; G.paused = true; QZ = qz; ov.scrollTop = top; }, false, L('Back to the questions', 'Volver a las preguntas'));
 }
 function answerQ(btn) {
   const z = QZ; if (!z || z.phase !== 'ask') return; const q = z.queue[0], right = btn.dataset.a === q.answer;
@@ -9607,13 +9607,13 @@ function answerQ(btn) {
   const lb = $('#qListen'); if (lb) lb.parentNode.hidden = true;
   const fb = $('#fb'), h = $('#fbHead'), nb = $('#fbNext');
   h.textContent = qHead(q, right); h.className = 'fb-head ' + (right ? 'good' : 'bad'); fb.className = 'fb ' + (right ? 'good' : 'bad');
-  if (right) { z.got++; SFX.play('ok'); nb.textContent = z.queue.length <= 1 ? L('Finish', 'Xong') : L('Next question', 'Câu tiếp theo'); if (z.o.onRight) z.o.onRight(z); }
-  else { btn.classList.add('wrong'); SFX.play('bad'); nb.textContent = L('Got it. It will come round again', 'Hiểu rồi. Câu này sẽ quay lại sau'); }
+  if (right) { z.got++; SFX.play('ok'); nb.textContent = z.queue.length <= 1 ? L('Finish', 'Xong') : L('Next question', 'Siguiente pregunta'); if (z.o.onRight) z.o.onRight(z); }
+  else { btn.classList.add('wrong'); SFX.play('bad'); nb.textContent = L('Got it. It will come round again', 'Vale. Esta pregunta vuelve más tarde'); }
   fb.hidden = false; ov.querySelector('.qprog').textContent = L(`${z.got} of ${z.n} done`, `Xong ${z.got}/${z.n}`); ov.querySelector('.qbar i').style.width = (100 * z.got / z.n) + '%';
   fb.scrollIntoView({ block: 'nearest' });
   if (right) {
     const list = (q.type === 'word' ? [q.prompt, q.vi] : [q.vi]).filter((t, i, a) => t && a.indexOf(t) === i);
-    const label = nb.textContent, lock = () => { nb.disabled = true; nb.classList.add('vox-wait'); nb.textContent = '🔊 ' + L('Listen…', 'Đang đọc…'); };
+    const label = nb.textContent, lock = () => { nb.disabled = true; nb.classList.add('vox-wait'); nb.textContent = '🔊 ' + L('Listen…', 'Escucha…'); };
     const unlock = () => { if (QZ !== z) return; nb.disabled = false; nb.classList.remove('vox-wait'); nb.textContent = label; try { nb.focus(); } catch (e) { } };
     if (!settings.voice || !Speech.available()) return;
     lock(); setTimeout(() => { if (QZ !== z || z.phase !== 'fb') return; Speech.sayList(list, null, 5, unlock, 'a'); setTimeout(() => { if (!Speech.busy()) unlock(); }, 2500); }, 350);
@@ -9635,12 +9635,12 @@ addEventListener('keydown', e => {
 function quickQuiz(kind, need, done) {
   const heal = kind === 'heal';
   runQs(quickItems(need), {
-    title: heal ? L('Rest', 'Nghỉ ngơi') : L('Back on your feet', 'Đứng dậy'),
+    title: heal ? L('Rest', 'Descansar') : L('Back on your feet', 'De pie otra vez'),
     sub: heal ? L(`Answer ${need} correctly to get all your energy back.`, `Trả lời đúng ${need} câu để hồi đầy sức.`) : L(`You ran out of energy. Answer ${need} correctly to carry on.`, `Bạn hết sức rồi. Trả lời đúng ${need} câu để tiếp tục.`),
     onRight: z => { if (heal) P.hp = Math.min(hpMax(), P.hp + Math.ceil((hpMax() - P.hp) / Math.max(1, z.n - z.got + 1))); }
   }, () => { if (heal) P.hp = hpMax(); closeOv(); toast(heal ? '¡Estás fuerte otra vez!' : 'Ya estás de pie.', heal ? 'You feel strong again!' : 'You are back on your feet.'); tutEvent('healed'); done && done(); });
 }
-function updateHideBadge() { const n = healNeeded(), h = `${L('Having an iced tea', 'Đang uống trà đá')}<br>${n ? `□ ${L(`Rest: ${n} question${n > 1 ? 's' : ''}`, `Nghỉ ngơi: ${n} câu hỏi`)}<br>` : ''}△ ${L('Tea stall menu', 'Thực đơn quán')}<br>✕ ${L('Stand up', 'Đứng dậy')}`, b = $('#hidebadge'); if (b._h !== h) { b._h = h; b.innerHTML = h; } }
+function updateHideBadge() { const n = healNeeded(), h = `${L('Having an iced tea', 'Tomando un té con hielo')}<br>${n ? `□ ${L(`Rest: ${n} question${n > 1 ? 's' : ''}`, `Nghỉ ngơi: ${n} câu hỏi`)}<br>` : ''}△ ${L('Tea stall menu', 'La carta del puesto')}<br>✕ ${L('Stand up', 'Levantarse')}`, b = $('#hidebadge'); if (b._h !== h) { b._h = h; b.innerHTML = h; } }
 function playerDown() {
   if (G.ov) return; Speech.stop(); if (P.tea) standUp(); if (P.veh) { P.veh.v = 0; exitVehicle(); } P.mode = null; P.aim = false;
   quickQuiz('revive', 5, () => { P.hp = hpMax(); sendHome(); });
@@ -9664,9 +9664,9 @@ function busted() {
       : [['Antidisturbios. ¡Al suelo! No corras más.', 'Secret police. Get down! No more running.'], ['Ocho preguntas. Si fallas, otra vez. Empezamos.', 'Eight questions. Get one wrong and you answer it again. Begin.']];
   if (G.stats.fines > 2) lines.push(['¿Otra vez tú? Ya conozco tu cara.', 'You again? I almost know your face by heart.']);
   const vi = lines.map(l => l[0]).join(' '), en = lines.map(l => l[1]).join(' ');
-  openOv(`<div class="card story"><div class="eyebrow bad">${L('Caught', 'Bị bắt')} · ${esc(FORCE[lvl].vi)}</div><p>${glossHTML(vi)}</p><p class="en">${esc(en)}</p><div class="row"><button class="btn pri" id="cOk">${L('Start', 'Bắt đầu')}</button>${transBtn()}</div></div>`);
+  openOv(`<div class="card story"><div class="eyebrow bad">${L('Caught', 'Te han pillado')} · ${esc(FORCE[lvl].vi)}</div><p>${glossHTML(vi)}</p><p class="en">${esc(en)}</p><div class="row"><button class="btn pri" id="cOk">${L('Start', 'Empezar')}</button>${transBtn()}</div></div>`);
   wireTrans(ov); Speech.say(vi, 3);
-  $('#cOk').onclick = () => runQs(vocabItems(n), { title: L('Police questions', 'Công an hỏi'), sub: L(`Answer ${n} words correctly and they let you go.`, `Trả lời đúng ${n} từ thì được đi.`) }, () => {
+  $('#cOk').onclick = () => runQs(vocabItems(n), { title: L('Police questions', 'Preguntas de la policía'), sub: L(`Answer ${n} words correctly and they let you go.`, `Trả lời đúng ${n} từ thì được đi.`) }, () => {
     closeOv(); const b = pick([['Muy bien. Vete, ¡pero despacio!', 'Very good. Off you go, but go slowly!'], ['¡Todo correcto! La próxima vez no causes problemas.', "All correct! Don't cause trouble next time, OK?"], ['¡Tan buen estudiante y tan travieso!', 'So good at studying, and so naughty!']]);
     showSub(FORCE[lvl].vi, b[0], b[1]); Speech.say(b[0], 1); jobEvent('busted'); saveGame();
   });
@@ -9674,7 +9674,7 @@ function busted() {
 function gameComplete() {
   G.flags.done = true; G.ch = 5; Q.i = QUEST.length; G.flags.q = Q.i; saveGame(); const mins = Math.max(1, Math.round((G.stats.play || 0) / 60));
   story(OUTRO, 'See results', 'Ver resultados', () => {
-    openOv(`<div class="card"><div class="eyebrow">${L('Story complete', 'Hoàn thành câu chuyện')}</div><h2>${glossHTML('¡Has salvado la tienda de la abuela!')}</h2><p class="en">You saved Grandma's phở stall!</p><div class="stat"><div><b>${Object.keys(G.flags.letters || {}).length}</b>${L('letters read', 'lá thư')}</div><div><b>${Object.keys(G.flags.cards || {}).length}/${CARDS.length}</b>${L('word cards', 'thẻ từ')}</div><div><b>${G.coins}</b>${L('coins', 'xu')}</div><div><b>${G.stats.smashed}</b>${L('things knocked over', 'đồ bị đá đổ')}</div><div><b>${G.stats.fines}</b>${L('fines', 'lần bị phạt')}</div><div><b>${mins}</b>${L('minutes', 'phút')}</div></div><p class="small">${L('The town is yours now: find the rest of the word cards, ride the buffalo, and wear the Phở-Bot uniform from your bag.', 'Bây giờ thị trấn là của bạn: tìm hết thẻ từ, cưỡi trâu, và mặc đồng phục Phở-Bot trong túi.')}</p><div class="row"><button class="btn pri" id="eGo">${L('Keep exploring', 'Chơi tiếp trong thị trấn')}</button><button class="btn" id="eMenu">${L('Main menu', 'Màn hình chính')}</button></div></div>`);
+    openOv(`<div class="card"><div class="eyebrow">${L('Story complete', 'Historia completa')}</div><h2>${glossHTML('¡Has salvado la tienda de la abuela!')}</h2><p class="en">You saved Grandma's phở stall!</p><div class="stat"><div><b>${Object.keys(G.flags.letters || {}).length}</b>${L('letters read', 'cartas leídas')}</div><div><b>${Object.keys(G.flags.cards || {}).length}/${CARDS.length}</b>${L('word cards', 'tarjetas')}</div><div><b>${G.coins}</b>${L('coins', 'xu')}</div><div><b>${G.stats.smashed}</b>${L('things knocked over', 'cosas tiradas')}</div><div><b>${G.stats.fines}</b>${L('fines', 'multas')}</div><div><b>${mins}</b>${L('minutes', 'phút')}</div></div><p class="small">${L('The town is yours now: find the rest of the word cards, ride the buffalo, and wear the Phở-Bot uniform from your bag.', 'Ahora el pueblo es tuyo: busca las otras tarjetas, monta en el búfalo y ponte el uniforme de Phở-Bot de tu bolsa.')}</p><div class="row"><button class="btn pri" id="eGo">${L('Keep exploring', 'Seguir explorando')}</button><button class="btn" id="eMenu">${L('Main menu', 'Menú principal')}</button></div></div>`);
     Speech.say('¡Has salvado la tienda de la abuela!', 3);
     $('#eGo').onclick = () => { closeOv(); applyStage(); objectiveChanged(); }; $('#eMenu').onclick = () => { closeOv(true); toMenu(); };
   });
@@ -9697,10 +9697,10 @@ function settingsAnywhere() {
 const backToPause = () => { G.ov = 0; openPause(); };
 function openPause() {
   if (G.mode !== 'play' || G.ov) return;
-  openOv(`<div class="card"><div class="eyebrow">${L('Paused', 'Pausa')}</div><h2>Warlord · ${L('Chapter', 'Chương')} ${G.ch || 1}</h2><div class="row col">
-  <button class="btn pri" data-a="resume">${L('Resume', 'Tiếp tục')}</button><button class="btn" data-a="settings">${L('Settings', 'Ajustes')}</button>
-  <button class="btn" data-a="layout">${L('Move and resize buttons', 'Sửa vị trí và cỡ nút')}</button><button class="btn" data-a="help">${L('Controls', 'Cách chơi')}</button><button class="btn" data-a="tut">${L('Controls tutorial', 'Hướng dẫn điều khiển')}</button>
-  ${JOB.cur ? `<button class="btn" data-a="quit">${L('Give up this job', 'Bỏ việc này')}</button>` : ''}<button class="btn" data-a="menu">${L('Main menu', 'Màn hình chính')}</button></div></div>`);
+  openOv(`<div class="card"><div class="eyebrow">${L('Paused', 'Pausa')}</div><h2>Warlord · ${L('Chapter', 'Capítulo')} ${G.ch || 1}</h2><div class="row col">
+  <button class="btn pri" data-a="resume">${L('Resume', 'Continuar')}</button><button class="btn" data-a="settings">${L('Settings', 'Ajustes')}</button>
+  <button class="btn" data-a="layout">${L('Move and resize buttons', 'Mover y cambiar el tamaño de los botones')}</button><button class="btn" data-a="help">${L('Controls', 'Controles')}</button><button class="btn" data-a="tut">${L('Controls tutorial', 'Tutorial de controles')}</button>
+  ${JOB.cur ? `<button class="btn" data-a="quit">${L('Give up this job', 'Dejar este trabajo')}</button>` : ''}<button class="btn" data-a="menu">${L('Main menu', 'Menú principal')}</button></div></div>`);
   ov.querySelector('[data-a=resume]').onclick = () => closeOv();
   if (JOB.cur) ov.querySelector('[data-a=quit]').onclick = () => { closeOv(); jobQuit(false); };
   ov.querySelector('[data-a=settings]').onclick = () => openSettings(backToPause);
@@ -9713,23 +9713,23 @@ function openSettings(back) {
   const v = Speech.pick(), vName = v ? v.name : null;
   const row = (id, en, vi, on) => `<div class="set"><label for="${id}">${L(en, vi)}</label><input type="checkbox" id="${id}" ${on ? 'checked' : ''}></div>`;
   openOv(`<div class="card"><div class="eyebrow">${L('Settings', 'Ajustes')}</div>
-  <div class="set"><span>${L('Interface language', 'Ngôn ngữ giao diện')}</span><div class="seg"><button data-ui="en" class="${settings.ui !== 'vi' ? 'on' : ''}">English</button></div></div>
+  <div class="set"><span>${L('Interface language', 'Idioma de los menús')}</span><div class="seg"><button data-ui="en" class="${settings.ui !== 'vi' ? 'on' : ''}">English</button></div></div>
   ${row('sTr', 'Always show English translations', 'Mostrar siempre la traducción inglesa', settings.trans)}
-  <div class="set"><label for="sVV">🗣 ${L('Voice volume', 'Âm lượng giọng đọc')}</label><input type="range" id="sVV" min="0" max="1" step="0.05" value="${settings.voiceVol}"></div>
-  <div class="set"><label for="sMV">🎵 ${L('Music volume', 'Âm lượng nhạc')}</label><input type="range" id="sMV" min="0" max="1" step="0.05" value="${settings.musicVol}"></div>
-  <div class="set"><label for="sSV">💥 ${L('Sound effects volume', 'Âm lượng hiệu ứng')}</label><input type="range" id="sSV" min="0" max="1" step="0.05" value="${settings.sfxVol}"></div>
+  <div class="set"><label for="sVV">🗣 ${L('Voice volume', 'Volumen de la voz')}</label><input type="range" id="sVV" min="0" max="1" step="0.05" value="${settings.voiceVol}"></div>
+  <div class="set"><label for="sMV">🎵 ${L('Music volume', 'Volumen de la música')}</label><input type="range" id="sMV" min="0" max="1" step="0.05" value="${settings.musicVol}"></div>
+  <div class="set"><label for="sSV">💥 ${L('Sound effects volume', 'Volumen de los efectos')}</label><input type="range" id="sSV" min="0" max="1" step="0.05" value="${settings.sfxVol}"></div>
   ${row('sMus', 'Play music', 'Música', settings.music)}
-  <div class="set"><span>${L('Now playing', 'Đang phát')}: <b id="nowPlaying">${esc(Music.title() || L('starts after your first tap', 'bắt đầu sau lần chạm đầu tiên'))}</b><span class="small warn" id="musicMsg" style="display:block"${Music.msg ? '' : ' hidden'}>${esc(Music.msg || '')}</span></span><button class="btn sm" id="sNext">⏭ ${L('Next song', 'Bài tiếp')}</button></div>
+  <div class="set"><span>${L('Now playing', 'Suena ahora')}: <b id="nowPlaying">${esc(Music.title() || L('starts after your first tap', 'empieza cuando tocas la pantalla'))}</b><span class="small warn" id="musicMsg" style="display:block"${Music.msg ? '' : ' hidden'}>${esc(Music.msg || '')}</span></span><button class="btn sm" id="sNext">⏭ ${L('Next song', 'Siguiente canción')}</button></div>
   ${row('sVoice', 'Read Spanish aloud', 'Leer el español en voz alta', settings.voice)}
-  <div class="set"><label for="sRate">${L('Reading speed', 'Tốc độ đọc')}</label><input type="range" id="sRate" min="0.6" max="1.2" step="0.05" value="${settings.rate}"></div>
-  <div class="set"><span>${L('Voice', 'Giọng đọc')}: ${vName ? esc(vName) : `<b class="warn">${L('No Spanish voice on this device', 'Thiết bị này chưa có giọng tiếng Việt')}</b><span class="small" style="display:block">${L('iPhone/iPad: Settings › Accessibility › Spoken Content › Voices › Spanish › Mónica or Paulina. Android: Settings › Text-to-speech › Google › install Spanish.', 'iPhone/iPad: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt › Linh. Android: Cài đặt › Chuyển văn bản thành giọng nói › Google › cài tiếng Việt.')}</span>`}</span><button class="btn sm" id="sTest">🔊 ${L('Test', 'Thử')}</button></div>
+  <div class="set"><label for="sRate">${L('Reading speed', 'Velocidad de lectura')}</label><input type="range" id="sRate" min="0.6" max="1.2" step="0.05" value="${settings.rate}"></div>
+  <div class="set"><span>${L('Voice', 'Voz')}: ${vName ? esc(vName) : `<b class="warn">${L('No Spanish voice on this device', 'Este teléfono no tiene voz en español')}</b><span class="small" style="display:block">${L('iPhone/iPad: Settings › Accessibility › Spoken Content › Voices › Spanish › Mónica or Paulina. Android: Settings › Text-to-speech › Google › install Spanish.', 'iPhone/iPad: Ajustes › Accesibilidad › Contenido leído › Voces › Español › Mónica o Paulina. Android: Ajustes › Texto a voz › Google › instala el español.')}</span>`}</span><button class="btn sm" id="sTest">🔊 ${L('Test', 'Probar')}</button></div>
   ${row('sPr', 'Read action prompts aloud', 'Leer en voz alta las acciones', settings.prompts)}
   ${row('sBusy', 'Busy streets (turn off if slow)', 'Calles con mucha gente (apágalo si va lento)', settings.busy)}
   ${row('sSh', 'Shadows (turn off if slow)', 'Sombras (apágalo si va lento)', settings.shadows)}
   ${row('sOut', 'Cartoon outlines', 'Bordes de dibujos animados', settings.outline)}
   <div class="set"><label for="sStick">${L('Left stick sensitivity (movement)', 'Sensibilidad del joystick')}</label><input type="range" id="sStick" min="0.5" max="2.5" step="0.1" value="${settings.stick}"></div>
   <div class="set"><label for="sSens">${L('Right side sensitivity (looking around)', 'Sensibilidad de la cámara')}</label><input type="range" id="sSens" min="0.3" max="3" step="0.1" value="${settings.sens}"></div>
-  <div class="row"><button class="btn pri" id="sBack">${L('Done', 'Xong')}</button><button class="btn sm" id="sLayout">${L('Edit buttons', 'Sửa nút')}</button><button class="btn sm" id="sWipe">${L('Erase progress', 'Xóa tiến trình')}</button></div></div>`);
+  <div class="row"><button class="btn pri" id="sBack">${L('Done', 'Xong')}</button><button class="btn sm" id="sLayout">${L('Edit buttons', 'Mover botones')}</button><button class="btn sm" id="sWipe">${L('Erase progress', 'Borrar la partida')}</button></div></div>`);
   const on = (id, k) => $(id).oninput = $(id).onchange = e => { settings[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; saveSettings(); if (k === 'musicVol' || k === 'music') { Music.started ? Music.play() : Music.start(); Music.apply(); } if (k === 'sfxVol') SFX.setVol(settings.sfxVol); };
   $('#sSV').addEventListener('change', () => SFX.play('tap'));
   on('#sTr', 'trans'); on('#sVV', 'voiceVol'); on('#sMV', 'musicVol'); on('#sSV', 'sfxVol'); on('#sMus', 'music');
@@ -9740,35 +9740,35 @@ function openSettings(back) {
   settingsOpen = true; ov.dataset.lock = '1';
   $('#sBack').onclick = () => back ? back() : closeOv();
   $('#sLayout').onclick = () => openEditor(() => back && back());
-  $('#sWipe').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { store.del('save'); b.textContent = L('Erased', 'Đã xóa'); $('#mContinue').hidden = true; } else { b.dataset.sure = 1; b.textContent = L('Tap again to erase', 'Bấm lần nữa để xóa'); } };
+  $('#sWipe').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { store.del('save'); b.textContent = L('Erased', 'Borrada'); $('#mContinue').hidden = true; } else { b.dataset.sure = 1; b.textContent = L('Tap again to erase', 'Toca otra vez para borrar'); } };
 }
 function openHelp(back) {
   const rows = [
-    ['Left thumb', 'Tay trái', 'Walk. Push all the way to run. In a vehicle: steer.', 'Andar. Empuja del todo para correr. En un vehículo: girar a la izquierda o a la derecha.'],
+    ['Left thumb', 'Pulgar izquierdo', 'Walk. Push all the way to run. In a vehicle: steer.', 'Andar. Empuja del todo para correr. En un vehículo: girar a la izquierda o a la derecha.'],
     ['Swipe up', 'Deslizar hacia arriba', 'Look closely (first person). Swipe up again or press △ to stop.', 'Mirar bien (primera persona). Desliza otra vez o pulsa △ para dejarlo.'],
     ['Swipe down', 'Deslizar hacia abajo', 'Crouch. Keep your thumb on the screen for a second to lie flat and crawl. Animals are less afraid of you low down.', 'Agacharse. Deja el dedo un segundo en la pantalla para tumbarte y gatear. Cuando estás abajo, los animales tienen menos miedo.'],
     ['Swipe left / right', 'Deslizar a izquierda / derecha', 'Dodge to the side.', 'Esquivar hacia un lado.'],
-    ['Slow drag (right side)', 'Kéo chậm (bên phải)', 'Turn the camera.', 'Xoay camera.'],
+    ['Slow drag (right side)', 'Arrastrar despacio (lado derecho)', 'Turn the camera.', 'Girar la cámara.'],
     ['Clockwise circle', 'Círculo en el sentido del reloj', 'With a gun: look down its sight (first person, zoomed in); circle again or press ✕ to stop. Every gun has its own sight. Without a gun: next song. Wobbly circles are fine.', 'Con un arma: mirar por la mira (primera persona, con zoom); otro círculo o ✕ para salir. Cada arma tiene su mira. Sin arma: la siguiente canción. Los círculos no tienen que ser perfectos.'],
     ['Anticlockwise circle', 'Círculo al revés', 'With a gun: reload (an empty gun also reloads by itself). Without a gun: whistle for your Cub. In a vehicle: headlights.', 'Con un arma: recargar (un arma vacía también recarga sola). Sin arma: silbar a tu moto. En un vehículo: las luces.'],
-    ['✕', '✕', 'While aiming or looking through a sight: put the gun away. Otherwise, action: talk, pick up, sit down for tea, get on any vehicle (even a moving one), read shop signs and notices. In a vehicle: hold to drive.', 'Hành động: nói chuyện, nhặt, ngồi uống trà, lên bất kỳ xe nào (kể cả xe đang chạy), đọc biển hiệu và thông báo. Trên xe: giữ để chạy.'],
-    ['□', '□', 'Tap once to aim, again to throw or fire what you hold (hold it with the rifle). At a tea stall: answer questions to rest. In a vehicle: brake or reverse; hold it while steering at speed to drift.', 'Bấm một lần để ngắm, lần nữa để ném hoặc bắn (giữ nút với súng trường). Ở quán trà: trả lời câu hỏi để nghỉ. Trên xe: phanh hoặc lùi; giữ nút khi đang đánh lái lúc chạy nhanh để drift.'],
-    ['○', '○', 'Throw or set your second weapon (grenade, molotov, smoke, flash bang, sticky bomb, dynamite or mine; choose it in the bag). With none: peck. Press twice quickly to slap with your wings (harder, and it knocks people over). In a car: horn. On a motorbike: hold for a wheelie (tap for the horn). In a wheelie the bike takes off from the smallest bump, and letting go at speed makes it hop.', 'Mổ. Bấm nhanh hai lần để tát bằng cánh (mạnh hơn, làm người ta ngã). Trên ô tô: bóp còi. Trên xe máy: giữ để bốc đầu (bấm nhanh để bóp còi). Khi bốc đầu, xe bay lên ở mọi chỗ gồ ghề, và thả nút khi đang chạy nhanh thì xe nảy lên.'],
-    ['△', '△', 'Jump; press again in the air to flap. Lying down: crouch, then stand, then jump (three quick taps). In a vehicle: get off.', 'Nhảy; bấm lần nữa khi đang nhảy để vỗ cánh. Khi nằm: ngồi dậy, đứng dậy, rồi nhảy (bấm nhanh ba lần). Trên xe: xuống xe.'],
-    ['Bag', 'Túi', 'Map, things to use, objects, clothes, letters, word cards.', 'Bản đồ, đồ dùng, đồ vật, quần áo, thư, thẻ từ.']
+    ['✕', '✕', 'While aiming or looking through a sight: put the gun away. Otherwise, action: talk, pick up, sit down for tea, get on any vehicle (even a moving one), read shop signs and notices. In a vehicle: hold to drive.', 'Al apuntar o mirar por la mira: guardar el arma. Si no: acción: hablar, recoger, sentarse a tomar té, subir a cualquier vehículo (aunque se mueva), leer letreros y avisos. En un vehículo: mantén pulsado para conducir.'],
+    ['□', '□', 'Tap once to aim, again to throw or fire what you hold (hold it with the rifle). At a tea stall: answer questions to rest. In a vehicle: brake or reverse; hold it while steering at speed to drift.', 'Toca una vez para apuntar y otra para lanzar o disparar (mantén pulsado con el rifle). En un puesto de té: responde preguntas para descansar. En un vehículo: frenar o ir marcha atrás; mantén pulsado al girar rápido para derrapar.'],
+    ['○', '○', 'Throw or set your second weapon (grenade, molotov, smoke, flash bang, sticky bomb, dynamite or mine; choose it in the bag). With none: peck. Press twice quickly to slap with your wings (harder, and it knocks people over). In a car: horn. On a motorbike: hold for a wheelie (tap for the horn). In a wheelie the bike takes off from the smallest bump, and letting go at speed makes it hop.', 'Lanza o pon tu segunda arma (granada, cóctel molotov, humo, aturdidora, bomba lapa, dinamita o mina; elígela en la bolsa). Sin ella: picar. Pulsa dos veces rápido para dar una bofetada con las alas (más fuerte, tira a la gente). En un coche: claxon. En una moto: mantén pulsado para hacer un caballito (toca rápido para el claxon).'],
+    ['△', '△', 'Jump; press again in the air to flap. Lying down: crouch, then stand, then jump (three quick taps). In a vehicle: get off.', 'Saltar; pulsa otra vez en el aire para aletear. Tumbado: agacharse, levantarse y saltar (tres toques rápidos). En un vehículo: bajarse.'],
+    ['Bag', 'Bolsa', 'Map, things to use, objects, clothes, letters, word cards.', 'Mapa, cosas para usar, objetos, ropa, cartas, tarjetas.']
   ];
   const keys = [
-    ['W / S', 'Walk forward / back (hold Shift to run). In a vehicle: drive / brake.', 'Đi tới / đi lùi (giữ Shift để chạy). Trên xe: chạy / phanh.'], ['A / D', 'Turn left / right. The camera turns with you, so you never need the mouse. In a vehicle: steer.', 'Xoay trái / phải. Camera xoay theo bạn, nên không cần chuột. Trên xe: lái.'], ['Arrow keys', 'The same as W A S D.', 'Giống W A S D.'],
-    ['U', '△ jump / get up / get off', '△ nhảy / đứng dậy / xuống xe'], ['H', '□ aim, throw, fire (while aiming, W A S D aims) / brake, drift', '□ ngắm, ném, bắn (khi ngắm, W A S D để ngắm) / phanh, drift'], ['J', '✕ action, read signs / drive', '✕ hành động, đọc biển / chạy xe'], ['K', '○ peck (twice: slap) / horn; on a motorbike hold for a wheelie', '○ mổ (hai lần: tát) / còi; trên xe máy giữ để bốc đầu'],
-    ['Space + U', 'Swipe up: look closely (first person)', 'Vuốt lên: nhìn kỹ'], ['Space + J', 'Swipe down: crouch; hold J for a second to lie flat', 'Vuốt xuống: ngồi xổm; giữ J một giây để nằm sấp'], ['Space + H / K', 'Swipe left / right: dodge', 'Vuốt trái / phải: né'],
-    ['G', 'Clockwise circle: next song', 'Vẽ vòng thuận: đổi bài hát'], ['B', 'Anticlockwise circle: whistle / headlights', 'Vẽ vòng ngược: huýt sáo / đèn'], ['Mouse drag', 'Also turns the camera, if you like (click = □)', 'Cũng xoay camera, nếu bạn thích (nhấp chuột = □)'], ['I / Tab', 'Bag', 'Túi'], ['Esc', 'Pause', 'Pausa'], ['1–4, Enter', 'Answer questions, next', 'Trả lời câu hỏi, tiếp']
+    ['W / S', 'Walk forward / back (hold Shift to run). In a vehicle: drive / brake.', 'Andar hacia delante / atrás (mantén Shift para correr). En un vehículo: acelerar / frenar.'], ['A / D', 'Turn left / right. The camera turns with you, so you never need the mouse. In a vehicle: steer.', 'Girar a la izquierda / derecha. La cámara gira contigo, así que no necesitas el ratón. En un vehículo: girar.'], ['Arrow keys', 'The same as W A S D.', 'Igual que W A S D.'],
+    ['U', '△ jump / get up / get off', '△ saltar / levantarse / bajarse'], ['H', '□ aim, throw, fire (while aiming, W A S D aims) / brake, drift', '□ apuntar, lanzar, disparar (al apuntar, W A S D apunta) / frenar, derrapar'], ['J', '✕ action, read signs / drive', '✕ acción, leer letreros / conducir'], ['K', '○ peck (twice: slap) / horn; on a motorbike hold for a wheelie', '○ picar (dos veces: bofetada) / claxon; en moto, mantén pulsado para el caballito'],
+    ['Space + U', 'Swipe up: look closely (first person)', 'Deslizar arriba: mirar bien'], ['Space + J', 'Swipe down: crouch; hold J for a second to lie flat', 'Deslizar abajo: agacharse; mantén J un segundo para tumbarte'], ['Space + H / K', 'Swipe left / right: dodge', 'Deslizar a los lados: esquivar'],
+    ['G', 'Clockwise circle: next song', 'Círculo en el sentido del reloj: siguiente canción'], ['B', 'Anticlockwise circle: whistle / headlights', 'Círculo al revés: silbar / luces'], ['Mouse drag', 'Also turns the camera, if you like (click = □)', 'También gira la cámara, si quieres (clic = □)'], ['I / Tab', 'Bag', 'Bolsa'], ['Esc', 'Pause', 'Pausa'], ['1–4, Enter', 'Answer questions, next', 'Responder preguntas, seguir']
   ];
   const sym = { '✕': 'var(--crs)', '□': 'var(--sqr)', '○': 'var(--cir)', '△': 'var(--tri)' };
-  openOv(`<div class="card help"><div class="eyebrow">${L('Controls', 'Cách chơi')}</div><h2>${L('Walk, drive, and read everything', 'Đi bộ, lái xe, và đọc mọi thứ')}</h2>
-  <h3>${L('Phone', 'Điện thoại')}</h3><table>${rows.map(r => `<tr><td${sym[r[0]] ? ` style="color:${sym[r[0]]}"` : ''}>${L(r[0], r[1])}</td><td>${L(r[2], r[3])}</td></tr>`).join('')}</table>
-  <h3>${L('Keyboard', 'Bàn phím')}</h3><table>${keys.map(k => `<tr><td>${k[0]}</td><td>${L(k[1], k[2])}</td></tr>`).join('')}</table>
-  <h3>${L('Rules', 'Quy tắc')}</h3><p>${L('The compass points to your goal. People with a star over their head have a side job for you. The yellow bar under your energy fills when you hurt people: pecking, slapping, throwing things at them, running them over, crashing into cars. It drains again if you behave. Hurt too many people too quickly and the police come; the compass flashes red, so get far away and stay away for twelve seconds. If they catch you, you answer five vocabulary questions before they let you go. To get your energy back, sit at an iced-tea stall (✕) and press □ to answer questions. Blue cards teach new words, and those words come back in the questions. Tap any Spanish word to see what it means.', 'La bàn chỉ đường. Ai có ngôi sao trên đầu là có việc làm thêm cho bạn. Thanh màu vàng đầy lên khi bạn làm đau người khác: mổ, tát, ném đồ, đâm người, đâm xe. Nếu bạn ngoan, nó sẽ giảm dần. Làm đau nhiều người quá nhanh thì công an đến; la bàn nháy đỏ, hãy chạy thật xa và trốn mười hai giây. Nếu bị bắt, bạn phải trả lời năm câu hỏi từ vựng. Để hồi sức, ngồi ở quán trà đá (✕) rồi bấm □ để trả lời câu hỏi. Thẻ màu xanh dạy từ mới, và các từ đó sẽ quay lại trong câu hỏi. Chạm vào một từ tiếng Việt để xem nghĩa.')}</p>
-  <div class="row"><button class="btn pri" id="hBack">${L('Done', 'Xong')}</button></div></div>`);
+  openOv(`<div class="card help"><div class="eyebrow">${L('Controls', 'Controles')}</div><h2>${L('Walk, drive, and read everything', 'Camina, conduce y lee todo')}</h2>
+  <h3>${L('Phone', 'Teléfono')}</h3><table>${rows.map(r => `<tr><td${sym[r[0]] ? ` style="color:${sym[r[0]]}"` : ''}>${L(r[0], r[1])}</td><td>${L(r[2], r[3])}</td></tr>`).join('')}</table>
+  <h3>${L('Keyboard', 'Teclado')}</h3><table>${keys.map(k => `<tr><td>${k[0]}</td><td>${L(k[1], k[2])}</td></tr>`).join('')}</table>
+  <h3>${L('Rules', 'Reglas')}</h3><p>${L('The compass points to your goal. People with a star over their head have a side job for you. The yellow bar under your energy fills when you hurt people: pecking, slapping, throwing things at them, running them over, crashing into cars. It drains again if you behave. Hurt too many people too quickly and the police come; the compass flashes red, so get far away and stay away for twelve seconds. If they catch you, you answer five vocabulary questions before they let you go. To get your energy back, sit at an iced-tea stall (✕) and press □ to answer questions. Blue cards teach new words, and those words come back in the questions. Tap any Spanish word to see what it means.', 'La brújula señala tu objetivo. Las personas con una estrella encima tienen un trabajo para ti. La barra amarilla bajo tu energía sube cuando haces daño a la gente: picar, abofetear, tirarles cosas, atropellarlos, chocar con coches. Baja otra vez si te portas bien. Si haces daño a mucha gente muy rápido, viene la policía; la brújula parpadea en rojo, así que vete lejos y quédate lejos doce segundos. Si te pillan, respondes cinco preguntas de vocabulario antes de que te dejen ir. Para recuperar tu energía, siéntate en un puesto de té (✕) y pulsa □ para responder preguntas. Las tarjetas azules enseñan palabras nuevas, y esas palabras vuelven en las preguntas. Toca cualquier palabra en español para ver qué significa.')}</p>
+  <div class="row"><button class="btn pri" id="hBack">${L('Done', 'Listo')}</button></div></div>`);
   $('#hBack').onclick = () => back ? back() : closeOv();
 }
 
@@ -9783,38 +9783,38 @@ addEventListener('keydown', () => { if (lastInput !== 'key') { lastInput = 'key'
 
 // t: touch wording, k: keyboard wording; each [Vietnamese, English]. h: the control to use [touch, keyboard].
 const TUT_STEPS = [
-  { id: 'look', t: ['Kéo chậm ngón cái phải trên màn hình để nhìn xung quanh.', 'Slowly drag your right thumb across the screen to look around.'], k: ['Bấm A hoặc D để xoay camera và nhìn xung quanh.', 'Press A or D to turn the camera and look around.'], h: ['Kéo chậm bên phải · Slow drag, right side', 'A / D'],
+  { id: 'look', t: ['Arrastra despacio el pulgar derecho por la pantalla para mirar alrededor.', 'Slowly drag your right thumb across the screen to look around.'], k: ['Pulsa A o D para girar la cámara y mirar alrededor.', 'Press A or D to turn the camera and look around.'], h: ['Arrastrar despacio a la derecha · Slow drag, right side', 'A / D'],
     test: s => s.acc > 0.6 },
-  { id: 'move', t: ['Dùng ngón cái trái để đi. Đẩy hết cỡ để chạy.', 'Use your left thumb to walk. Push all the way to run.'], k: ['Bấm W để đi về phía trước và S để đi về phía sau. Giữ Shift để chạy.', 'Press W to walk forward and S to walk back. Hold Shift to run.'], h: ['Ngón cái trái · Left thumb', 'W / S (+ Shift)'],
+  { id: 'move', t: ['Usa el pulgar izquierdo para andar. Empuja del todo para correr.', 'Use your left thumb to walk. Push all the way to run.'], k: ['Pulsa W para ir hacia delante y S para ir hacia atrás. Mantén Shift para correr.', 'Press W to walk forward and S to walk back. Hold Shift to run.'], h: ['Ngón cái trái · Left thumb', 'W / S (+ Shift)'],
     test: s => Math.hypot(P.x - s.x0, P.z - s.z0) > 3 },
-  { id: 'crouch', t: ['Vuốt xuống bằng ngón cái phải để ngồi xổm. Giữ ngón tay một giây để nằm sấp và bò như người nhái.', 'Swipe down with your right thumb to crouch. Keep your thumb down for a second to lie flat and crawl like a frogman.'], k: ['Giữ phím cách và bấm J để ngồi xổm. Giữ J thêm một giây để nằm sấp và bò như người nhái.', 'Hold Space and press J to crouch. Keep holding J for a second to lie flat and crawl like a frogman.'], h: ['Vuốt xuống · Swipe down', 'Space + J'],
+  { id: 'crouch', t: ['Desliza hacia abajo con el pulgar derecho para agacharte. Deja el dedo un segundo para tumbarte y gatear como un buzo.', 'Swipe down with your right thumb to crouch. Keep your thumb down for a second to lie flat and crawl like a frogman.'], k: ['Mantén la barra espaciadora y pulsa J para agacharte. Mantén J un segundo más para tumbarte y gatear como un buzo.', 'Hold Space and press J to crouch. Keep holding J for a second to lie flat and crawl like a frogman.'], h: ['Deslizar abajo · Swipe down', 'Space + J'],
     test: () => P.stance !== 'stand' },
-  { id: 'jump', t: ['Bấm △ để đứng dậy từng bước: ngồi, đứng, rồi nhảy. Khi đang nhảy, bấm △ lần nữa để vỗ cánh.', 'Press △ to get up a step at a time: crouch, stand, then jump. In the air, press △ again to flap your wings.'], k: ['Bấm U để đứng dậy từng bước: ngồi, đứng, rồi nhảy. Khi đang nhảy, bấm U lần nữa để vỗ cánh.', 'Press U (△) to get up a step at a time: crouch, stand, then jump. In the air, press U again to flap your wings.'], h: ['△', 'U = △'],
+  { id: 'jump', t: ['Pulsa △ para levantarte paso a paso: sentarte, ponerte de pie y saltar. En el aire, pulsa △ otra vez para aletear.', 'Press △ to get up a step at a time: crouch, stand, then jump. In the air, press △ again to flap your wings.'], k: ['Pulsa U para levantarte paso a paso: sentarte, ponerte de pie y saltar. En el aire, pulsa U otra vez para aletear.', 'Press U (△) to get up a step at a time: crouch, stand, then jump. In the air, press U again to flap your wings.'], h: ['△', 'U = △'],
     test: () => P.air && P.y - groundY(P.x, P.z) > 0.15 },
-  { id: 'dodge', t: ['Vuốt sang trái hoặc sang phải để né sang một bên. Xe ở đây chạy rất ẩu.', 'Swipe left or right to dodge to the side. People drive wildly here.'], k: ['Giữ phím cách và bấm H hoặc K để né sang một bên. Xe ở đây chạy rất ẩu.', 'Hold Space and press H or K to dodge to the side. People drive wildly here.'], h: ['Vuốt trái / phải · Swipe left / right', 'Space + H / K'],
+  { id: 'dodge', t: ['Desliza a la izquierda o a la derecha para esquivar. Aquí los coches van muy locos.', 'Swipe left or right to dodge to the side. People drive wildly here.'], k: ['Mantén la barra espaciadora y pulsa H o K para esquivar. Aquí los coches van muy locos.', 'Hold Space and press H or K to dodge to the side. People drive wildly here.'], h: ['Deslizar a los lados · Swipe left / right', 'Space + H / K'],
     test: () => P.dodgeT > 0 },
-  { id: 'dep', t: ['Có một chiếc dép ở trước quán phở. Đến gần và bấm ✕ để nhặt.', 'There is a flip-flop in front of the phở stall. Go close and press ✕ to pick it up.'], k: ['Có một chiếc dép ở trước quán phở. Đến gần và bấm J để nhặt.', 'There is a flip-flop in front of the phở stall. Go close and press J (✕) to pick it up.'], h: ['✕', 'J = ✕'],
+  { id: 'dep', t: ['Hay una chancla delante del puesto de phở. Acércate y pulsa ✕ para cogerla.', 'There is a flip-flop in front of the phở stall. Go close and press ✕ to pick it up.'], k: ['Hay una chancla delante del puesto de phở. Acércate y pulsa J para cogerla.', 'There is a flip-flop in front of the phở stall. Go close and press J (✕) to pick it up.'], h: ['✕', 'J = ✕'],
     start: () => { if (!inv.has('dep') && !PK.items.some(i => i.item === 'dep' && pdist(i.x, i.z) < 25)) addItem('dep', -2.4, -45.6); }, test: () => inv.has('dep') },
-  { id: 'throw', t: ['Bấm □ một lần để ngắm. Bấm □ lần nữa để ném dép. Ném xong thì nhặt lại nhé.', 'Press □ once to aim. Press □ again to throw the flip-flop. Pick it up again afterwards.'], k: ['Bấm H một lần để ngắm. Bấm A hoặc D để xoay. Bấm H lần nữa để ném dép. Ném xong thì nhặt lại nhé.', 'Press H (□) once to aim. Press A or D to turn. Press H again to throw the flip-flop. Pick it up again afterwards.'], h: ['□ … □', 'H = □'],
+  { id: 'throw', t: ['Pulsa □ una vez para apuntar. Pulsa □ otra vez para lanzar la chancla. Después, recógela.', 'Press □ once to aim. Press □ again to throw the flip-flop. Pick it up again afterwards.'], k: ['Pulsa H una vez para apuntar. Pulsa A o D para girar. Pulsa H otra vez para lanzar la chancla. Después, recógela.', 'Press H (□) once to aim. Press A or D to turn. Press H again to throw the flip-flop. Pick it up again afterwards.'], h: ['□ … □', 'H = □'],
     start: () => { if (inv.has('dep')) inv.pri = 'dep'; }, test: s => s.ev.throw, skipIf: () => !inv.has('dep') },
-  { id: 'kick', t: ['Bấm ○ để mổ. Mổ ghế, thùng hoặc biển quảng cáo để tìm xu.', 'Press ○ to peck. Peck stools, crates or advertising boards to find coins.'], k: ['Bấm K để mổ. Mổ ghế, thùng hoặc biển quảng cáo để tìm xu.', 'Press K (○) to peck. Peck stools, crates or advertising boards to find coins.'], h: ['○', 'K = ○'],
+  { id: 'kick', t: ['Pulsa ○ para picar. Pica sillas, cajas o carteles para encontrar monedas.', 'Press ○ to peck. Peck stools, crates or advertising boards to find coins.'], k: ['Pulsa K para picar. Pica sillas, cajas o carteles para encontrar monedas.', 'Press K (○) to peck. Peck stools, crates or advertising boards to find coins.'], h: ['○', 'K = ○'],
     test: s => s.ev.press_o },
-  { id: 'slap', t: ['Bấm ○ thật nhanh hai lần để tát bằng cánh. Tát mạnh hơn mổ.', 'Press ○ twice, quickly, to slap with your wings. A slap is stronger than a peck.'], k: ['Bấm K thật nhanh hai lần để tát bằng cánh. Tát mạnh hơn mổ.', 'Press K (○) twice, quickly, to slap with your wings. A slap is stronger than a peck.'], h: ['○ ○', 'K K = ○ ○'],
+  { id: 'slap', t: ['Pulsa ○ dos veces muy rápido para dar una bofetada con las alas. Es más fuerte que picar.', 'Press ○ twice, quickly, to slap with your wings. A slap is stronger than a peck.'], k: ['Pulsa K dos veces muy rápido para dar una bofetada con las alas. Es más fuerte que picar.', 'Press K (○) twice, quickly, to slap with your wings. A slap is stronger than a peck.'], h: ['○ ○', 'K K = ○ ○'],
     test: s => s.ev.slap },
-  { id: 'tri', t: ['Đứng gần một cửa hàng và bấm ✕ để đọc biển hiệu. Vuốt lên để nhìn kỹ; vuốt lên lần nữa để thôi nhìn.', 'Stand near a shop and press ✕ to read its sign. Swipe up to look closely; swipe up again to stop.'], k: ['Đứng gần một cửa hàng và bấm J để đọc biển hiệu. Giữ phím cách và bấm U để nhìn kỹ; làm lại để thôi nhìn.', 'Stand near a shop and press J (✕) to read its sign. Hold Space and press U to look closely; do it again to stop.'], h: ['✕ · Vuốt lên', 'J · Space + U'],
+  { id: 'tri', t: ['Ponte cerca de una tienda y pulsa ✕ para leer el letrero. Desliza hacia arriba para mirar bien; otra vez para dejar de mirar.', 'Stand near a shop and press ✕ to read its sign. Swipe up to look closely; swipe up again to stop.'], k: ['Ponte cerca de una tienda y pulsa J para leer el letrero. Mantén la barra espaciadora y pulsa U para mirar bien; repite para dejar de mirar.', 'Stand near a shop and press J (✕) to read its sign. Hold Space and press U to look closely; do it again to stop.'], h: ['✕ · Deslizar arriba', 'J · Space + U'],
     test: s => { if (P.mode === 'fp') s.seen = true; return (s.ev.read && !G.ov) || (s.seen && !P.mode); } },
-  { id: 'circles', t: ['Vẽ một vòng tròn theo chiều kim đồng hồ để đổi bài hát. Vẽ ngược chiều kim đồng hồ để huýt sáo gọi xe của bạn. Bạn chưa có xe, nhưng hãy thử cả hai.', 'Draw a clockwise circle to change the song. Draw an anticlockwise circle to whistle for your vehicle. You have no vehicle yet, but try both.'], k: ['Bấm G để vẽ vòng tròn thuận chiều: đổi bài hát. Bấm B để vẽ vòng tròn ngược chiều: huýt sáo gọi xe của bạn. Bạn chưa có xe, nhưng hãy thử cả hai.', 'Press G for a clockwise circle: change the song. Press B for an anticlockwise circle: whistle for your vehicle. You have no vehicle yet, but try both.'], h: ['↻ … ↺', 'G = ↻ · B = ↺'],
+  { id: 'circles', t: ['Dibuja un círculo en el sentido del reloj para cambiar de canción. Al revés, para silbar a tu moto. Todavía no tienes moto, pero prueba los dos.', 'Draw a clockwise circle to change the song. Draw an anticlockwise circle to whistle for your vehicle. You have no vehicle yet, but try both.'], k: ['Pulsa G para el círculo en el sentido del reloj: cambiar de canción. Pulsa B para el círculo al revés: silbar a tu moto. Todavía no tienes moto, pero prueba los dos.', 'Press G for a clockwise circle: change the song. Press B for an anticlockwise circle: whistle for your vehicle. You have no vehicle yet, but try both.'], h: ['↻ … ↺', 'G = ↻ · B = ↺'],
     test: s => s.ev.g_cw && s.ev.g_ccw, quiet: true },
-  { id: 'bag', t: ['Bấm nút Túi để mở túi đồ. Trong túi có bản đồ, đồ dùng, đồ vật, quần áo, thư và thẻ từ. Đóng túi để tiếp tục.', 'Tap the Bag button to open your bag. It holds the map, things to use, objects, clothes, letters and word cards. Close it to carry on.'], k: ['Bấm I hoặc Tab để mở túi đồ. Trong túi có bản đồ, đồ dùng, đồ vật, quần áo, thư và thẻ từ. Bấm lần nữa để đóng túi.', 'Press I or Tab to open your bag. It holds the map, things to use, objects, clothes, letters and word cards. Press it again to close the bag.'], h: ['Túi · Bag', 'I / Tab'],
+  { id: 'bag', t: ['Pulsa el botón Bolsa para abrir tu bolsa. Dentro hay un mapa, cosas para usar, objetos, ropa, cartas y tarjetas. Ciérrala para seguir.', 'Tap the Bag button to open your bag. It holds the map, things to use, objects, clothes, letters and word cards. Close it to carry on.'], k: ['Pulsa I o Tab para abrir tu bolsa. Dentro hay un mapa, cosas para usar, objetos, ropa, cartas y tarjetas. Pulsa otra vez para cerrarla.', 'Press I or Tab to open your bag. It holds the map, things to use, objects, clothes, letters and word cards. Press it again to close the bag.'], h: ['Túi · Bag', 'I / Tab'],
     test: s => s.ev.inv && !G.ov },
-  { id: 'sit', t: ['Tìm quán trà đá cạnh quán phở, chỗ cái ô màu cam. Đến gần cái ghế đỏ và bấm ✕ để ngồi.', 'Find the iced-tea stall beside the phở stall, by the orange umbrella. Go close to the red stool and press ✕ to sit.'], k: ['Tìm quán trà đá cạnh quán phở, chỗ cái ô màu cam. Đến gần cái ghế đỏ và bấm J để ngồi.', 'Find the iced-tea stall beside the phở stall, by the orange umbrella. Go close to the red stool and press J (✕) to sit.'], h: ['✕', 'J = ✕'],
+  { id: 'sit', t: ['Busca el puesto de té con hielo al lado del puesto de phở, junto a la sombrilla naranja. Acércate al taburete rojo y pulsa ✕ para sentarte.', 'Find the iced-tea stall beside the phở stall, by the orange umbrella. Go close to the red stool and press ✕ to sit.'], k: ['Busca el puesto de té con hielo al lado del puesto de phở, junto a la sombrilla naranja. Acércate al taburete rojo y pulsa J para sentarte.', 'Find the iced-tea stall beside the phở stall, by the orange umbrella. Go close to the red stool and press J (✕) to sit.'], h: ['✕', 'J = ✕'],
     test: () => !!P.tea },
-  { id: 'heal', t: ['Khi mệt, hãy ngồi uống trà đá rồi bấm □ để trả lời câu hỏi và hồi sức. Bây giờ bấm ✕ để đứng dậy.', 'When you are tired, sit down for an iced tea, then press □ to answer questions and get your energy back. Now press ✕ to stand up.'], k: ['Khi mệt, hãy ngồi uống trà đá rồi bấm H để trả lời câu hỏi và hồi sức. Bây giờ bấm J để đứng dậy.', 'When you are tired, sit down for an iced tea, then press H (□) to answer questions and get your energy back. Now press J (✕) to stand up.'], h: ['□ = nghỉ · rest   ✕ = đứng dậy · stand up', 'H = nghỉ · rest   J = đứng dậy · stand up'],
+  { id: 'heal', t: ['Cuando estés cansado, siéntate a tomar té y pulsa □ para responder preguntas y recuperarte. Ahora pulsa ✕ para levantarte.', 'When you are tired, sit down for an iced tea, then press □ to answer questions and get your energy back. Now press ✕ to stand up.'], k: ['Cuando estés cansado, siéntate a tomar té y pulsa H para responder preguntas y recuperarte. Ahora pulsa J para levantarte.', 'When you are tired, sit down for an iced tea, then press H (□) to answer questions and get your energy back. Now press J (✕) to stand up.'], h: ['□ = descansar · rest   ✕ = levantarse · stand up', 'H = descansar · rest   J = levantarse · stand up'],
     test: () => !P.tea },
-  { id: 'drive', info: true, t: ['Bạn lái được mọi chiếc xe trong thị trấn, kể cả xe đang chạy. Bấm ✕ cạnh một chiếc xe để lên xe. Trên xe: giữ ✕ để chạy, □ để phanh hoặc lùi, ○ để bóp còi. Cần trái để lái. Vẽ vòng ngược để bật đèn. Bấm △ để xuống xe.', 'You can drive every vehicle in town, even a moving one. Press ✕ next to a vehicle to get on. On it: hold ✕ to drive, □ to brake or reverse, ○ for the horn. The left stick steers. An anticlockwise circle turns on the lights. Press △ to get off.'], k: ['Bạn lái được mọi chiếc xe trong thị trấn, kể cả xe đang chạy. Bấm J cạnh một chiếc xe để lên xe. Trên xe: giữ J hoặc W để chạy, H hoặc S để phanh hoặc lùi, K để bóp còi. A và D để lái. B để bật đèn. Bấm U để xuống xe.', 'You can drive every vehicle in town, even a moving one. Press J next to a vehicle to get on. On it: hold J or W to drive, H or S to brake or reverse, K for the horn. A and D steer. B turns on the lights. Press U to get off.'], h: ['✕ □ ○ △ ↺', 'U H J K B'] },
-  { id: 'heat', info: true, t: ['Nếu bạn làm đau nhiều người trong một lúc (mổ, tát, ném đồ, đâm xe), thanh màu vàng sẽ đầy lên. Khi nó đầy, công an sẽ đuổi theo bạn. Hãy chạy thật xa. Nếu bị bắt, bạn phải trả lời năm câu hỏi từ vựng.', 'If you hurt a lot of people in a short time (pecking, slapping, throwing things, crashing), the yellow bar fills up. When it is full, the police chase you. Get far away. If they catch you, you have to answer five vocabulary questions.'], h: ['La bàn · Compass', 'La bàn · Compass'] },
-  { id: 'cards', info: true, t: ['La bàn chỉ đường đến nhiệm vụ. Ai có ngôi sao trên đầu là có việc làm thêm. Thẻ màu xanh dạy bạn từ mới. Xu dùng để mua quần áo trong túi.', 'The compass points to your objective. Anyone with a star over their head has a side job for you. Blue cards teach you new words. Coins buy clothes in your bag.'], h: ['', ''] },
-  { id: 'end', info: true, last: true, t: ['Hết phần hướng dẫn. Chạm vào bất kỳ từ tiếng Việt nào để xem nghĩa. Bây giờ hãy nói chuyện với bà ở quán phở.', 'That is the end of the tutorial. Tap any Spanish word to see what it means. Now talk to Grandma at the phở stall.'], k: ['Hết phần hướng dẫn. Nhấp vào bất kỳ từ tiếng Việt nào để xem nghĩa. Bây giờ hãy nói chuyện với bà ở quán phở.', 'That is the end of the tutorial. Click any Spanish word to see what it means. Now talk to Grandma at the phở stall.'], h: ['', ''] }
+  { id: 'drive', info: true, t: ['Puedes conducir cualquier vehículo del pueblo, aunque se esté moviendo. Pulsa ✕ al lado de uno para subir. Dentro: mantén ✕ para acelerar, □ para frenar o ir atrás, ○ para el claxon. El pulgar izquierdo gira. Un círculo al revés enciende las luces. Pulsa △ para bajar.', 'You can drive every vehicle in town, even a moving one. Press ✕ next to a vehicle to get on. On it: hold ✕ to drive, □ to brake or reverse, ○ for the horn. The left stick steers. An anticlockwise circle turns on the lights. Press △ to get off.'], k: ['Puedes conducir cualquier vehículo del pueblo, aunque se esté moviendo. Pulsa J al lado de uno para subir. Dentro: mantén J o W para acelerar, H o S para frenar o ir atrás, K para el claxon. A y D para girar. B para las luces. Pulsa U para bajar.', 'You can drive every vehicle in town, even a moving one. Press J next to a vehicle to get on. On it: hold J or W to drive, H or S to brake or reverse, K for the horn. A and D steer. B turns on the lights. Press U to get off.'], h: ['✕ □ ○ △ ↺', 'U H J K B'] },
+  { id: 'heat', info: true, t: ['Si haces daño a mucha gente en poco tiempo (picar, abofetear, tirar cosas, chocar), la barra amarilla se llena. Cuando está llena, la policía te persigue. Huye muy lejos. Si te pillan, respondes cinco preguntas de vocabulario.', 'If you hurt a lot of people in a short time (pecking, slapping, throwing things, crashing), the yellow bar fills up. When it is full, the police chase you. Get far away. If they catch you, you have to answer five vocabulary questions.'], h: ['La brújula · Compass', 'La brújula · Compass'] },
+  { id: 'cards', info: true, t: ['La brújula señala tu misión. Quien tiene una estrella encima tiene un trabajo para ti. Las tarjetas azules enseñan palabras nuevas. Con las monedas compras ropa en la bolsa.', 'The compass points to your objective. Anyone with a star over their head has a side job for you. Blue cards teach you new words. Coins buy clothes in your bag.'], h: ['', ''] },
+  { id: 'end', info: true, last: true, t: ['Fin del tutorial. Toca cualquier palabra en español para ver qué significa. Ahora habla con la abuela en el puesto de phở.', 'That is the end of the tutorial. Tap any Spanish word to see what it means. Now talk to Grandma at the phở stall.'], k: ['Fin del tutorial. Haz clic en cualquier palabra en español para ver qué significa. Ahora habla con la abuela en el puesto de phở.', 'That is the end of the tutorial. Click any Spanish word to see what it means. Now talk to Grandma at the phở stall.'], h: ['', ''] }
 ];
 const TUT = { on: false, i: 0, s: null, doneT: 0, pendingSay: false };
 const tutWords = st => (lastInput === 'key' && st.k) ? st.k : st.t;
@@ -9834,9 +9834,9 @@ function tutBegin() {
 function tutRender(speak) {
   const st = TUT_STEPS[TUT.i]; if (!st) return; const [vi, en] = tutWords(st), hint = st.h[lastInput === 'key' ? 1 : 0];
   const n = TUT_STEPS.length;
-  $('#tut').innerHTML = `<div class="th"><span class="eyebrow">Hướng dẫn · Tutorial ${TUT.i + 1}/${n}</span><span class="tbtns"><button class="tb" id="tutSay" aria-label="${L('Read aloud', 'Đọc to')}">🔊</button><button class="tb" id="tutSkip">${L('Skip tutorial', 'Bỏ qua')}</button></span></div><div class="tvi">${glossHTML(vi)}</div><div class="ten">${esc(en)}</div><div class="tfoot">${hint ? `<span class="thint">${esc(hint)}</span>` : '<span></span>'}${st.info ? `<button class="btn sm pri" id="tutNext">${st.last ? 'Bắt đầu · Start' : 'Tiếp · Next'}</button>` : ''}</div><div class="tok" hidden>✓ Tốt lắm! · Well done!</div>`;
+  $('#tut').innerHTML = `<div class="th"><span class="eyebrow">${ST('Tutorial', 'Hướng dẫn')} · Tutorial ${TUT.i + 1}/${n}</span><span class="tbtns"><button class="tb" id="tutSay" aria-label="${L('Read aloud', 'Leer en voz alta')}">🔊</button><button class="tb" id="tutSkip">${L('Skip tutorial', 'Saltar el tutorial')}</button></span></div><div class="tvi">${glossHTML(vi)}</div><div class="ten">${esc(en)}</div><div class="tfoot">${hint ? `<span class="thint">${esc(hint)}</span>` : '<span></span>'}${st.info ? `<button class="btn sm pri" id="tutNext">${st.last ? ST('Empezar', 'Bắt đầu') + ' · Start' : ST('Siguiente', 'Tiếp') + ' · Next'}</button>` : ''}</div><div class="tok" hidden>✓ ${ST('¡Muy bien!', 'Tốt lắm!')} · Well done!</div>`;
   $('#tutSay').onclick = e => { e.stopPropagation(); Speech.say(vi, 4); };
-  $('#tutSkip').onclick = e => { e.stopPropagation(); const b = e.currentTarget; if (b.dataset.sure) tutFinish(true); else { b.dataset.sure = 1; b.textContent = L('Tap again to skip', 'Bấm lần nữa để bỏ qua'); } };
+  $('#tutSkip').onclick = e => { e.stopPropagation(); const b = e.currentTarget; if (b.dataset.sure) tutFinish(true); else { b.dataset.sure = 1; b.textContent = L('Tap again to skip', 'Toca otra vez para saltar'); } };
   if (st.info) $('#tutNext').onclick = e => { e.stopPropagation(); SFX.play('ok'); Speech.stop(); if (st.last) tutFinish(); else { TUT.i++; tutBegin(); } };
   if (speak) TUT.pendingSay = true;
 }
@@ -10036,21 +10036,21 @@ renderQ = function () {
   _renderQ(); const z = QZ, q = z && z.queue[0]; if (!q || !['drag', 'type', 'order'].includes(q.type)) return;
   const pr = $('#qPrompt'), opts = ov.querySelector('.options'), ins = ov.querySelector('.instr'), blank = '<span class="blank" aria-label="blank"></span>';
   if (q.type === 'drag') {
-    ins.textContent = L('Drag the right word into the gap (or tap it).', 'Kéo từ đúng vào chỗ trống (hoặc chạm vào từ).'); pr.innerHTML = glossHTML(q.prompt).replace('___', blank);
+    ins.textContent = L('Drag the right word into the gap (or tap it).', 'Arrastra la palabra correcta al hueco (o tócala).'); pr.innerHTML = glossHTML(q.prompt).replace('___', blank);
     opts.querySelectorAll('.opt').forEach(b => { b.classList.add('chip'); b.onclick = e => { if (b._moved) { b._moved = false; return; } answerQ(b); }; dragChip(b, () => answerQ(b)); });
     setTimeout(() => { const c = $('#qClue'); if (c && !c.onclick) c.onclick = () => { $('#qClueT').hidden = false; c.disabled = true; }; }, 0);
   }
   if (q.type === 'type') {
     ins.textContent = L(`Type the missing word (it means "${q.hint}"). Tone marks are nice but not required.`, `Gõ từ còn thiếu (nghĩa là "${q.hint}"). Có dấu thì tốt, không dấu cũng được.`); pr.innerHTML = glossHTML(q.prompt).replace('___', blank);
-    opts.innerHTML = `<div class="typebox" style="display:flex;gap:8px"><input id="qType" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${L('Type here', 'Gõ vào đây')}" style="flex:1;font-size:18px;padding:8px 10px;border-radius:8px;border:1px solid #888;background:#111;color:#fff"><button class="btn pri" id="qCheck">${L('Check', 'Kiểm tra')}</button></div>`;
+    opts.innerHTML = `<div class="typebox" style="display:flex;gap:8px"><input id="qType" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${L('Type here', 'Escribe aquí')}" style="flex:1;font-size:18px;padding:8px 10px;border-radius:8px;border:1px solid #888;background:#111;color:#fff"><button class="btn pri" id="qCheck">${L('Check', 'Comprobar')}</button></div>`;
     const inp = $('#qType'), go = () => { const t = inp.value.trim(); if (!t) return; const b = document.createElement('button'); const ok = deTone(t) === deTone(q.answer); b.dataset.a = ok ? q.answer : t; q.typed = t; answerQ(b); inp.disabled = true; };
     $('#qCheck').onclick = go; inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); go(); } }; setTimeout(() => inp.focus(), 50);
   }
-  if (q.type === 'drag' && q.en && !$('#qClue')) { opts.insertAdjacentHTML('afterend', `<div style="margin-top:8px"><button class="btn sm" id="qClue">💡 ${L('Clue', 'Gợi ý')}</button><p class="en" id="qClueT" hidden style="margin-top:6px">${esc(q.en)}</p></div>`); }
+  if (q.type === 'drag' && q.en && !$('#qClue')) { opts.insertAdjacentHTML('afterend', `<div style="margin-top:8px"><button class="btn sm" id="qClue">💡 ${L('Clue', 'Pista')}</button><p class="en" id="qClueT" hidden style="margin-top:6px">${esc(q.en)}</p></div>`); }
   if (q.type === 'order') {
-    ins.textContent = L('Put the words in the right order. Tap a word to move it; hold a word to see what it means.', 'Sắp xếp các từ theo đúng thứ tự. Chạm để chuyển từ; giữ lâu để xem nghĩa.');
+    ins.textContent = L('Put the words in the right order. Tap a word to move it; hold a word to see what it means.', 'Ordena las palabras. Toca una palabra para moverla; mantenla pulsada para ver qué significa.');
     pr.innerHTML = `<div class="small">${q.mumble ? glossHTML(q.mumble) : ''}</div><div id="ordLine" class="ordline" style="min-height:46px;border-bottom:2px solid #c9a24a;display:flex;flex-wrap:wrap;gap:6px;padding:6px 0"></div>`;
-    opts.innerHTML = `<div id="ordBank" style="display:flex;flex-wrap:wrap;gap:6px"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" id="ordCheck" style="flex:1">${L('Check', 'Kiểm tra')}</button>${q.en ? `<button class="btn" id="qClue" style="flex:0 0 auto;width:auto">💡 ${L('Clue', 'Gợi ý')}</button>` : ''}</div><p class="en" id="qClueT" hidden style="margin-top:8px">${esc(q.en || '')}</p>`;
+    opts.innerHTML = `<div id="ordBank" style="display:flex;flex-wrap:wrap;gap:6px"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" id="ordCheck" style="flex:1">${L('Check', 'Comprobar')}</button>${q.en ? `<button class="btn" id="qClue" style="flex:0 0 auto;width:auto">💡 ${L('Clue', 'Pista')}</button>` : ''}</div><p class="en" id="qClueT" hidden style="margin-top:8px">${esc(q.en || '')}</p>`;
     const line = $('#ordLine'), bank = $('#ordBank');
     q.words.forEach(w => { const c = document.createElement('button'); c.className = 'btn sm chip'; c.textContent = w; c.dataset.w = w; holdGloss(c); c.onclick = () => { if (c._held) { c._held = false; return; } (c.parentNode === bank ? line : bank).append(c); }; bank.append(c); });
     if ($('#qClue')) $('#qClue').onclick = () => { $('#qClueT').hidden = false; $('#qClue').disabled = true; };
@@ -10069,9 +10069,9 @@ const _answerQ = answerQ;
 answerQ = function (btn) { const q = QZ && QZ.queue[0]; _answerQ(btn); if (q && (q.type === 'drag' || q.type === 'type')) { const bl = ov.querySelector('.blank'); if (bl) { bl.textContent = q.answer; bl.classList.add('filled'); } } if (q && q.type === 'order') { const l = $('#ordLine'); if (l) l.innerHTML = `<b>${esc(q.answer)}</b>`; } };
 const _qHead = qHead;
 qHead = function (q, right) {
-  if (q.type === 'order') return right ? L('Correct! That is the right order.', 'Đúng rồi! Đúng thứ tự.') : L(`Not quite. The sentence is: ${q.answer}`, `Chưa đúng. Câu đúng là: ${q.answer}`);
+  if (q.type === 'order') return right ? L('Correct! That is the right order.', '¡Correcto! Ese es el orden.') : L(`Not quite. The sentence is: ${q.answer}`, `Chưa đúng. Câu đúng là: ${q.answer}`);
   if (q.type === 'type' && right && q.typed && q.typed !== q.answer) return L(`Correct! With its tone marks it is written ${q.answer}.`, `Đúng rồi! Viết có dấu là ${q.answer}.`);
-  if (q.type === 'drag' || q.type === 'type') return right ? L('Correct!', 'Đúng rồi!') : L(`Not quite. The missing word is ${q.answer}.`, `Chưa đúng. Từ còn thiếu là ${q.answer}.`);
+  if (q.type === 'drag' || q.type === 'type') return right ? L('Correct!', '¡Correcto!') : L(`Not quite. The missing word is ${q.answer}.`, `Chưa đúng. Từ còn thiếu là ${q.answer}.`);
   return _qHead(q, right);
 };
 // the cheat that skips every question still pays out as if you had answered
@@ -10082,7 +10082,7 @@ runQs = function (items, o, done) { if (CHEAT.skip) { const z = { n: items.lengt
 function orderPuzzle([vi, en], done) {
   PRE.pending = null; const words = vi.replace(/[.,!?;]/g, '').toLowerCase().split(' ');
   let sc = shuffle(words.slice()); for (let k = 0; k < 5 && sc.join(' ') === words.join(' '); k++) sc = shuffle(words.slice());
-  runQs([{ type: 'order', answer: vi, options: [], vi, en, words: sc, mumble: sc.join(' ') + '… ¡hip!' }], { title: L('The drunk man mumbles', 'Ông say nói lộn xộn'), sub: L('His words come out in the wrong order. Put them right so you understand him.', 'Ông nói lộn xộn. Sắp xếp lại để hiểu ông nói gì.') }, () => { closeOv(); done && done(); });
+  runQs([{ type: 'order', answer: vi, options: [], vi, en, words: sc, mumble: sc.join(' ') + '… ¡hip!' }], { title: L('The drunk man mumbles', 'El borracho habla raro'), sub: L('His words come out in the wrong order. Put them right so you understand him.', 'Habla en desorden. Ordena sus palabras para entenderle.') }, () => { closeOv(); done && done(); });
 }
 
 // ---------- two words to learn before someone speaks ----------
@@ -10099,7 +10099,7 @@ dialog = function (lines, done) {
   if (!PRE.pending || G.mode !== 'play') { PRE.pending = null; return _dialog(lines, done); }
   const id = PRE.pending; PRE.pending = null; const ws = preWords(lines).slice(0, 2); if (ws.length < 2) return _dialog(lines, done); PRE.last[id] = G.time;
   const all = Object.keys(DICT), items = ws.map(k => { const d = DICT[k], wrong = []; while (wrong.length < 3) { const o = DICT[pick(all)]; if (o.en !== d.en && !wrong.includes(o.en)) wrong.push(o.en); } return { type: 'word', prompt: d.w, answer: d.en, options: shuffle([d.en, ...wrong]), vi: d.w, en: d.en }; });
-  runQs(items, { title: L('Before they speak', 'Trước khi nói chuyện'), sub: L('Two words you are about to hear.', 'Hai từ bạn sắp nghe.') }, () => { closeOv(); _dialog(lines, done); });
+  runQs(items, { title: L('Before they speak', 'Antes de hablar'), sub: L('Two words you are about to hear.', 'Dos palabras que vas a oír.') }, () => { closeOv(); _dialog(lines, done); });
 };
 
 // ---------- cheats: type "cheat" on a keyboard for the cheat bar; on a phone they are in Settings ----------
@@ -10120,7 +10120,7 @@ addEventListener('keydown', e => {
 function openCheatBar() {
   let b = $('#cheatBar'); if (b) { b.querySelector('input').focus(); return; }
   b = document.createElement('div'); b.id = 'cheatBar'; b.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:#14161a;border:1px solid #c9a24a;border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #000a';
-  b.innerHTML = `<span style="color:#c9a24a;font-weight:700">${L('Cheats', 'Mã')}</span><input placeholder="health · ammo · skip · fuel" style="width:220px;font-size:16px;padding:6px 8px;border-radius:6px;border:1px solid #555;background:#000;color:#fff"><button class="btn sm">✕</button>`;
+  b.innerHTML = `<span style="color:#c9a24a;font-weight:700">${L('Cheats', 'Trucos')}</span><input placeholder="health · ammo · skip · fuel" style="width:220px;font-size:16px;padding:6px 8px;border-radius:6px;border:1px solid #555;background:#000;color:#fff"><button class="btn sm">✕</button>`;
   document.body.append(b); const inp = b.querySelector('input'); inp.focus();
   inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { if (applyCheat(inp.value)) inp.value = ''; } if (e.key === 'Escape') b.remove(); };
   inp.onkeyup = e => e.stopPropagation(); b.querySelector('button').onclick = () => b.remove();
@@ -10130,7 +10130,7 @@ openSettings = function (back) {
   _openSettings(back); const card = ov.querySelector('.card'); if (!card) return;
   const box = document.createElement('div'); box.className = 'cheats'; box.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid #444';
   const row = (k, en, vi) => `<div class="set"><label for="ch_${k}">${L(en, vi)}</label><input type="checkbox" id="ch_${k}" ${CHEAT[k] ? 'checked' : ''}></div>`;
-  box.innerHTML = `<div class="eyebrow">${L('Cheats', 'Mã gian lận')}</div>${row('health', 'Infinite health', 'Salud infinita')}${row('ammo', 'All weapons, infinite ammo', 'Todas las armas, balas infinitas')}${row('skip', 'Skip all questions', 'Saltar todas las preguntas')}${row('fuel', 'Infinite fuel', 'Gasolina infinita')}`;
+  box.innerHTML = `<div class="eyebrow">${L('Cheats', 'Trucos')}</div>${row('health', 'Infinite health', 'Salud infinita')}${row('ammo', 'All weapons, infinite ammo', 'Todas las armas, balas infinitas')}${row('skip', 'Skip all questions', 'Saltar todas las preguntas')}${row('fuel', 'Infinite fuel', 'Gasolina infinita')}`;
   const btns = card.querySelector('.row:last-child'); card.insertBefore(box, btns || null);
   for (const k of ['health', 'ammo', 'skip', 'fuel']) box.querySelector('#ch_' + k).onchange = e => { if (!!CHEAT[k] !== e.target.checked) applyCheat(k); };
 };
@@ -10188,7 +10188,7 @@ jobUpdate = function (dt) {
     const v = s.sus; if (!v || !VS.includes(v)) { jobFail('¡Lo has perdido!', 'You lost him!'); return; } const d = Math.hypot(v.x - px, v.z - pz);
     if (d < 12) { s.close += dt; if (s.close > 2.5) { jobFail('¡Te ha visto!', 'He spotted you!'); return; } } else s.close = Math.max(0, s.close - dt);
     if (d > 120) { jobFail('¡Lo has perdido!', 'You lost him!'); return; } if (d < 95) s.t += dt;
-    setMis(`🕵 ${esc(T)} ${Math.floor(s.t)}/${j.dur}s · ${Math.round(d)}m${d < 18 ? ' · ' + L('too close!', 'gần quá!') : d > 80 ? ' · ' + L('too far!', 'xa quá!') : ''}`, d < 18 || d > 80);
+    setMis(`🕵 ${esc(T)} ${Math.floor(s.t)}/${j.dur}s · ${Math.round(d)}m${d < 18 ? ' · ' + L('too close!', '¡muy cerca!') : d > 80 ? ' · ' + L('too far!', 'xa quá!') : ''}`, d < 18 || d > 80);
     sprite(false, 'arrow', v.x, v.y + 3 + Math.sin(G.time * 5) * 0.15, v.z, 0.9, 255, 160, 60, 1);
     if (s.t >= j.dur) jobWin();
   }
@@ -10402,7 +10402,7 @@ function unitDamage(u, dmg, dx, dz, blast, by) {
   u.hp -= dmg; u.alert = true; if (u.st === 'cover' && Math.random() < 0.5) u.covT = 0;
   if (blast || Math.random() < 0.25 || u.hp <= 0) { const l = Math.hypot(dx, dz) || 1; tumble(u.a, dx / l * (blast ? 14 * blast : 4), blast ? 8 : 3, dz / l * (blast ? 14 * blast : 4), 1.3); }
   if (u.hp <= 0) {
-    u.out = true; u.dead = true; u.deadT = 0; bloodPool(u.a.x, u.a.z); scream(u.a.x, u.a.z, true); if (Math.random() < 0.85) dropLoot(u.a.x, u.a.z, u.side === 'mil');
+    u.out = true; u.dead = true; u.deadT = 0; bloodPool(u.a.x, u.a.z); scream(u.a.x, u.a.z, true); dropLoot(u.a.x, u.a.z, u.side === 'mil');
     if (u.side === 'cop') { G.downed = (G.downed || 0) + 1; }
     if (u.side === 'mil' && typeof warKill === 'function') warKill(u);
     if (NET.on && NET.host) NET.all({ t: 'ud', id: u.id, dx: +dx.toFixed(2), dz: +dz.toFixed(2), b: blast ? 1 : 0, loot: 1 });
@@ -10554,6 +10554,8 @@ function unitAI(u, dt, list) {
 function drawUnit(u, dt) {
   const a = u.a; if (u.hide) return; if (pdist(a.x, a.z) > 120 || !R.sphereVisible(a.x, a.y + 1, a.z, 2)) return;
   if (u.st === 'down') { a.anim = 'lie'; a.pitch = -Math.PI / 2; a.y = groundY(a.x, a.z) + 0.18; }
+  // the dead always lie flat: never stand back up, never stand upright in the lying pose
+  if (u.out) { if (a.rag) a.rag.lie = 1e9; else { a.anim = 'lie'; if (Math.abs(a.pitch) < 1.2) a.pitch = -Math.PI / 2; a.roll = 0; a.y = groundY(a.x, a.z) + 0.18 * (a.sc || 1); } }
   poseActor(a, dt); drawActor(a);
   if (!a.rag && !u.out && u.st !== 'down') { drawHeldGun(a, (UG[u.gun] || UG.pistol).mesh); blobShadow(a.x, a.y, a.z, 0.9, 0.9); }
   // a coloured mark over the groups' fighters and your followers
@@ -12560,8 +12562,8 @@ function prayAt(t) {
 EXTRA_IA.push(add => {
   if (P.veh) return;
   if (CAVE_IN) { const H = CAVE_IN; if (Math.abs(P.x - H.x) > 40 || Math.abs(P.z - H.z) > 30 || Math.abs(P.y - H.y) > 20) { CAVE_IN = null; return; }
-    add('x', H.x - H.W / 2 + 1.5, H.z, 3, 'Salir de la cueva', 'Leave the cave', () => leaveHall(H, false), true, 2);
-    if (H.falls) add('x', H.x + H.W / 2 - 1.5, H.z, 3, 'Salir por la cascada', 'Go out through the waterfall', () => leaveHall(H, true), true, 2); }
+    add('x', H.x - H.W / 2 + 1.5, H.z, 5, 'Salir de la cueva', 'Leave the cave', () => leaveHall(H, false), true, 2);
+    if (H.falls) add('x', H.x + H.W / 2 - 1.5, H.z, 5, 'Salir por la cascada', 'Go out through the waterfall', () => leaveHall(H, true), true, 2); }
   else {
     for (const c of CAVES) if (Math.abs(c.x - P.x) < 8 && Math.abs(c.z - P.z) < 8) add('x', c.x - c.dx * 1.5, c.z - c.dz * 1.5, 4, 'Entrar en la cueva', 'Go into the cave', () => enterHall(HALLS[c.hall], false), true, 0.6);
     WFALLS.forEach((w, i) => { if (i < 6 && Math.abs(w.x - P.x) < 8 && Math.abs(w.z - P.z) < 8) add('x', w.x - w.dx * 1.2, w.z - w.dz * 1.2, 4, 'Entrar detrás de la cascada', 'Go in behind the waterfall', () => enterHall(HALLS[i], true), true, 0.6); });
@@ -13678,7 +13680,7 @@ takeItem = function (it) {
 // the pistol: six shots, then one question for six more
 function pistolQuiz() {
   SFX.play('empty'); IN.held.sq = false;
-  runQs(quickItems(1), { title: L('Reload the pistol', 'Nạp đạn'), sub: L('Answer one question correctly to load six more shots.', 'Trả lời đúng một câu để nạp sáu viên đạn.') },
+  runQs(quickItems(1), { title: L('Reload the pistol', 'Recargar la pistola'), sub: L('Answer one question correctly to load six more shots.', 'Responde bien una pregunta para cargar seis balas más.') },
     () => { P.mags.sung = 6; closeOv(); SFX.play('pick'); toast('Pistola cargada: seis balas.', 'Pistol loaded: six shots.'); });
 }
 const _reloadStartAG = reloadStart;
@@ -15896,6 +15898,95 @@ missionCard = function (n, es, vi, en, coins, nextEs, nextVi, nextEn, done) {
   return _missionCardR(n, es, vi, en, coins, nextEs, nextVi, nextEn, done);
 };
 
+// ===================== CAVE DOORS: WALK OUT THE WAY YOU CAME =====================
+// Inside a cave hall both doors glow, and walking into a door takes you out (no button needed).
+const CAVEX = { t: 0, busy: false };
+function caveDoors(H) { const d = [{ x: H.x - H.W / 2 + 1.6, z: H.z, falls: false }]; if (H.falls) d.push({ x: H.x + H.W / 2 - 1.6, z: H.z, falls: true }); return d; }
+const _enterHallX = enterHall;
+enterHall = function (H, fromFalls) {
+  _enterHallX(H, fromFalls); CAVEX.t = performance.now(); CAVEX.busy = false;
+  setTimeout(() => {
+    if (CAVE_IN !== H) return;
+    if (fromFalls) toast(ST('Estás detrás de la cascada. Para salir, camina hacia la luz blanca, detrás de ti.', 'Bạn đang ở sau thác nước. Muốn ra, hãy đi về phía ánh sáng trắng ở sau lưng.'), 'You are behind the waterfall. To go back out, walk into the white light behind you.');
+    else toast(ST('Estás dentro de la montaña. Para salir, camina hacia la luz amarilla, detrás de ti.', 'Bạn đang ở trong núi. Muốn ra, hãy đi về phía ánh sáng vàng ở sau lưng.'), 'You are inside the mountain. To go back out, walk into the yellow light behind you.' + (H.falls ? ' The far end comes out behind a waterfall.' : ''));
+  }, 900);
+};
+const _regionLifeX = regionLife;
+regionLife = function (dt) {
+  _regionLifeX.apply(this, arguments);
+  if (G.mode !== 'play' || !CAVE_IN) return; const H = CAVE_IN;
+  for (const d of caveDoors(H)) drawMarker(d.x, d.z, 1.6, d.falls ? [200, 235, 255] : [255, 210, 60]);
+  if (G.ov || P.veh || CAVEX.busy || performance.now() - CAVEX.t < 1500) return;
+  if (P.x < H.x - H.W / 2 + 1.9) { CAVEX.busy = true; leaveHall(H, false); }
+  else if (H.falls && P.x > H.x + H.W / 2 - 1.9) { CAVEX.busy = true; leaveHall(H, true); }
+};
+
+// ===================== LIE DOWN TO HEAL: LOUNGERS, HAMMOCKS AND MATS =====================
+// Every resting place has something to lie on. You lie down while you answer the healing questions, and get up when you finish.
+// Pools get rows of real deck chairs (they used to have invisible ones), tea stalls get a hammock, temples and the first
+// safehouse get yoga mats. At a captured safehouse you lie on the ground.
+const REST = [];            // {x, z, y (surface), yaw (the way the body points), kind}
+const POOLS2 = [];
+const _poolR = pool;
+pool = function (x, z, w, d, rot = 0) { const n = LOUNGERS.length; _poolR.apply(this, arguments); LOUNGERS.length = n; POOLS2.push({ x, z, w, d, rot }); };
+const _teaStallR = teaStall;
+teaStall = function (x, z, yaw) {
+  _teaStallR.apply(this, arguments);
+  const y = groundY(x, z), c = Math.cos(yaw), s = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+  const m = W(0, 2.1); if (inWater(m[0], m[1]) || Math.abs(groundY(m[0], m[1]) - y) > 0.8) return;
+  const g = wg('det', m[0], m[1]), T = ATL.t; g.push(x, y, z, yaw);
+  g.tile(T.planks).color(0x8a6a48); for (const lx of [-1.45, 1.45]) g.box(lx, 0.65, 2.1, 0.1, 1.3, 0.1);
+  g.tile(T.white).color(0x2f9a8a); for (let i = 0; i < 6; i++) { const t0 = -1.3 + i * 0.52, sag = 0.55 + Math.pow(Math.abs(t0 + 0.26) / 1.3, 2) * 0.5; g.box(t0 + 0.26, sag, 2.1, 0.54, 0.05, 0.75); }
+  g.color(0xf2c230); g.box(0, 0.62, 2.1, 0.35, 0.02, 0.77);
+  g.pop(); REST.push({ x: m[0], z: m[1], y: y + 0.6, yaw: Math.atan2(c, -s), kind: 'hammock' });
+};
+function restMat(x, z, yaw, col) {
+  const f = freeSpot(x, z, 1.2), y = groundY(f.x, f.z), g = wg('det', f.x, f.z); g.push(f.x, y, f.z, yaw);
+  g.tile(ATL.t.white).color(col); g.box(0, 0.02, 0, 0.7, 0.04, 1.9); g.color(0xffffff); g.box(0, 0.045, 0.85, 0.6, 0.02, 0.12); g.pop();
+  REST.push({ x: f.x, z: f.z, y: y + 0.05, yaw, kind: 'mat' });
+}
+function buildRest() {
+  const rng = RNG(808), cols = [0x3d7fd0, 0xff7a1a, 0xf2c230, 0x2fa84a, 0xd04a8a, 0x8a5ad0];
+  // pools: a row of deck chairs along each long side, pointing away from the water
+  for (const P0 of POOLS2) {
+    const c = Math.cos(P0.rot), s = Math.sin(P0.rot), long = P0.w >= P0.d, L = long ? P0.w : P0.d, S = long ? P0.d : P0.w, n = Math.max(2, Math.min(8, Math.floor((L - 1) / 1.4)));
+    const g = wg('det', P0.x, P0.z), col = cols[Math.floor(rng() * cols.length)];
+    for (const side of [-1, 1]) for (let k = 0; k < n; k++) {
+      const u = (k - (n - 1) / 2) * 1.4, v = side * (S / 2 + 1.5), a = long ? u : v, b = long ? v : u;
+      const x = P0.x + a * c + b * s, z = P0.z - a * s + b * c; if (inWater(x, z)) continue;
+      const head = long ? P0.rot + (side > 0 ? Math.PI : 0) : P0.rot + Math.PI / 2 + (side > 0 ? Math.PI : 0), y = groundY(x, z);
+      lounger(g, x, y, z, head, col); addBox(x, z, 0.45, 0.45, 0, y + 0.5);
+      REST.push({ x, z, y: y + 0.42, yaw: head, kind: 'lounger' });
+    }
+  }
+  // the beach deck chairs: you lie on them too
+  for (const L of LOUNGERS) REST.push({ x: L.x, z: L.z, y: groundY(L.x, L.z) + 0.42, yaw: Math.PI / 2, kind: 'lounger' }); LOUNGERS.length = 0;
+  // yoga mats at the temples and at the first safehouse
+  for (const t of LAND.filter(l => /Templo|Iglesia|Pagoda|Chùa|Santuario/.test(l.vi))) restMat(t.x + 5, t.z + 5, rng() * Math.PI, cols[Math.floor(rng() * cols.length)]);
+  restMat(SAFE0.x + 2.5, SAFE0.zz + 2.5, 0.3, 0x8a5ad0);
+}
+const _buildHamletsR = buildHamlets;
+buildHamlets = function () { _buildHamletsR.apply(this, arguments); buildRest(); };
+// ---------- lying down ----------
+function restLie(sp) {
+  if (G.ov || P.veh) return; if (!hurt()) { toast(ST('No estás herido. ¡Estás perfecto!', 'Bạn không bị thương. Bạn khỏe lắm!'), 'You are not hurt. You are fine!'); return; }
+  P.tea = { x: sp.x + Math.sin(sp.yaw) * 0.7 * (P.actor.sc || 1), z: sp.z + Math.cos(sp.yaw) * 0.7 * (P.actor.sc || 1), y: sp.y, yaw: sp.yaw, lie: true, t0: performance.now() }; P.aim = false; SFX.play('pick');
+  setTimeout(() => { if (P.tea && P.tea.lie) restHeal(); }, 350);
+}
+const _regionLifeR = regionLife;
+regionLife = function (dt) {
+  _regionLifeR.apply(this, arguments);
+  // you get up once the questions are over
+  if (P.tea && P.tea.lie) { if (G.ov) P.tea.seen = 1; else if (P.tea.seen || performance.now() - P.tea.t0 > 4000) { P.tea.x += Math.sin(P.tea.yaw + Math.PI / 2) * 0.6; P.tea.z += Math.cos(P.tea.yaw + Math.PI / 2) * 0.6; P.tea.y = groundY(P.tea.x, P.tea.z); standUp(); const a = P.actor; a.pitch = a.roll = 0; } }
+};
+const restWord = { lounger: ['Túmbate en la tumbona', 'Nằm trên ghế dài', 'Lie on the deck chair'], hammock: ['Túmbate en la hamaca', 'Nằm võng', 'Lie in the hammock'], mat: ['Túmbate en la esterilla', 'Nằm trên tấm thảm', 'Lie on the mat'] };
+EXTRA_IA.push(add => {
+  if (P.veh || P.tea || INSIDE || !hurt()) return; const q = qn();
+  for (const sp of REST) if (Math.abs(sp.x - P.x) < 2.6 && Math.abs(sp.z - P.z) < 2.6 && Math.abs(sp.y - P.y) < 3) { const w = restWord[sp.kind]; add('x', sp.x, sp.z, 2.2, ST(w[0], w[1]) + ' (' + q[0] + ')', w[2] + ' (' + q[1] + ')', () => restLie(sp), !G.ov, 1.6); }
+  // a captured safehouse: lie down on the ground
+  for (const s of WAR.safe) if (Math.abs(s.x - P.x) < 4 && Math.abs(s.zz - P.z) < 4) add('x', s.x, s.zz, 3, ST('Túmbate y descansa', 'Nằm xuống nghỉ') + ' (' + q[0] + ')', 'Lie down and rest (' + q[1] + ')', () => restLie({ x: P.x, z: P.z, y: groundY(P.x, P.z) + 0.05, yaw: P.yaw }), !G.ov, 1.3);
+});
+
 // ===================== ONLINE SAVE =====================
 // Your saved game kept online (Firebase Firestore, used through its plain web address, no extra library).
 // One 8-letter save code holds the Spanish and the Vietnamese game side by side: fields es_* and vi_*.
@@ -16076,7 +16167,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { ROAD: { RD: RDX, rdDeal, rdShip, rdHold, rdAlive }, CLOUDM: { CLOUD, CLOUD_CFG, cloudCard, cloudCheck, toMenu: () => toMenu(), showMenu: () => showMenu() }, STORY8: { M9, m9Bus, riseTaken, captureArea: (...a) => captureArea(...a) }, STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { RESTM: { REST, restLie, POOLS2 }, updatePlayer: dt => updatePlayer(dt), groundY: (x, z) => groundY(x, z), ROAD: { RD: RDX, rdDeal, rdShip, rdHold, rdAlive }, CLOUDM: { CLOUD, CLOUD_CFG, cloudCard, cloudCheck, toMenu: () => toMenu(), showMenu: () => showMenu() }, STORY8: { M9, m9Bus, riseTaken, captureArea: (...a) => captureArea(...a) }, STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();

@@ -6638,7 +6638,7 @@ function updatePlayer(dt) {
   const a = P.actor; holdGestures(); P.kickT -= dt; P.throwT -= dt; P.dodgeT -= dt; P.slapT = (P.slapT || 0) - dt; P.flapT = (P.flapT || 0) - dt;
   if (P.veh) { updateDrive(dt); return; }
   SFX.engine(null);
-  if (P.tea) { a.x = P.tea.x; a.z = P.tea.z; a.y = P.tea.y; a.yaw = P.tea.yaw; a.anim = 'sit'; a.seat = 0; a.roll = a.pitch = 0; poseActor(a, dt); drawActor(a); P.speed = 0; return; }
+  if (P.tea) { a.x = P.tea.x; a.z = P.tea.z; a.y = P.tea.y; a.yaw = P.tea.yaw; a.anim = P.tea.lie ? 'lie' : 'sit'; a.seat = 0; a.roll = 0; a.pitch = P.tea.lie ? -Math.PI / 2 : 0; poseActor(a, dt); drawActor(a); P.speed = 0; return; }
   // knocked flying: tumble until you land and get back up
   if (a.rag) {
     const on = updateTumble(a, dt); P.x = a.x = clamp(a.x, WORLD.x0, WORLD.x1); P.z = a.z = clamp(a.z, WORLD.z0, WORLD.z1); P.speed = 0; P.moving = false; P.vy = 0;
@@ -7541,7 +7541,7 @@ function endChase(caught) {
 function hurtUnit(u, dmg, dx, dz, blast) {
   if (u.out) return; u.hp -= dmg; feathers(u.a.x, u.a.y + 1.3, u.a.z, 3); sparks(u.a.x, u.a.y + 1.2, u.a.z, 3, [255, 90, 70]);
   if (u.hp <= 0 || blast || Math.random() < 0.45) { const l = Math.hypot(dx, dz) || 1; tumble(u.a, dx / l * (blast ? 14 * blast : 5), blast ? 8 : 4, dz / l * (blast ? 14 * blast : 5), 1.3); }
-  if (u.hp <= 0) { u.out = true; u.dead = true; G.downed = (G.downed || 0) + 1; addHeat(30); bloodPool(u.a.x, u.a.z); scream(u.a.x, u.a.z, true); if (Math.random() < 0.8) dropLoot(u.a.x, u.a.z, true); if (G.chase && G.wanted < 3) escalate(G.wanted + 1); }
+  if (u.hp <= 0) { u.out = true; u.dead = true; G.downed = (G.downed || 0) + 1; addHeat(30); bloodPool(u.a.x, u.a.z); scream(u.a.x, u.a.z, true); dropLoot(u.a.x, u.a.z, true); if (G.chase && G.wanted < 3) escalate(G.wanted + 1); }
   else bleed(u.a.x, u.a.y + 1.1, u.a.z, 2);
   if (G.chase && G.wanted === 1) escalate(2);
 }
@@ -7585,8 +7585,8 @@ function updateCop(dt) {
   }
   for (let i = UNITS.length - 1; i >= 0; i--) {
     const u = UNITS[i], a = u.a, d = Math.hypot(a.x - tgtX, a.z - tgtZ); if (d < near) { near = d; nearest = a; }
-    if (a.rag) { const up = updateTumble(a, dt); if (a.rag) a.y = a.rag.cy - 0.9 * a.sc; if (!up && !u.out) a.anim = 'idle'; if (u.out && a.rag && a.rag.st === 'up') { a.rag.st = 'slide'; a.rag.t = 0; a.rag.lie = 1e9; } }
-    else if (u.out) { a.anim = 'lie'; }
+    if (a.rag) { const up = updateTumble(a, dt); if (a.rag) a.y = a.rag.cy - 0.9 * a.sc; if (u.out && a.rag) a.rag.lie = 1e9; if (!up && !u.out) a.anim = 'idle'; if (u.out && a.rag && a.rag.st === 'up') { a.rag.st = 'slide'; a.rag.t = 0; a.rag.lie = 1e9; } }
+    else if (u.out) { a.anim = 'lie'; if (Math.abs(a.pitch) < 1.2) a.pitch = -Math.PI / 2; a.roll = 0; a.y = groundY(a.x, a.z) + 0.18 * (a.sc || 1); }
     else {
       const gy = groundY(a.x, a.z), range = u.gun === 'pistol' ? 16 : u.gun === 'rifle' ? 26 : 22; a.yaw = lerpAngle(a.yaw, Math.atan2(tgtX - a.x, tgtZ - a.z), dt * 8);
       if (d > 140) { u.far += dt; if (u.far > 20) { UNITS.splice(i, 1); continue; } }
@@ -9003,7 +9003,7 @@ function renderQ() {
   const prompt = q.type === 'word' ? `<span class="bigword">${esc(q.prompt)}</span><button class="say" id="qSayW" aria-label="${L('Read the word aloud', 'Đọc to từ này')}">🔊</button>`
     : q.type === 'rev' ? `<span>“${esc(q.prompt)}”</span>`
       : q.type === 'fill' ? glossHTML(q.prompt).replace('___', '<span class="blank" aria-label="blank"></span>') : glossHTML(q.prompt);
-  openOv(`<div class="card qcard"><div class="qtop"><span class="eyebrow">${esc(o.title)}</span><span class="qprog">${L(`${z.got} of ${z.n} done`, `Xong ${z.got}/${z.n}`)}</span></div><div class="qbar"><i style="width:${100 * z.got / z.n}%"></i></div>${o.sub ? `<p class="small">${esc(o.sub)}</p>` : ''}${o.letter ? `<button class="btn sm" id="qLetter">📜 ${L('Read the letter again', 'Đọc lại lá thư')}</button>` : ''}<p class="instr">${qInstr(q)}</p><div class="prompt ${q.type}" id="qPrompt">${prompt}</div>${q.type === 'fill' ? `<div class="listen"><button class="say listen-btn" id="qListen"><span aria-hidden="true">🔊</span><span>${L('Hear the sentence', 'Nghe câu')}</span></button></div>` : ''}<div class="options">${shuffle(q.options.slice()).map((t, i) => `<button class="opt" data-a="${esc(t)}"><kbd>${i + 1}</kbd><span>${esc(t)}</span></button>`).join('')}</div><div class="fb" id="fb" hidden><p class="fb-head" id="fbHead"></p><div class="pair"><div class="vi"><span class="lab">${L('Vietnamese', 'Tiếng Việt')}</span><p><button class="say" id="fbSay" aria-label="${L('Read the sentence aloud', 'Đọc to câu này')}">🔊</button><span>${glossHTML(q.vi)}</span></p></div><div class="enb"><span class="lab">${L('English', 'Tiếng Anh')}</span><p>${esc(q.en)}</p></div></div><button class="btn pri" id="fbNext"></button></div></div>`);
+  openOv(`<div class="card qcard"><div class="qtop"><span class="eyebrow">${esc(o.title)}</span><span class="qprog">${L(`${z.got} of ${z.n} done`, `Xong ${z.got}/${z.n}`)}</span></div><div class="qbar"><i style="width:${100 * z.got / z.n}%"></i></div>${o.sub ? `<p class="small">${esc(o.sub)}</p>` : ''}${o.letter ? `<button class="btn sm" id="qLetter">📜 ${L('Read the letter again', 'Đọc lại lá thư')}</button>` : ''}<p class="instr">${qInstr(q)}</p><div class="prompt ${q.type}" id="qPrompt">${prompt}</div>${q.type === 'fill' ? `<div class="listen"><button class="say listen-btn" id="qListen"><span aria-hidden="true">🔊</span><span>${L('Hear the sentence', 'Nghe câu')}</span></button></div>` : ''}<div class="options">${shuffle(q.options.slice()).map((t, i) => `<button class="opt" data-a="${esc(t)}"><kbd>${i + 1}</kbd><span>${esc(t)}</span></button>`).join('')}</div><div class="fb" id="fb" hidden><p class="fb-head" id="fbHead"></p><div class="pair"><div class="vi"><span class="lab">${L('Spanish', 'Tiếng Việt')}</span><p><button class="say" id="fbSay" aria-label="${L('Read the sentence aloud', 'Đọc to câu này')}">🔊</button><span>${glossHTML(q.vi)}</span></p></div><div class="enb"><span class="lab">${L('English', 'Tiếng Anh')}</span><p>${esc(q.en)}</p></div></div><button class="btn pri" id="fbNext"></button></div></div>`);
   z.phase = 'ask'; ov.dataset.lock = '1';
   if (q.type === 'word') { setTimeout(() => { if (QZ === z && z.phase === 'ask') Speech.say(q.prompt, 5, 'q'); }, 300); $('#qSayW').onclick = () => Speech.say(q.prompt, 5, 'q'); }
   if (q.type === 'fill') $('#qListen').onclick = () => Speech.say(q.vi, 5, 'q');
@@ -9233,7 +9233,7 @@ const TUT_STEPS = [
   { id: 'drive', info: true, t: ['Bạn lái được mọi chiếc xe trong thị trấn, kể cả xe đang chạy. Bấm ✕ cạnh một chiếc xe để lên xe. Trên xe: giữ ✕ để chạy, □ để phanh hoặc lùi, ○ để bóp còi. Cần trái để lái. Vẽ vòng ngược để bật đèn. Bấm △ để xuống xe.', 'You can drive every vehicle in town, even a moving one. Press ✕ next to a vehicle to get on. On it: hold ✕ to drive, □ to brake or reverse, ○ for the horn. The left stick steers. An anticlockwise circle turns on the lights. Press △ to get off.'], k: ['Bạn lái được mọi chiếc xe trong thị trấn, kể cả xe đang chạy. Bấm J cạnh một chiếc xe để lên xe. Trên xe: giữ J hoặc W để chạy, H hoặc S để phanh hoặc lùi, K để bóp còi. A và D để lái. B để bật đèn. Bấm U để xuống xe.', 'You can drive every vehicle in town, even a moving one. Press J next to a vehicle to get on. On it: hold J or W to drive, H or S to brake or reverse, K for the horn. A and D steer. B turns on the lights. Press U to get off.'], h: ['✕ □ ○ △ ↺', 'U H J K B'] },
   { id: 'heat', info: true, t: ['Nếu bạn làm đau nhiều người trong một lúc (mổ, tát, ném đồ, đâm xe), thanh màu vàng sẽ đầy lên. Khi nó đầy, công an sẽ đuổi theo bạn. Hãy chạy thật xa. Nếu bị bắt, bạn phải trả lời năm câu hỏi từ vựng.', 'If you hurt a lot of people in a short time (pecking, slapping, throwing things, crashing), the yellow bar fills up. When it is full, the police chase you. Get far away. If they catch you, you have to answer five vocabulary questions.'], h: ['La bàn · Compass', 'La bàn · Compass'] },
   { id: 'cards', info: true, t: ['La bàn chỉ đường đến nhiệm vụ. Ai có ngôi sao trên đầu là có việc làm thêm. Thẻ màu xanh dạy bạn từ mới. Xu dùng để mua quần áo trong túi.', 'The compass points to your objective. Anyone with a star over their head has a side job for you. Blue cards teach you new words. Coins buy clothes in your bag.'], h: ['', ''] },
-  { id: 'end', info: true, last: true, t: ['Hết phần hướng dẫn. Chạm vào bất kỳ từ tiếng Việt nào để xem nghĩa. Bây giờ hãy nói chuyện với bà ở quán phở.', 'That is the end of the tutorial. Tap any Vietnamese word to see what it means. Now talk to Grandma at the phở stall.'], k: ['Hết phần hướng dẫn. Nhấp vào bất kỳ từ tiếng Việt nào để xem nghĩa. Bây giờ hãy nói chuyện với bà ở quán phở.', 'That is the end of the tutorial. Click any Vietnamese word to see what it means. Now talk to Grandma at the phở stall.'], h: ['', ''] }
+  { id: 'end', info: true, last: true, t: ['Hết phần hướng dẫn. Chạm vào bất kỳ từ tiếng Việt nào để xem nghĩa. Bây giờ hãy nói chuyện với bà ở quán phở.', 'That is the end of the tutorial. Tap any Spanish word to see what it means. Now talk to Grandma at the phở stall.'], k: ['Hết phần hướng dẫn. Nhấp vào bất kỳ từ tiếng Việt nào để xem nghĩa. Bây giờ hãy nói chuyện với bà ở quán phở.', 'That is the end of the tutorial. Click any Spanish word to see what it means. Now talk to Grandma at the phở stall.'], h: ['', ''] }
 ];
 const TUT = { on: false, i: 0, s: null, doneT: 0, pendingSay: false };
 const tutWords = st => (lastInput === 'key' && st.k) ? st.k : st.t;
@@ -9253,7 +9253,7 @@ function tutBegin() {
 function tutRender(speak) {
   const st = TUT_STEPS[TUT.i]; if (!st) return; const [vi, en] = tutWords(st), hint = st.h[lastInput === 'key' ? 1 : 0];
   const n = TUT_STEPS.length;
-  $('#tut').innerHTML = `<div class="th"><span class="eyebrow">Hướng dẫn · Tutorial ${TUT.i + 1}/${n}</span><span class="tbtns"><button class="tb" id="tutSay" aria-label="${L('Read aloud', 'Đọc to')}">🔊</button><button class="tb" id="tutSkip">${L('Skip tutorial', 'Bỏ qua')}</button></span></div><div class="tvi">${glossHTML(vi)}</div><div class="ten">${esc(en)}</div><div class="tfoot">${hint ? `<span class="thint">${esc(hint)}</span>` : '<span></span>'}${st.info ? `<button class="btn sm pri" id="tutNext">${st.last ? 'Bắt đầu · Start' : 'Tiếp · Next'}</button>` : ''}</div><div class="tok" hidden>✓ Tốt lắm! · Well done!</div>`;
+  $('#tut').innerHTML = `<div class="th"><span class="eyebrow">${ST('Tutorial', 'Hướng dẫn')} · Tutorial ${TUT.i + 1}/${n}</span><span class="tbtns"><button class="tb" id="tutSay" aria-label="${L('Read aloud', 'Đọc to')}">🔊</button><button class="tb" id="tutSkip">${L('Skip tutorial', 'Bỏ qua')}</button></span></div><div class="tvi">${glossHTML(vi)}</div><div class="ten">${esc(en)}</div><div class="tfoot">${hint ? `<span class="thint">${esc(hint)}</span>` : '<span></span>'}${st.info ? `<button class="btn sm pri" id="tutNext">${st.last ? ST('Empezar', 'Bắt đầu') + ' · Start' : ST('Siguiente', 'Tiếp') + ' · Next'}</button>` : ''}</div><div class="tok" hidden>✓ ${ST('¡Muy bien!', 'Tốt lắm!')} · Well done!</div>`;
   $('#tutSay').onclick = e => { e.stopPropagation(); Speech.say(vi, 4); };
   $('#tutSkip').onclick = e => { e.stopPropagation(); const b = e.currentTarget; if (b.dataset.sure) tutFinish(true); else { b.dataset.sure = 1; b.textContent = L('Tap again to skip', 'Bấm lần nữa để bỏ qua'); } };
   if (st.info) $('#tutNext').onclick = e => { e.stopPropagation(); SFX.play('ok'); Speech.stop(); if (st.last) tutFinish(); else { TUT.i++; tutBegin(); } };
@@ -9473,7 +9473,7 @@ addEventListener('keydown', e => {
 function openCheatBar() {
   let b = $('#cheatBar'); if (b) { b.querySelector('input').focus(); return; }
   b = document.createElement('div'); b.id = 'cheatBar'; b.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:#14161a;border:1px solid #c9a24a;border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #000a';
-  b.innerHTML = `<span style="color:#c9a24a;font-weight:700">${L('Cheats', 'Mã')}</span><input placeholder="health · ammo · skip · fuel" style="width:220px;font-size:16px;padding:6px 8px;border-radius:6px;border:1px solid #555;background:#000;color:#fff"><button class="btn sm">✕</button>`;
+  b.innerHTML = `<span style="color:#c9a24a;font-weight:700">${L('Cheats', 'Mã gian lận')}</span><input placeholder="health · ammo · skip · fuel" style="width:220px;font-size:16px;padding:6px 8px;border-radius:6px;border:1px solid #555;background:#000;color:#fff"><button class="btn sm">✕</button>`;
   document.body.append(b); const inp = b.querySelector('input'); inp.focus();
   inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { if (applyCheat(inp.value)) inp.value = ''; } if (e.key === 'Escape') b.remove(); };
   inp.onkeyup = e => e.stopPropagation(); b.querySelector('button').onclick = () => b.remove();
@@ -9755,7 +9755,7 @@ function unitDamage(u, dmg, dx, dz, blast, by) {
   u.hp -= dmg; u.alert = true; if (u.st === 'cover' && Math.random() < 0.5) u.covT = 0;
   if (blast || Math.random() < 0.25 || u.hp <= 0) { const l = Math.hypot(dx, dz) || 1; tumble(u.a, dx / l * (blast ? 14 * blast : 4), blast ? 8 : 3, dz / l * (blast ? 14 * blast : 4), 1.3); }
   if (u.hp <= 0) {
-    u.out = true; u.dead = true; u.deadT = 0; bloodPool(u.a.x, u.a.z); scream(u.a.x, u.a.z, true); if (Math.random() < 0.85) dropLoot(u.a.x, u.a.z, u.side === 'mil');
+    u.out = true; u.dead = true; u.deadT = 0; bloodPool(u.a.x, u.a.z); scream(u.a.x, u.a.z, true); dropLoot(u.a.x, u.a.z, u.side === 'mil');
     if (u.side === 'cop') { G.downed = (G.downed || 0) + 1; }
     if (u.side === 'mil' && typeof warKill === 'function') warKill(u);
     if (NET.on && NET.host) NET.all({ t: 'ud', id: u.id, dx: +dx.toFixed(2), dz: +dz.toFixed(2), b: blast ? 1 : 0, loot: 1 });
@@ -9907,6 +9907,8 @@ function unitAI(u, dt, list) {
 function drawUnit(u, dt) {
   const a = u.a; if (u.hide) return; if (pdist(a.x, a.z) > 120 || !R.sphereVisible(a.x, a.y + 1, a.z, 2)) return;
   if (u.st === 'down') { a.anim = 'lie'; a.pitch = -Math.PI / 2; a.y = groundY(a.x, a.z) + 0.18; }
+  // the dead always lie flat: never stand back up, never stand upright in the lying pose
+  if (u.out) { if (a.rag) a.rag.lie = 1e9; else { a.anim = 'lie'; if (Math.abs(a.pitch) < 1.2) a.pitch = -Math.PI / 2; a.roll = 0; a.y = groundY(a.x, a.z) + 0.18 * (a.sc || 1); } }
   poseActor(a, dt); drawActor(a);
   if (!a.rag && !u.out && u.st !== 'down') { drawHeldGun(a, (UG[u.gun] || UG.pistol).mesh); blobShadow(a.x, a.y, a.z, 0.9, 0.9); }
   // a coloured mark over the groups' fighters and your followers
@@ -10475,7 +10477,7 @@ playerDown = function () {
   downQuiz();
 };
 function downQuiz() {
-  runQs(quickItems(2), { title: L('Back on your feet', 'Đứng dậy rồi'), sub: L('You are on the ground. Answer 2 correctly to get up and carry on.', 'Bạn ngã rồi. Trả lời đúng 2 câu để đứng dậy.') }, () => {
+  runQs(quickItems(2), { title: L('Back on your feet', 'Đứng dậy'), sub: L('You are on the ground. Answer 2 correctly to get up and carry on.', 'Bạn ngã rồi. Trả lời đúng 2 câu để đứng dậy.') }, () => {
     closeOv(); if (!P.down) return; P.down = false; P.hp = 60; P.stun = 0; NET.sendMe && NET.sendMe(true);
     tellAll(`¡${NET.on ? NET.name : 'Bin'} đứng dậy rồi!`, `${NET.on ? NET.name : 'Bin'} is back on their feet!`);
   });
@@ -11913,8 +11915,8 @@ function prayAt(t) {
 EXTRA_IA.push(add => {
   if (P.veh) return;
   if (CAVE_IN) { const H = CAVE_IN; if (Math.abs(P.x - H.x) > 40 || Math.abs(P.z - H.z) > 30 || Math.abs(P.y - H.y) > 20) { CAVE_IN = null; return; }
-    add('x', H.x - H.W / 2 + 1.5, H.z, 3, 'Ra khỏi hang', 'Leave the cave', () => leaveHall(H, false), true, 2);
-    if (H.falls) add('x', H.x + H.W / 2 - 1.5, H.z, 3, 'Đi ra qua thác nước', 'Go out through the waterfall', () => leaveHall(H, true), true, 2); }
+    add('x', H.x - H.W / 2 + 1.5, H.z, 5, 'Ra khỏi hang', 'Leave the cave', () => leaveHall(H, false), true, 2);
+    if (H.falls) add('x', H.x + H.W / 2 - 1.5, H.z, 5, 'Đi ra qua thác nước', 'Go out through the waterfall', () => leaveHall(H, true), true, 2); }
   else {
     for (const c of CAVES) if (Math.abs(c.x - P.x) < 8 && Math.abs(c.z - P.z) < 8) add('x', c.x - c.dx * 1.5, c.z - c.dz * 1.5, 4, 'Vào hang', 'Go into the cave', () => enterHall(HALLS[c.hall], false), true, 0.6);
     WFALLS.forEach((w, i) => { if (i < 6 && Math.abs(w.x - P.x) < 8 && Math.abs(w.z - P.z) < 8) add('x', w.x - w.dx * 1.2, w.z - w.dz * 1.2, 4, 'Đi vào phía sau thác nước', 'Go in behind the waterfall', () => enterHall(HALLS[i], true), true, 0.6); });
@@ -15249,6 +15251,95 @@ missionCard = function (n, es, vi, en, coins, nextEs, nextVi, nextEn, done) {
   return _missionCardR(n, es, vi, en, coins, nextEs, nextVi, nextEn, done);
 };
 
+// ===================== CAVE DOORS: WALK OUT THE WAY YOU CAME =====================
+// Inside a cave hall both doors glow, and walking into a door takes you out (no button needed).
+const CAVEX = { t: 0, busy: false };
+function caveDoors(H) { const d = [{ x: H.x - H.W / 2 + 1.6, z: H.z, falls: false }]; if (H.falls) d.push({ x: H.x + H.W / 2 - 1.6, z: H.z, falls: true }); return d; }
+const _enterHallX = enterHall;
+enterHall = function (H, fromFalls) {
+  _enterHallX(H, fromFalls); CAVEX.t = performance.now(); CAVEX.busy = false;
+  setTimeout(() => {
+    if (CAVE_IN !== H) return;
+    if (fromFalls) toast(ST('Estás detrás de la cascada. Para salir, camina hacia la luz blanca, detrás de ti.', 'Bạn đang ở sau thác nước. Muốn ra, hãy đi về phía ánh sáng trắng ở sau lưng.'), 'You are behind the waterfall. To go back out, walk into the white light behind you.');
+    else toast(ST('Estás dentro de la montaña. Para salir, camina hacia la luz amarilla, detrás de ti.', 'Bạn đang ở trong núi. Muốn ra, hãy đi về phía ánh sáng vàng ở sau lưng.'), 'You are inside the mountain. To go back out, walk into the yellow light behind you.' + (H.falls ? ' The far end comes out behind a waterfall.' : ''));
+  }, 900);
+};
+const _regionLifeX = regionLife;
+regionLife = function (dt) {
+  _regionLifeX.apply(this, arguments);
+  if (G.mode !== 'play' || !CAVE_IN) return; const H = CAVE_IN;
+  for (const d of caveDoors(H)) drawMarker(d.x, d.z, 1.6, d.falls ? [200, 235, 255] : [255, 210, 60]);
+  if (G.ov || P.veh || CAVEX.busy || performance.now() - CAVEX.t < 1500) return;
+  if (P.x < H.x - H.W / 2 + 1.9) { CAVEX.busy = true; leaveHall(H, false); }
+  else if (H.falls && P.x > H.x + H.W / 2 - 1.9) { CAVEX.busy = true; leaveHall(H, true); }
+};
+
+// ===================== LIE DOWN TO HEAL: LOUNGERS, HAMMOCKS AND MATS =====================
+// Every resting place has something to lie on. You lie down while you answer the healing questions, and get up when you finish.
+// Pools get rows of real deck chairs (they used to have invisible ones), tea stalls get a hammock, temples and the first
+// safehouse get yoga mats. At a captured safehouse you lie on the ground.
+const REST = [];            // {x, z, y (surface), yaw (the way the body points), kind}
+const POOLS2 = [];
+const _poolR = pool;
+pool = function (x, z, w, d, rot = 0) { const n = LOUNGERS.length; _poolR.apply(this, arguments); LOUNGERS.length = n; POOLS2.push({ x, z, w, d, rot }); };
+const _teaStallR = teaStall;
+teaStall = function (x, z, yaw) {
+  _teaStallR.apply(this, arguments);
+  const y = groundY(x, z), c = Math.cos(yaw), s = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+  const m = W(0, 2.1); if (inWater(m[0], m[1]) || Math.abs(groundY(m[0], m[1]) - y) > 0.8) return;
+  const g = wg('det', m[0], m[1]), T = ATL.t; g.push(x, y, z, yaw);
+  g.tile(T.planks).color(0x8a6a48); for (const lx of [-1.45, 1.45]) g.box(lx, 0.65, 2.1, 0.1, 1.3, 0.1);
+  g.tile(T.white).color(0x2f9a8a); for (let i = 0; i < 6; i++) { const t0 = -1.3 + i * 0.52, sag = 0.55 + Math.pow(Math.abs(t0 + 0.26) / 1.3, 2) * 0.5; g.box(t0 + 0.26, sag, 2.1, 0.54, 0.05, 0.75); }
+  g.color(0xf2c230); g.box(0, 0.62, 2.1, 0.35, 0.02, 0.77);
+  g.pop(); REST.push({ x: m[0], z: m[1], y: y + 0.6, yaw: Math.atan2(c, -s), kind: 'hammock' });
+};
+function restMat(x, z, yaw, col) {
+  const f = freeSpot(x, z, 1.2), y = groundY(f.x, f.z), g = wg('det', f.x, f.z); g.push(f.x, y, f.z, yaw);
+  g.tile(ATL.t.white).color(col); g.box(0, 0.02, 0, 0.7, 0.04, 1.9); g.color(0xffffff); g.box(0, 0.045, 0.85, 0.6, 0.02, 0.12); g.pop();
+  REST.push({ x: f.x, z: f.z, y: y + 0.05, yaw, kind: 'mat' });
+}
+function buildRest() {
+  const rng = RNG(808), cols = [0x3d7fd0, 0xff7a1a, 0xf2c230, 0x2fa84a, 0xd04a8a, 0x8a5ad0];
+  // pools: a row of deck chairs along each long side, pointing away from the water
+  for (const P0 of POOLS2) {
+    const c = Math.cos(P0.rot), s = Math.sin(P0.rot), long = P0.w >= P0.d, L = long ? P0.w : P0.d, S = long ? P0.d : P0.w, n = Math.max(2, Math.min(8, Math.floor((L - 1) / 1.4)));
+    const g = wg('det', P0.x, P0.z), col = cols[Math.floor(rng() * cols.length)];
+    for (const side of [-1, 1]) for (let k = 0; k < n; k++) {
+      const u = (k - (n - 1) / 2) * 1.4, v = side * (S / 2 + 1.5), a = long ? u : v, b = long ? v : u;
+      const x = P0.x + a * c + b * s, z = P0.z - a * s + b * c; if (inWater(x, z)) continue;
+      const head = long ? P0.rot + (side > 0 ? Math.PI : 0) : P0.rot + Math.PI / 2 + (side > 0 ? Math.PI : 0), y = groundY(x, z);
+      lounger(g, x, y, z, head, col); addBox(x, z, 0.45, 0.45, 0, y + 0.5);
+      REST.push({ x, z, y: y + 0.42, yaw: head, kind: 'lounger' });
+    }
+  }
+  // the beach deck chairs: you lie on them too
+  for (const L of LOUNGERS) REST.push({ x: L.x, z: L.z, y: groundY(L.x, L.z) + 0.42, yaw: Math.PI / 2, kind: 'lounger' }); LOUNGERS.length = 0;
+  // yoga mats at the temples and at the first safehouse
+  for (const t of LAND.filter(l => /Templo|Iglesia|Pagoda|Chùa|Santuario/.test(l.vi))) restMat(t.x + 5, t.z + 5, rng() * Math.PI, cols[Math.floor(rng() * cols.length)]);
+  restMat(SAFE0.x + 2.5, SAFE0.zz + 2.5, 0.3, 0x8a5ad0);
+}
+const _buildHamletsR = buildHamlets;
+buildHamlets = function () { _buildHamletsR.apply(this, arguments); buildRest(); };
+// ---------- lying down ----------
+function restLie(sp) {
+  if (G.ov || P.veh) return; if (!hurt()) { toast(ST('Bạn không bị thương. Bạn khỏe re!', 'Bạn không bị thương. Bạn khỏe lắm!'), 'You are not hurt. You are fine!'); return; }
+  P.tea = { x: sp.x + Math.sin(sp.yaw) * 0.7 * (P.actor.sc || 1), z: sp.z + Math.cos(sp.yaw) * 0.7 * (P.actor.sc || 1), y: sp.y, yaw: sp.yaw, lie: true, t0: performance.now() }; P.aim = false; SFX.play('pick');
+  setTimeout(() => { if (P.tea && P.tea.lie) restHeal(); }, 350);
+}
+const _regionLifeR = regionLife;
+regionLife = function (dt) {
+  _regionLifeR.apply(this, arguments);
+  // you get up once the questions are over
+  if (P.tea && P.tea.lie) { if (G.ov) P.tea.seen = 1; else if (P.tea.seen || performance.now() - P.tea.t0 > 4000) { P.tea.x += Math.sin(P.tea.yaw + Math.PI / 2) * 0.6; P.tea.z += Math.cos(P.tea.yaw + Math.PI / 2) * 0.6; P.tea.y = groundY(P.tea.x, P.tea.z); standUp(); const a = P.actor; a.pitch = a.roll = 0; } }
+};
+const restWord = { lounger: ['Túmbate en la tumbona', 'Nằm trên ghế dài', 'Lie on the deck chair'], hammock: ['Túmbate en la hamaca', 'Nằm võng', 'Lie in the hammock'], mat: ['Túmbate en la esterilla', 'Nằm trên tấm thảm', 'Lie on the mat'] };
+EXTRA_IA.push(add => {
+  if (P.veh || P.tea || INSIDE || !hurt()) return; const q = qn();
+  for (const sp of REST) if (Math.abs(sp.x - P.x) < 2.6 && Math.abs(sp.z - P.z) < 2.6 && Math.abs(sp.y - P.y) < 3) { const w = restWord[sp.kind]; add('x', sp.x, sp.z, 2.2, ST(w[0], w[1]) + ' (' + q[0] + ')', w[2] + ' (' + q[1] + ')', () => restLie(sp), !G.ov, 1.6); }
+  // a captured safehouse: lie down on the ground
+  for (const s of WAR.safe) if (Math.abs(s.x - P.x) < 4 && Math.abs(s.zz - P.z) < 4) add('x', s.x, s.zz, 3, ST('Túmbate y descansa', 'Nằm xuống nghỉ') + ' (' + q[0] + ')', 'Lie down and rest (' + q[1] + ')', () => restLie({ x: P.x, z: P.z, y: groundY(P.x, P.z) + 0.05, yaw: P.yaw }), !G.ov, 1.3);
+});
+
 // ===================== ONLINE SAVE =====================
 // Your saved game kept online (Firebase Firestore, used through its plain web address, no extra library).
 // One 8-letter save code holds the Spanish and the Vietnamese game side by side: fields es_* and vi_*.
@@ -15429,7 +15520,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { ROAD: { RD: RDX, rdDeal, rdShip, rdHold, rdAlive }, CLOUDM: { CLOUD, CLOUD_CFG, cloudCard, cloudCheck, toMenu: () => toMenu(), showMenu: () => showMenu() }, STORY8: { M9, m9Bus, riseTaken, captureArea: (...a) => captureArea(...a) }, STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { RESTM: { REST, restLie, POOLS2 }, updatePlayer: dt => updatePlayer(dt), groundY: (x, z) => groundY(x, z), ROAD: { RD: RDX, rdDeal, rdShip, rdHold, rdAlive }, CLOUDM: { CLOUD, CLOUD_CFG, cloudCard, cloudCheck, toMenu: () => toMenu(), showMenu: () => showMenu() }, STORY8: { M9, m9Bus, riseTaken, captureArea: (...a) => captureArea(...a) }, STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
