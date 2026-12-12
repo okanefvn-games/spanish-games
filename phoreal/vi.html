@@ -8302,7 +8302,7 @@ function teaMenu() {
   const drove = Object.keys(G.flags.drove || {}).filter(k => VEH[k] && k !== 'bot'), cars = [];
   if (G.flags.cub) cars.push(['cub', 'Xe Cub của ông', "Grandpa's Cub"]); cars.push(['ba', 'Xe hồng của bà', "Grandma's pink scooter"]);
   for (const k of drove) if (k !== 'cub' && k !== 'boat') cars.push([k, VEH[k].vi, VEH[k].en.replace(/^the /, '')]);
-  openOv(`<div class="card story"><div class="eyebrow">${L('Iced tea stall', 'Quán trà đá')}</div><p>${glossHTML('Cháu muốn gì? Trà đá hay điếu thuốc lào?')}</p><p class="en">What would you like? A glass of iced tea, or a cigar?</p>
+  openOv(`<div class="card story"><div class="eyebrow">${L('Iced tea stall', 'Quán trà đá')}</div><p>${glossHTML('Cháu muốn gì? Trà đá hay điếu thuốc lào?')}</p><p class="en">What would you like? A glass of iced tea, or a pipe of thuốc lào (strong tobacco)?</p>
     <div class="col" style="display:flex;flex-direction:column;gap:8px">
       <button class="btn" id="tmTea">🍵 ${L(n ? `Drink tea and rest (${n} questions)` : 'Drink tea', n ? `Uống trà và nghỉ (${n} câu hỏi)` : 'Tomar un té')}</button>
       <button class="btn" id="tmSmoke">🎋 ${L('Smoke a pipe of thuốc lào', 'Hút một điếu thuốc lào')}</button>
@@ -8672,10 +8672,16 @@ function endPointer(e) {
 }
 layer.addEventListener('pointerup', endPointer); layer.addEventListener('pointercancel', endPointer);
 layer.addEventListener('contextmenu', e => e.preventDefault());
+// A tap on a game button (△, ✕ …) that opens a menu must not also press the menu button that pops up under the finger:
+// the phone sends a "click" after the finger lifts, and it lands on whatever is there now (e.g. the tea stall menu's
+// "Talk to the drunk man"). Swallow that one click.
+const GHOST = { held: 0, arm: 0 };
+document.addEventListener('pointerdown', () => { GHOST.arm = 0; }, true);   // a fresh touch is a real tap
+document.addEventListener('click', e => { if (GHOST.arm && e.target.closest && e.target.closest('#ov')) { e.preventDefault(); e.stopPropagation(); } GHOST.arm = 0; }, true);
 document.querySelectorAll('#ctrls .pb').forEach(b => {
   const id = b.dataset.id;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (document.body.classList.contains('editing')) return; try { b.setPointerCapture(e.pointerId); } catch (er) { } b.classList.add('down'); press(id); });
-  const up = e => { if (document.body.classList.contains('editing')) return; b.classList.remove('down'); release(id); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (document.body.classList.contains('editing')) return; try { b.setPointerCapture(e.pointerId); } catch (er) { } b.classList.add('down'); GHOST.held = 1; press(id); });
+  const up = e => { GHOST.held = 0; if (document.body.classList.contains('editing')) return; b.classList.remove('down'); release(id); };
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', e => e.preventDefault());
 });
 // Keyboard: W and S walk, A and D turn you and the camera with you (Shift runs); no mouse is needed.
@@ -8740,7 +8746,7 @@ function openEditor(back) {
 
 // ===================== OVERLAYS =====================
 const ov = $('#ov'); let dlgState = null;
-function openOv(html, cls = '') { G.redraw = 3; settingsOpen = false; ov.className = cls; ov.innerHTML = html; ov.hidden = false; ov.dataset.lock = ''; G.ov = 1; G.paused = true; ov.scrollTop = 0; for (const k in IN.held) IN.held[k] = false; IN.jx = IN.jy = 0; joy.id = null; knob.style.transform = ''; joyEl.style.transform = ''; SFX.engine(null); }
+function openOv(html, cls = '') { if (GHOST.held) GHOST.arm = 1; G.redraw = 3; settingsOpen = false; ov.className = cls; ov.innerHTML = html; ov.hidden = false; ov.dataset.lock = ''; G.ov = 1; G.paused = true; ov.scrollTop = 0; for (const k in IN.held) IN.held[k] = false; IN.jx = IN.jy = 0; joy.id = null; knob.style.transform = ''; joyEl.style.transform = ''; SFX.engine(null); }
 function closeOv(keepPaused) { G.redraw = 3; settingsOpen = false; ov.hidden = true; ov.innerHTML = ''; G.ov = 0; dlgState = null; if (!keepPaused && G.mode === 'play') G.paused = false; }
 
 // ===================== BAG & MAP =====================
