@@ -17193,6 +17193,477 @@ qInstr = function (q) { return q.type === 'def' ? L('Which word has this meaning
 const _lfHead = qHead;
 qHead = function (q, right) { return q.type === 'def' ? (right ? L(`Correct! ${q.answer} means "${q.enWord}".`, '✓') : L(`Not quite. The word is ${q.answer} ("${q.enWord}").`, '✗ ' + q.answer)) : _lfHead(q, right); };
 
+// ===================== IDIOMS: SAYINGS SHOWN WORD FOR WORD AND AS THE CLOSEST ENGLISH IDIOM =====================
+// A bank of idioms and sayings in the language being learned (Spanish, or Vietnamese in vi.html). Wherever one turns
+// up in text on screen it is underlined in gold. Tapping any of its words shows the word as usual plus the idiom:
+// a word-for-word translation and the closest English idiom. Tapping the gold line between the words shows the
+// idiom on its own. People drop idioms into everyday talk, and about a third of the quick questions ask about them.
+// Line format: idiom | word for word | closest English idiom (meaning) | example | example in English | level 1-2 | other forms
+const IDI = (() => {
+  const vi = (typeof STV !== 'undefined' && STV) || /vi\.html$/.test(location.pathname);
+  const raw = vi ? `trời ơi|oh, heaven|oh my God!|Trời ơi! Xe của tôi đâu rồi?|Oh my God! Where's my motorbike?|1|
+không sao|not how|no problem (it's fine)|Không sao, tôi tự làm được.|No problem, I can do it myself.|1|
+từ từ|slowly slowly|take it easy (slow down)|Từ từ thôi, đường trơn lắm.|Take it easy, the road is very slippery.|1|
+chết rồi|dead already|oh no! (I'm in trouble)|Chết rồi! Tôi quên ví ở nhà.|Oh no! I left my wallet at home.|1|
+ăn cơm chưa|eaten rice yet?|how are you? (have you eaten?)|Cháu ăn cơm chưa?|Have you eaten yet, dear?|1|
+chuyện nhỏ|small matter|no big deal (a piece of cake)|Sửa xe này à? Chuyện nhỏ!|Fix this bike? No big deal!|1|
+dễ như ăn kẹo|easy like eating sweets|as easy as pie (a piece of cake)|Bài này dễ như ăn kẹo.|This lesson is a piece of cake.|1|
+vui như Tết|happy like Tết (New Year)|as happy as can be|Hôm nay cả nhà vui như Tết.|Today the whole family is as happy as can be.|1|
+mưa như trút nước|rain like pouring water|to rain cats and dogs|Trời mưa như trút nước.|It's raining cats and dogs.|1|
+nhanh như chớp|fast like lightning|as quick as lightning|Con mèo chạy nhanh như chớp.|The cat runs as quick as lightning.|1|
+chậm như rùa|slow like a turtle|as slow as a snail|Xe buýt này chậm như rùa.|This bus is as slow as a snail.|1|
+khỏe như voi|strong like an elephant|as strong as an ox|Anh ấy khỏe như voi.|He's as strong as an ox.|1|
+ngủ như chết|sleep like dead|to sleep like a log|Chú ấy ngủ như chết.|He's sleeping like a log.|1|
+rẻ như bèo|cheap like water hyacinth|dirt cheap|Ở chợ, rau rẻ như bèo.|At the market, vegetables are dirt cheap.|1|
+đắt như tôm tươi|selling like fresh shrimp|to sell like hot cakes|Bánh mì của cô bán đắt như tôm tươi.|Her bánh mì sells like hot cakes.|1|
+đông như kiến|crowded like ants|packed like sardines|Chợ hôm nay đông như kiến.|The market is packed like sardines today.|1|
+ăn như mèo|eat like a cat|to eat like a bird (very little)|Cháu ăn như mèo! Ăn thêm đi.|You eat like a bird! Eat some more.|1|
+ăn như rồng cuốn|eat like a coiling dragon|to eat like a horse|Đói quá, nó ăn như rồng cuốn.|He was so hungry, he ate like a horse.|1|
+hiền như bụt|gentle like a Buddha|as gentle as a lamb|Ông tôi hiền như bụt.|My grandfather is as gentle as a lamb.|1|
+dữ như cọp|fierce like a tiger|as fierce as a tiger|Con chó nhà đó dữ như cọp.|That house's dog is as fierce as a tiger.|1|
+câm như hến|mute like a clam|to clam up (to say nothing)|Hỏi gì nó cũng câm như hến.|Whatever you ask, he clams up.|1|
+lúng túng như gà mắc tóc|flustered like a chicken caught in hair|all in a flap (totally flustered)|Gặp cô ấy, anh lúng túng như gà mắc tóc.|When he meets her, he's all in a flap.|1|
+nóng như đổ lửa|hot like pouring fire|scorching hot|Trưa nay nóng như đổ lửa.|This afternoon it's scorching hot.|1|
+lạnh như băng|cold like ice|as cold as ice|Tay cháu lạnh như băng.|Your hands are as cold as ice.|1|
+đẹp như tiên|beautiful like a fairy|as pretty as a picture|Cô dâu đẹp như tiên.|The bride is as pretty as a picture.|1|
+hết hồn|out of soul|scared stiff (I nearly jumped out of my skin)|Hết hồn! Anh làm tôi sợ quá.|You scared me stiff! You really frightened me.|1|
+mặt dày|thick face|to have a nerve (shameless)|Không trả tiền mà còn xin thêm. Mặt dày thật!|He doesn't pay and asks for more. What a nerve!|1|
+gà mờ|dim chicken|a newbie (a beginner who knows nothing)|Tôi còn gà mờ lắm, chỉ tôi với.|I'm still a total newbie, show me please.|1|
+trắng tay|white hands|to lose everything (to end up with nothing)|Sau trận lụt, họ trắng tay.|After the flood, they lost everything.|1|
+ba chân bốn cẳng|three legs four limbs|to run like the wind (as fast as possible)|Nghe tiếng súng, nó chạy ba chân bốn cẳng.|Hearing the gunshots, he ran like the wind.|1|
+như ngồi trên đống lửa|like sitting on a pile of fire|to be on pins and needles (very worried)|Chờ tin con, mẹ như ngồi trên đống lửa.|Waiting for news of her son, the mother was on pins and needles.|1|
+chân ướt chân ráo|one foot wet, one foot dry|fresh off the boat (only just arrived)|Tôi mới đến, còn chân ướt chân ráo.|I've only just arrived, I'm still fresh off the boat.|1|
+như nước với lửa|like water and fire|like cat and dog (always fighting)|Hai anh em đó như nước với lửa.|Those two brothers fight like cat and dog.|1|
+như mèo thấy mỡ|like a cat seeing fat|like a kid in a sweet shop|Thấy tiền, hắn như mèo thấy mỡ.|When he sees money, he's like a kid in a sweet shop.|1|
+nước đổ đầu vịt|water poured on a duck's head|like water off a duck's back (advice has no effect)|Bà nói mãi, nhưng như nước đổ đầu vịt.|Grandma keeps telling him, but it's like water off a duck's back.|1|
+đàn gảy tai trâu|playing the lute into a buffalo's ear|like talking to a brick wall|Nói với hắn là đàn gảy tai trâu.|Talking to him is like talking to a brick wall.|1|
+ăn không ngồi rồi|eat for nothing, sit idle|to sit around doing nothing|Chú ấy ăn không ngồi rồi cả ngày.|He sits around doing nothing all day.|1|
+thùng rỗng kêu to|empty barrels make a loud noise|empty vessels make the most noise|Hắn nói nhiều quá. Thùng rỗng kêu to.|He talks too much. Empty vessels make the most noise.|1|
+chậm mà chắc|slow but sure|slow and steady wins the race|Đi chậm mà chắc, không sao.|Go slow and steady, it's fine.|1|
+tai vách mạch rừng|walls have ears, forests have veins|the walls have ears|Nói nhỏ thôi. Tai vách mạch rừng.|Speak quietly. The walls have ears.|1|
+uống nước nhớ nguồn|drink water, remember the source|remember where you came from (be grateful)|Đừng quên bà. Uống nước nhớ nguồn.|Don't forget Grandma. Remember where you came from.|1|
+ăn quả nhớ kẻ trồng cây|eat the fruit, remember who planted the tree|be grateful to those who helped you|Ăn quả nhớ kẻ trồng cây, cháu nhé.|Remember who helped you, dear.|1|
+không có lửa làm sao có khói|without fire how can there be smoke|there's no smoke without fire|Người ta nói nhiều về hắn. Không có lửa làm sao có khói.|People say a lot about him. There's no smoke without fire.|1|
+tiền nào của nấy|which money, that thing|you get what you pay for|Xe rẻ thì hay hỏng. Tiền nào của nấy.|Cheap bikes often break. You get what you pay for.|1|
+trăm nghe không bằng một thấy|a hundred hearings are not equal to one seeing|seeing is believing|Đi xem đi. Trăm nghe không bằng một thấy.|Go and look. Seeing is believing.|1|
+nhập gia tùy tục|enter a house, follow its customs|when in Rome, do as the Romans do|Ở đây phải bỏ dép. Nhập gia tùy tục.|Here you must take off your sandals. When in Rome, do as the Romans do.|1|
+con mắt to hơn cái bụng|the eyes are bigger than the belly|your eyes are bigger than your stomach|Gọi nhiều món quá! Con mắt to hơn cái bụng.|You ordered too many dishes! Your eyes are bigger than your stomach.|1|
+nói dối như Cuội|to lie like Cuội (the man in the moon)|to lie through your teeth|Đừng tin nó. Nó nói dối như Cuội.|Don't believe him. He lies through his teeth.|1|
+xa mặt cách lòng|far from the face, apart in the heart|out of sight, out of mind|Đi xa lâu quá, xa mặt cách lòng.|Away for so long: out of sight, out of mind.|1|
+cái khó ló cái khôn|difficulty makes cleverness show|necessity is the mother of invention|Không có búa, tôi dùng đá. Cái khó ló cái khôn.|No hammer, so I used a stone. Necessity is the mother of invention.|1|
+có công mài sắt, có ngày nên kim|grind iron hard enough and one day it becomes a needle|practice makes perfect|Học mỗi ngày đi. Có công mài sắt, có ngày nên kim.|Study every day. Practice makes perfect.|1|
+nước chảy đá mòn|flowing water wears away stone|constant dripping wears away the stone|Đừng bỏ cuộc. Nước chảy đá mòn.|Don't give up. Constant dripping wears away the stone.|1|
+kiến tha lâu cũng đầy tổ|ants carrying for long fill the nest|every little helps (little by little)|Mỗi ngày một đồng. Kiến tha lâu cũng đầy tổ.|One coin a day. Every little helps.|1|
+mất bò mới lo làm chuồng|lose the cow, then worry about building the barn|to shut the stable door after the horse has bolted|Bị trộm rồi mới mua khóa? Mất bò mới lo làm chuồng.|Robbed, and only then you buy a lock? That's shutting the stable door after the horse has bolted.|1|
+nước đến chân mới nhảy|water reaches your feet, then you jump|to leave everything to the last minute|Mai thi mà nay mới học. Nước đến chân mới nhảy.|The exam is tomorrow and you only start today. Leaving it to the last minute.|1|
+ếch ngồi đáy giếng|a frog sitting at the bottom of a well|to have a narrow view of the world|Đi xa đi, đừng làm ếch ngồi đáy giếng.|Travel far, don't be a frog in a well.|1|
+đứng núi này trông núi nọ|stand on this mountain, look at that mountain|the grass is always greener on the other side|Có việc tốt rồi mà vẫn đứng núi này trông núi nọ.|He has a good job but thinks the grass is greener on the other side.|2|
+ăn cháo đá bát|eat the porridge, kick the bowl|to bite the hand that feeds you|Bà nuôi nó, mà nó bỏ bà. Đúng là ăn cháo đá bát.|Grandma raised him, and he left her. He bit the hand that fed him.|2|
+gậy ông đập lưng ông|his own stick hits his own back|to backfire (to be hoist by your own petard)|Hắn đặt bẫy rồi tự ngã. Gậy ông đập lưng ông.|He set a trap and fell into it himself. It backfired on him.|2|
+đầu voi đuôi chuột|an elephant's head, a mouse's tail|to start big and fizzle out|Kế hoạch của anh đầu voi đuôi chuột.|Your plan started big and fizzled out.|2|
+ném đá giấu tay|throw a stone, hide your hand|to stab someone in the back (to act sneakily)|Hắn ném đá giấu tay, cẩn thận.|He stabs people in the back, be careful.|2|
+ở hiền gặp lành|live kindly, meet good things|what goes around comes around (good comes to good people)|Bà giúp mọi người. Ở hiền gặp lành.|Grandma helps everyone. Good comes to good people.|2|
+đi đêm lắm có ngày gặp ma|walk at night a lot and one day you meet a ghost|play with fire and you'll get burned|Đừng làm việc xấu nữa. Đi đêm lắm có ngày gặp ma.|Stop doing bad things. Play with fire and you'll get burned.|2|
+ma cũ bắt nạt ma mới|old ghosts bully new ghosts|old hands pick on the new kid|Tôi mới vào, ma cũ bắt nạt ma mới.|I'm new here, and the old hands pick on the new kid.|2|
+sống chết có nhau|live or die, we have each other|to stick together through thick and thin|Anh em mình sống chết có nhau.|We stick together through thick and thin.|2|
+một con ngựa đau, cả tàu bỏ cỏ|one horse is ill, the whole stable stops eating grass|all for one and one for all|Anh ấy bị thương, cả nhóm lo. Một con ngựa đau, cả tàu bỏ cỏ.|He's hurt and the whole group is worried. All for one and one for all.|2|
+lá lành đùm lá rách|the whole leaf wraps the torn leaf|those who have, help those in need|Cho họ ít gạo đi. Lá lành đùm lá rách.|Give them a little rice. Those who have, help those in need.|2|
+gần mực thì đen, gần đèn thì sáng|near ink you turn black, near a lamp you shine|you are the company you keep|Đừng chơi với bọn đó. Gần mực thì đen, gần đèn thì sáng.|Don't hang around with that lot. You are the company you keep.|2|
+chó cắn áo rách|the dog bites the torn shirt|when it rains, it pours (bad luck hits the unlucky)|Đã nghèo lại còn ốm. Chó cắn áo rách.|Poor and now ill too. When it rains, it pours.|2|
+cháy nhà ra mặt chuột|when the house burns, the rats show their faces|a crisis shows people's true colours|Có chuyện mới biết ai tốt. Cháy nhà ra mặt chuột.|Only in trouble do you see who is good. A crisis shows people's true colours.|2|
+vỏ quýt dày có móng tay nhọn|thick tangerine peel meets a sharp fingernail|to meet your match|Hắn mạnh, nhưng vỏ quýt dày có móng tay nhọn.|He's strong, but he'll meet his match.|2|
+thắng làm vua, thua làm giặc|win and you're king, lose and you're a bandit|history is written by the winners|Đánh nhau rồi thì thắng làm vua, thua làm giặc.|Once you fight, history is written by the winners.|2|
+đâm lao phải theo lao|throw the spear, you must follow the spear|in for a penny, in for a pound|Bắt đầu rồi thì đâm lao phải theo lao.|We've started, so in for a penny, in for a pound.|2|
+thua keo này, bày keo khác|lose this round, set up another|if at first you don't succeed, try again|Thua rồi à? Thua keo này, bày keo khác.|You lost? If at first you don't succeed, try again.|2|
+tốt gỗ hơn tốt nước sơn|good wood is better than good paint|don't judge a book by its cover|Nhà cũ nhưng chắc. Tốt gỗ hơn tốt nước sơn.|The house is old but solid. Don't judge a book by its cover.|2|
+nói như rồng leo, làm như mèo mửa|talk like a climbing dragon, work like a vomiting cat|all talk and no action|Hắn nói như rồng leo, làm như mèo mửa.|He's all talk and no action.|2|
+có tật giật mình|having a fault, you jump|a guilty conscience needs no accuser|Tôi chưa nói gì mà anh đã sợ. Có tật giật mình à?|I haven't said anything and you're already scared. Guilty conscience?|2|
+trẻ người non dạ|young person, tender belly|young and naive (wet behind the ears)|Nó còn trẻ người non dạ, tha cho nó.|He's still young and naive, forgive him.|2|
+một điều nhịn, chín điều lành|hold back once, nine good things|a soft answer turns away anger (patience avoids trouble)|Thôi, đừng cãi nhau. Một điều nhịn, chín điều lành.|Come on, don't argue. Patience avoids trouble.|2|
+ngựa quen đường cũ|the horse knows the old road|old habits die hard|Hắn lại trộm nữa. Ngựa quen đường cũ.|He's stealing again. Old habits die hard.|2|
+bán anh em xa, mua láng giềng gần|sell distant brothers, buy near neighbours|a good neighbour is better than a distant relative|Cô hàng xóm giúp bà nhiều. Bán anh em xa, mua láng giềng gần.|The neighbour helps Grandma a lot. A good neighbour is better than a distant relative.|2|
+ăn có nhai, nói có nghĩ|eat with chewing, speak with thinking|think before you speak|Bình tĩnh. Ăn có nhai, nói có nghĩ.|Calm down. Think before you speak.|2|
+đi một ngày đàng, học một sàng khôn|walk a day's road, learn a sieve of wisdom|travel broadens the mind|Đi đi cháu. Đi một ngày đàng, học một sàng khôn.|Go, dear. Travel broadens the mind.|2|
+nghèo rớt mồng tơi|so poor the spinach falls off|as poor as a church mouse|Tôi nghèo rớt mồng tơi, không có tiền.|I'm as poor as a church mouse, I have no money.|2|
+gà trống nuôi con|a rooster raising chicks|a single dad raising his children|Vợ mất, anh ấy gà trống nuôi con.|His wife died, and he raised the children alone.|2|
+ngồi mát ăn bát vàng|sit in the cool, eat from a golden bowl|to make money without lifting a finger|Ông chủ ngồi mát ăn bát vàng.|The boss makes money without lifting a finger.|2|
+mèo mả gà đồng|graveyard cats, field chickens|a bunch of riff-raff|Bọn đó là mèo mả gà đồng.|That lot are a bunch of riff-raff.|2|
+đi guốc trong bụng|walk in clogs inside someone's belly|to read someone like a book|Bà đi guốc trong bụng cháu rồi.|Grandma can read you like a book.|2|
+ruột để ngoài da|guts kept outside the skin|to wear your heart on your sleeve|Cô ấy ruột để ngoài da, nghĩ gì nói nấy.|She wears her heart on her sleeve and says what she thinks.|2|` : `ser pan comido|to be eaten bread|to be a piece of cake (very easy)|Este trabajo es pan comido.|This job is a piece of cake.|1|es pan comido
+estar en las nubes|to be in the clouds|to have your head in the clouds (to daydream)|¡Oye, despierta! Estás en las nubes.|Hey, wake up! Your head is in the clouds.|1|
+tomar el pelo|to take the hair|to pull someone's leg (to tease)|¿Me estás tomando el pelo?|Are you pulling my leg?|1|tomando el pelo
+costar un ojo de la cara|to cost an eye of the face|to cost an arm and a leg|Esta moto cuesta un ojo de la cara.|This motorbike costs an arm and a leg.|1|
+meter la pata|to put in the paw|to put your foot in it (to make a silly mistake)|Lo siento, metí la pata.|Sorry, I put my foot in it.|1|metí la pata
+echar una mano|to throw a hand|to lend a hand|¿Me echas una mano con las cajas?|Can you give me a hand with the boxes?|1|echas una mano
+estar hecho polvo|to be made dust|to be dead tired (worn out)|Hoy trabajé mucho. Estoy hecho polvo.|I worked a lot today. I'm dead tired.|1|
+tirar la toalla|to throw the towel|to throw in the towel (to give up)|¡No tires la toalla! Tú puedes.|Don't throw in the towel! You can do it.|1|tires la toalla
+llover a cántaros|to rain by jugs|to rain cats and dogs|¡Mira! Llueve a cántaros.|Look! It's raining cats and dogs.|1|llueve a cántaros
+ser la oveja negra|to be the black sheep|to be the black sheep (the odd one out in the family)|Mi primo es la oveja negra de la familia.|My cousin is the black sheep of the family.|1|la oveja negra
+no pegar ojo|to not stick an eye|to not sleep a wink|Con tanto ruido, no pegué ojo.|With so much noise, I didn't sleep a wink.|1|no pegué ojo
+dormir como un tronco|to sleep like a tree trunk|to sleep like a log|Mi tío duerme como un tronco.|My uncle sleeps like a log.|1|duerme como un tronco
+hablar por los codos|to talk through the elbows|to talk your ear off (to talk non-stop)|La vecina habla por los codos.|The neighbour talks non-stop.|1|habla por los codos
+estar como pez en el agua|to be like a fish in the water|to be in your element|En el mar, mi hermana está como pez en el agua.|In the sea, my sister is in her element.|1|como pez en el agua
+ponerse rojo como un tomate|to go red like a tomato|to go as red as a beetroot|Ella me mira y me pongo rojo como un tomate.|She looks at me and I go as red as a beetroot.|1|rojo como un tomate
+más sano que una manzana|healthier than an apple|as fit as a fiddle|Mi abuelo tiene noventa años y está más sano que una manzana.|My grandad is ninety and as fit as a fiddle.|1|
+más bueno que el pan|better than bread|to have a heart of gold|El monje es más bueno que el pan.|The monk has a heart of gold.|1|
+tener más vidas que un gato|to have more lives than a cat|to have nine lives|Ese pollo tiene más vidas que un gato.|That chicken has nine lives.|1|más vidas que un gato
+ser un gallina|to be a hen|to be chicken (a coward)|¡No seas gallina! Ven conmigo.|Don't be chicken! Come with me.|1|no seas gallina,seas gallina,eres un gallina
+dar igual|to give equal|to not matter (I don't mind)|¿Té o café? Me da igual.|Tea or coffee? I don't mind.|1|me da igual,da igual
+echar de menos|to throw of less|to miss (someone)|Echo de menos a mi abuela.|I miss my grandma.|1|echo de menos
+valer la pena|to be worth the pain|to be worth it|El viaje es largo, pero vale la pena.|The trip is long, but it's worth it.|1|vale la pena
+estar de broma|to be of joke|to be kidding|¿Cien monedas? ¿Estás de broma?|A hundred coins? Are you kidding?|1|estás de broma
+caer bien|to fall well|to like someone (to get on with)|Tu amigo me cae bien.|I like your friend.|1|me cae bien,te cae bien,cae bien
+tener prisa|to have hurry|to be in a hurry|Lo siento, tengo prisa.|Sorry, I'm in a hurry.|1|
+tener hambre|to have hunger|to be hungry|¿Tienes hambre? Hay sopa.|Are you hungry? There's soup.|1|
+tener miedo|to have fear|to be afraid|No tengo miedo de nadie.|I'm not afraid of anybody.|1|
+tener razón|to have reason|to be right|Tienes razón. Vamos.|You're right. Let's go.|1|
+hacer calor|to make heat|to be hot (weather)|Hoy hace mucho calor.|It's very hot today.|1|hace mucho calor
+no tener ni idea|to not have not even idea|to have no clue|No tengo ni idea.|I have no idea.|1|ni idea
+qué va|what goes|no way! (not at all)|¿Tienes miedo? ¡Qué va!|Are you scared? No way!|1|
+ni hablar|not even talk|no way! (out of the question)|¿Te doy mi moto? ¡Ni hablar!|Give you my motorbike? No way!|1|
+buen provecho|good benefit|enjoy your meal (bon appétit)|Aquí está la sopa. ¡Buen provecho!|Here's the soup. Enjoy your meal!|1|
+sano y salvo|healthy and saved|safe and sound|Llegaste sano y salvo. ¡Qué bien!|You arrived safe and sound. Great!|1|
+de vez en cuando|of time in when|every now and then|De vez en cuando, voy al templo.|Every now and then, I go to the temple.|1|
+a la vuelta de la esquina|at the turn of the corner|just around the corner (very soon)|La fiesta está a la vuelta de la esquina.|The party is just around the corner.|1|
+en un abrir y cerrar de ojos|in an opening and closing of eyes|in the blink of an eye|Lo hago en un abrir y cerrar de ojos.|I'll do it in the blink of an eye.|1|
+estar sin blanca|to be without a white coin|to be broke|No puedo pagar. Estoy sin blanca.|I can't pay. I'm broke.|1|sin blanca
+ser un pez gordo|to be a fat fish|to be a big shot|El jefe de la banda es un pez gordo.|The gang boss is a big shot.|1|un pez gordo
+estar en el quinto pino|to be at the fifth pine tree|to be in the middle of nowhere|La cueva está en el quinto pino.|The cave is in the middle of nowhere.|1|en el quinto pino
+estar hasta las narices|to be up to the nostrils|to be fed up|Estoy hasta las narices de este ruido.|I'm fed up with this noise.|1|hasta las narices
+quedarse de piedra|to stay of stone|to be stunned (gobsmacked)|Cuando vi la carta, me quedé de piedra.|When I saw the letter, I was stunned.|1|me quedé de piedra,de piedra
+tener los pies en la tierra|to have the feet on the earth|to have your feet on the ground|Mi madre tiene los pies en la tierra.|My mother has her feet on the ground.|1|los pies en la tierra
+ver las estrellas|to see the stars|to see stars (from pain)|¡Ay! ¡Veo las estrellas!|Ouch! I'm seeing stars!|1|veo las estrellas
+estar frito|to be fried|to be toast (done for)|Si nos ve la policía, estamos fritos.|If the police see us, we're toast.|1|estamos fritos,estás frito,estoy frito
+tener buena pinta|to have good paint|to look good (tasty)|Esta sopa tiene buena pinta.|This soup looks good.|1|buena pinta
+estar chupado|to be sucked|to be dead easy|Este examen está chupado.|This exam is dead easy.|1|está chupado
+como anillo al dedo|like a ring to the finger|to fit like a glove (just what I needed)|Este dinero me viene como anillo al dedo.|This money is just what I needed.|1|
+ir a todo gas|to go at all gas|to go flat out (at full speed)|Voy en la moto a todo gas.|I'm going flat out on the motorbike.|1|a todo gas
+ser un rollo|to be a roll|to be a drag (boring)|Esta clase es un rollo.|This class is a drag.|1|es un rollo
+dar la lata|to give the tin can|to pester (to be a pain)|¡Deja de dar la lata!|Stop pestering me!|1|
+buscar una aguja en un pajar|to look for a needle in a haystack|to look for a needle in a haystack|Buscar a tu amigo aquí es buscar una aguja en un pajar.|Looking for your friend here is like looking for a needle in a haystack.|1|una aguja en un pajar
+hacer un frío de perros|to make a cold of dogs|to be freezing cold|En la montaña hace un frío de perros.|It's freezing cold up the mountain.|1|un frío de perros
+tener un humor de perros|to have a mood of dogs|to be like a bear with a sore head (in a foul mood)|Hoy el jefe tiene un humor de perros.|The boss is like a bear with a sore head today.|1|un humor de perros
+más vale tarde que nunca|it is worth more late than never|better late than never|Llegas tarde, pero más vale tarde que nunca.|You're late, but better late than never.|1|
+poco a poco se va lejos|little by little one goes far|slow and steady wins the race|Estudia un poco cada día. Poco a poco se va lejos.|Study a little every day. Slow and steady wins the race.|1|
+a quien madruga, Dios le ayuda|God helps the one who gets up early|the early bird catches the worm|Levántate ya. A quien madruga, Dios le ayuda.|Get up now. The early bird catches the worm.|1|
+ojos que no ven, corazón que no siente|eyes that don't see, heart that doesn't feel|what you don't know can't hurt you|No le digas nada. Ojos que no ven, corazón que no siente.|Don't tell her anything. What you don't know can't hurt you.|2|
+al mal tiempo, buena cara|to bad weather, good face|keep your chin up|Perdimos todo, pero al mal tiempo, buena cara.|We lost everything, but keep your chin up.|1|
+en boca cerrada no entran moscas|flies don't get into a closed mouth|silence is golden (keep your mouth shut)|No digas nada. En boca cerrada no entran moscas.|Don't say anything. Silence is golden.|2|
+no tener pelos en la lengua|to not have hairs on the tongue|to not mince your words (to say exactly what you think)|Mi abuela no tiene pelos en la lengua.|My grandma doesn't mince her words.|2|pelos en la lengua
+dar en el clavo|to hit on the nail|to hit the nail on the head|¡Eso es! Has dado en el clavo.|That's it! You've hit the nail on the head.|2|dado en el clavo,das en el clavo
+ser uña y carne|to be nail and flesh|to be as thick as thieves (inseparable)|Esas dos hermanas son uña y carne.|Those two sisters are as thick as thieves.|2|uña y carne
+estar como una cabra|to be like a goat|to be off your rocker (a bit crazy)|Ese hombre está como una cabra.|That man is off his rocker.|2|como una cabra
+ponerse las pilas|to put in your batteries|to get your act together|¡Ponte las pilas! El enemigo viene.|Get your act together! The enemy is coming.|2|ponte las pilas
+estar de mala uva|to be of bad grape|to be in a foul mood|No hables con él. Está de mala uva.|Don't talk to him. He's in a foul mood.|2|de mala uva
+hacer la vista gorda|to make the fat sight|to turn a blind eye|El policía hace la vista gorda por diez monedas.|The policeman turns a blind eye for ten coins.|2|la vista gorda
+estar entre la espada y la pared|to be between the sword and the wall|to be between a rock and a hard place|Si hablo, me matan. Si no, también. Estoy entre la espada y la pared.|If I talk, they kill me. If not, the same. I'm between a rock and a hard place.|2|entre la espada y la pared
+matar dos pájaros de un tiro|to kill two birds with one shot|to kill two birds with one stone|Vamos al mercado y al templo: matamos dos pájaros de un tiro.|We go to the market and the temple: we kill two birds with one stone.|2|dos pájaros de un tiro
+cuando las ranas críen pelo|when frogs grow hair|when pigs fly|¿Mi tío, trabajar? Sí, cuando las ranas críen pelo.|My uncle, work? Sure, when pigs fly.|2|
+a otro perro con ese hueso|to another dog with that bone|pull the other one (I don't believe you)|¿Tú no tienes miedo? A otro perro con ese hueso.|You're not scared? Pull the other one.|2|
+ir al grano|to go to the grain|to get to the point|Vamos al grano. ¿Qué quieres?|Let's get to the point. What do you want?|2|vamos al grano,al grano
+irse por las ramas|to go off along the branches|to beat around the bush|No te vayas por las ramas. Dime la verdad.|Don't beat around the bush. Tell me the truth.|2|por las ramas
+tener la sartén por el mango|to hold the frying pan by the handle|to call the shots|En este pueblo, la banda tiene la sartén por el mango.|In this town, the gang calls the shots.|2|la sartén por el mango
+cortar el bacalao|to cut the cod|to rule the roost (to be the boss)|Aquí corta el bacalao mi abuela.|My grandma rules the roost here.|2|corta el bacalao
+pedir peras al olmo|to ask the elm tree for pears|to get blood from a stone|Pedir dinero a ese tacaño es pedir peras al olmo.|Asking that miser for money is like getting blood from a stone.|2|
+dar gato por liebre|to give a cat for a hare|to rip someone off|¡Cuidado! Ese vendedor da gato por liebre.|Careful! That seller rips people off.|2|gato por liebre
+salir el tiro por la culata|the shot comes out of the gun's back end|to backfire|Su plan era malo. Le salió el tiro por la culata.|His plan was bad. It backfired.|2|el tiro por la culata
+ser un cero a la izquierda|to be a zero on the left|to be a nobody|En esta banda, soy un cero a la izquierda.|In this gang, I'm a nobody.|2|un cero a la izquierda
+echar leña al fuego|to throw firewood on the fire|to add fuel to the fire|No eches leña al fuego. Cállate.|Don't add fuel to the fire. Be quiet.|2|leña al fuego
+estar con el agua al cuello|to be with the water up to the neck|to be up to your neck in trouble|Debo mucho dinero. Estoy con el agua al cuello.|I owe a lot of money. I'm up to my neck in it.|2|con el agua al cuello
+ahogarse en un vaso de agua|to drown in a glass of water|to make a mountain out of a molehill|Tranquilo, no te ahogues en un vaso de agua.|Relax, don't make a mountain out of a molehill.|2|en un vaso de agua
+pagar el pato|to pay the duck|to take the blame (for someone else)|Ellos rompen todo y yo pago el pato.|They break everything and I take the blame.|2|pago el pato
+ser harina de otro costal|to be flour from another sack|to be a different kettle of fish|Eso es harina de otro costal.|That's a different kettle of fish.|2|harina de otro costal
+no ver tres en un burro|to not see three on a donkey|to be as blind as a bat|Sin gafas, mi abuelo no ve tres en un burro.|Without glasses, my grandad is as blind as a bat.|2|tres en un burro
+tener mucha cara|to have a lot of face|to have a lot of nerve (cheeky)|¡No pagas y pides más! Tienes mucha cara.|You don't pay and you ask for more! You've got a nerve.|2|
+tener enchufe|to have a plug|to have friends in high places|Él tiene enchufe con la policía.|He has friends in the police.|2|
+no dar pie con bola|to not hit ball with foot|to not get anything right|Hoy no doy pie con bola.|Today I can't get anything right.|2|pie con bola
+el pan de cada día|the bread of every day|an everyday thing|Aquí los disparos son el pan de cada día.|Here, gunshots are an everyday thing.|2|
+de tal palo, tal astilla|from such a stick, such a splinter|a chip off the old block (like father, like son)|Tu hijo es igual que tú. De tal palo, tal astilla.|Your son is just like you. A chip off the old block.|2|
+no hay mal que por bien no venga|there is no bad that doesn't come for good|every cloud has a silver lining|Perdí el bus, pero conocí a mi novia. No hay mal que por bien no venga.|I missed the bus, but I met my girlfriend. Every cloud has a silver lining.|2|
+más vale pájaro en mano que ciento volando|a bird in the hand is worth more than a hundred flying|a bird in the hand is worth two in the bush|Toma el dinero ahora. Más vale pájaro en mano que ciento volando.|Take the money now. A bird in the hand is worth two in the bush.|2|
+perro ladrador, poco mordedor|barking dog, little biter|his bark is worse than his bite|Grita mucho, pero perro ladrador, poco mordedor.|He shouts a lot, but his bark is worse than his bite.|2|
+camarón que se duerme se lo lleva la corriente|the shrimp that falls asleep is taken by the current|you snooze, you lose|¡Rápido! Camarón que se duerme se lo lleva la corriente.|Quick! You snooze, you lose.|2|
+hablando del rey de Roma|speaking of the king of Rome|speak of the devil|¡Hablando del rey de Roma! Aquí viene.|Speak of the devil! Here he comes.|2|
+en casa del herrero, cuchillo de palo|in the blacksmith's house, a wooden knife|the cobbler's children have no shoes|Es médico y siempre está enfermo. En casa del herrero, cuchillo de palo.|He's a doctor and he's always ill. The cobbler's children have no shoes.|2|`;
+  const list = raw.trim().split('\n').map(l => { const [b, lit, en, s, se, lv, ex] = l.split('|'); return { b, lit, en, s, se, lv: +lv || 1, ex: ex ? ex.split(',').filter(Boolean) : [] }; });
+  // Spanish verbs change form, so "tener miedo" should also catch "tengo miedo", "tienes miedo"…
+  const CJ = vi ? {} : {
+    tener: 'tener tengo tienes tiene tenemos tienen tuve tuvo ten', estar: 'estar estoy estás está estamos están estuve estuvo', ser: 'ser soy eres es somos son fue seas',
+    hacer: 'hacer hago haces hace hacemos hacen hizo hacía', dar: 'dar doy das da damos dan di dio', echar: 'echar echo echas echa echamos echan eché echó eches', ir: 'ir voy vas va vamos van',
+    costar: 'costar cuesta cuestan costó', meter: 'meter meto metes mete metí metió', tomar: 'tomar tomo tomas toma tomando', tirar: 'tirar tiro tiras tira tires', llover: 'llover llueve llovió',
+    pegar: 'pegar pego pegué', dormir: 'dormir duermo duermes duerme dormimos duermen', hablar: 'hablar hablo hablas habla hablan', buscar: 'buscar busco buscas busca', pedir: 'pedir pido pides pide',
+    pagar: 'pagar pago pagas paga', ver: 'ver veo ves ve vi', valer: 'valer vale valió', caer: 'caer cae caen', cortar: 'cortar corta cortan', matar: 'matar mato matas mata matamos'
+  };
+  const forms = [], seen = new Set(), add = (t, i) => { t = t.normalize('NFC').toLowerCase().trim(); if (t.length > 2 && !seen.has(t)) { seen.add(t); forms.push({ t, i }); } };
+  list.forEach((d, i) => {
+    add(d.b, i); d.ex.forEach(f => add(f, i));
+    const neg = /^no /.test(d.b), core = neg ? d.b.slice(3) : d.b, sp = core.indexOf(' '), verb = core.slice(0, sp), rest = core.slice(sp + 1);
+    if (CJ[verb]) { CJ[verb].split(' ').forEach(c => add((neg ? 'no ' : '') + c + ' ' + rest, i)); if (rest.split(' ').length >= 3) add(rest, i); }
+  });
+  forms.sort((a, b) => b.t.length - a.t.length);
+  return { vi, list, forms, heard: [], share: 0.3, chat: 0.5 };
+})();
+const IDI_L = /[\p{L}\p{M}]/u;
+function idiFind(s) {
+  const low = s.toLowerCase(), hits = [];
+  if (low.length !== s.length) return hits;
+  for (const f of IDI.forms) { let p = 0; while ((p = low.indexOf(f.t, p)) >= 0) { const b = p + f.t.length; if (!IDI_L.test(low[p - 1] || ' ') && !IDI_L.test(low[b] || ' ')) hits.push({ a: p, b, i: f.i }); p = b; } }
+  hits.sort((x, y) => x.a - y.a || (y.b - y.a) - (x.b - x.a));
+  const out = []; let end = -1; for (const h of hits) if (h.a >= end) { out.push(h); end = h.b; }
+  return out;
+}
+const _glossIdi = glossHTML;
+// mode 'pop': gold underline that opens the idiom; 'mark': highlighted only (in a question, so it does not give the answer away)
+function idiGloss(text, mode) {
+  const s = String(text).normalize('NFC'), hits = idiFind(s); if (!hits.length) return _glossIdi(text);
+  let out = '', last = 0;
+  for (const h of hits) { out += _glossIdi(s.slice(last, h.a)) + (mode === 'mark' ? `<span class="idq">` : `<span class="idi" data-i="${h.i}">`) + _glossIdi(s.slice(h.a, h.b)) + '</span>'; last = h.b; }
+  return out + _glossIdi(s.slice(last));
+}
+glossHTML = text => idiGloss(text, 'pop');
+function idiBox(i) {
+  const d = IDI.list[i];
+  return `<div class="gidi"><div class="gih">💬 ${L('Idiom', 'Modismo')}: <b>${esc(d.b.charAt(0).toUpperCase() + d.b.slice(1))}</b> <button class="say" data-idsay="${i}" aria-label="${L('Read the idiom aloud', 'Leer en voz alta')}">🔊</button></div><div><span class="lab">${L('Word for word', 'Palabra por palabra')}</span>“${esc(d.lit)}”</div><div><span class="lab">${L('In English we say', 'En inglés se dice')}</span>${esc(d.en)}</div></div>`;
+}
+function idiPlace(g, el) {
+  const r = el.getBoundingClientRect(), W = Math.min(320, innerWidth - 24); g.style.width = W + 'px';
+  g.style.left = clamp(r.left + r.width / 2 - W / 2, 12, innerWidth - W - 12) + 'px';
+  const h = g.offsetHeight; let top = r.bottom + 8; if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 8); g.style.top = top + 'px';
+  g.querySelectorAll('[data-idsay]').forEach(b => b.onclick = e => { e.stopPropagation(); Speech.say(IDI.list[+b.dataset.idsay].b, 4); });
+}
+const _showGlossIdi = showGloss;
+showGloss = function (k, el) {
+  _showGlossIdi(k, el); const sp = el && el.closest && el.closest('.idi'), g = $('#gloss');
+  if (sp && g) { g.insertAdjacentHTML('beforeend', idiBox(+sp.dataset.i)); idiPlace(g, el); }
+};
+function idiPop(i, el) {
+  closeGloss(); const d = IDI.list[i];
+  const g = document.createElement('div'); g.id = 'gloss'; g.setAttribute('role', 'dialog');
+  g.innerHTML = `<div class="gw"><b>${esc(d.b.charAt(0).toUpperCase() + d.b.slice(1))}</b><button class="gx" id="glX" aria-label="${L('Close', 'Cerrar')}">✕</button></div>${idiBox(i)}`;
+  document.body.appendChild(g); idiPlace(g, el);
+  $('#glX').onclick = e => { e.stopPropagation(); closeGloss(); };
+  el.classList.add('on'); g._el = el;
+  if (G.mode === 'play' && !G.paused) { G.paused = true; glossPaused = true; }
+  Speech.say(d.b, 4);
+}
+document.addEventListener('click', e => {
+  const t = e.target; if (!t || !t.closest || t.closest('.w') || t.closest('#gloss')) return;
+  const sp = t.closest('.idi'); if (!sp) return; e.stopPropagation(); e.preventDefault(); idiPop(+sp.dataset.i, sp);
+}, true);
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `.idi{border-bottom:2px dotted #e9b949;background:rgba(233,185,73,.14);border-radius:3px;cursor:pointer}.idi.on{background:rgba(233,185,73,.3)}
+.idi{pointer-events:auto}
+.idq{background:rgba(233,185,73,.22);border-radius:3px;padding:0 2px}
+#gloss .gidi{margin-top:9px;padding-top:7px;border-top:1px solid rgba(233,185,73,.35)}
+#gloss .gidi .gih{display:flex;align-items:center;gap:6px;color:#e9b949;font-size:13px}#gloss .gidi .gih b{flex:1;color:inherit;font-size:14px}
+#gloss .gidi .say{width:28px;height:28px;min-width:28px;font-size:13px}
+.idx{grid-column:1/-1;border-top:1px solid rgba(233,185,73,.35);padding-top:6px;font-size:14px;line-height:1.4}
+.idx .lab{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#e9b949;margin-top:4px}`;
+  document.head.appendChild(st);
+})();
+
+// ---------- how hard: easy idioms first, the harder ones after the first chapters (or later rounds) ----------
+function idiLv() { try { const s = G.flags && G.flags.story; if (s && s.m >= 4) return 2; if ((G.round || 0) >= 5) return 2; if ((G.time || 0) > 2400) return 2; } catch (e) { } return 1; }
+function idiPool() { const mx = idiLv(); return IDI.list.filter(d => d.lv <= mx); }
+function idiPick(who) {
+  const pool = idiPool().filter(d => !who || !d.s.toLowerCase().includes(String(who).toLowerCase()));
+  const recent = IDI.heard.slice(-6), fresh = pool.filter(d => !recent.includes(d));
+  return pick(fresh.length ? fresh : pool);
+}
+function idiItem(d) {
+  const pool = idiPool(), r = Math.random(), base = { idi: d, vi: d.s, en: d.se };
+  const wrong = key => shuffle(pool.filter(x => x !== d && x[key] !== d[key])).map(x => x[key]).filter((t, i, a) => a.indexOf(t) === i).slice(0, 3);
+  if (r < 0.5) return Object.assign(base, { type: 'idi', prompt: d.s, answer: d.en, options: shuffle([d.en, ...wrong('en')]) });
+  if (r < 0.75) return Object.assign(base, { type: 'idl', prompt: d.b, answer: d.lit, options: shuffle([d.lit, ...wrong('lit')]) });
+  return Object.assign(base, { type: 'idr', prompt: d.en, answer: d.b, options: shuffle([d.b, ...wrong('b')]) });
+}
+// about a third of the quick questions (healing, getting up, fuel, reloading, locked boxes…) become idiom questions;
+// idioms someone has just said to you come up first
+const _quickItemsIdi = quickItems;
+quickItems = n => {
+  const out = _quickItemsIdi(n);
+  for (let i = 0; i < out.length; i++) if (Math.random() < IDI.share) { const h = IDI.heard.length && Math.random() < 0.5 ? pick(IDI.heard.slice(-8)) : idiPick(); out[i] = idiItem(h); }
+  return out;
+};
+const _qInstrIdi = qInstr;
+qInstr = q => q.type === 'idi' ? L('What does the highlighted expression really mean?', '¿Qué significa de verdad la expresión marcada?')
+  : q.type === 'idl' ? L('What does this expression say, word for word?', '¿Qué dice esta expresión, palabra por palabra?')
+    : q.type === 'idr' ? (IDI.vi ? L('Which Vietnamese expression means this?', 'Which Vietnamese expression means this?') : L('Which Spanish expression means this?', '¿Qué expresión en español significa esto?'))
+      : _qInstrIdi(q);
+const _renderQIdi = renderQ;
+renderQ = function () {
+  _renderQIdi(); const q = QZ && QZ.queue[0]; if (!q || !q.idi) return;
+  const pr = ov.querySelector('.prompt');
+  if (pr) pr.innerHTML = q.type === 'idr' ? `<span>“${esc(q.prompt)}”</span>` : idiGloss(q.prompt, 'mark');
+  const pair = ov.querySelector('.pair'), d = q.idi;
+  if (pair) pair.insertAdjacentHTML('beforeend', `<div class="idx">💬 <b>${esc(d.b.charAt(0).toUpperCase() + d.b.slice(1))}</b><span class="lab">${L('Word for word', 'Palabra por palabra')}</span>“${esc(d.lit)}”<span class="lab">${L('In English we say', 'En inglés se dice')}</span>${esc(d.en)}</div>`);
+};
+// words used in the idiom examples that the dictionary did not have yet
+for (const l of `sao|how; why; star|Từ để hỏi. "Không sao" là không có vấn đề.
+ví|wallet|Cái để đựng tiền.
+bài|lesson|Phần học.
+kẹo|sweets, candy|Đồ ăn ngọt nhỏ.
+trút|to pour out|Đổ ra hết.
+chớp|lightning|Ánh sáng mạnh trên trời khi có bão.
+rùa|turtle|Con vật đi rất chậm, có mai cứng.
+voi|elephant|Con vật rất to, có vòi dài.
+rẻ|cheap|Không đắt.
+bèo|water hyacinth|Cây nhỏ nổi trên mặt nước, rất rẻ.
+đắt|expensive; (sells) well|Giá cao.
+tôm|shrimp|Con vật nhỏ sống dưới nước.
+tươi|fresh|Mới, chưa cũ.
+đông|crowded; east; winter|Có rất nhiều người.
+kiến|ant|Con côn trùng rất nhỏ, sống thành đàn.
+rồng|dragon|Con vật trong truyện, rất to, biết bay.
+hiền|gentle, kind|Tốt, không dữ.
+bụt|Buddha (in folk tales)|Ông tiên tốt bụng trong truyện cổ.
+dữ|fierce|Hay cắn, hay đánh, không hiền.
+cọp|tiger|Con hổ.
+câm|mute|Không nói được.
+hến|small clam|Con vật nhỏ có vỏ, sống ở sông.
+lúng túng|flustered|Không biết phải làm gì.
+lúng|flustered (part of lúng túng)|Trong từ "lúng túng".
+túng|flustered (part of lúng túng)|Trong từ "lúng túng".
+mắc|caught, stuck|Bị giữ lại, không ra được.
+trưa|noon|Giữa ngày, khoảng 12 giờ.
+nay|now, this|Bây giờ. "Trưa nay" là trưa hôm nay.
+đổ|to pour; to fall over|Cho nước chảy ra.
+băng|ice|Nước rất lạnh, cứng lại.
+dâu|bride; strawberry|"Cô dâu" là người phụ nữ ngày cưới.
+tiên|fairy|Người đẹp trong truyện cổ.
+hồn|soul|Phần không nhìn thấy của con người.
+dày|thick|Không mỏng.
+mờ|dim, blurry|Không rõ.
+trận|battle; (a) bout|Một lần đánh nhau, hoặc một lần mưa, lụt.
+lụt|flood|Nước lên rất cao, vào nhà.
+cẳng|leg (informal)|Chân.
+ướt|wet|Có nước.
+ráo|dry|Khô.
+mỡ|fat (meat)|Phần béo của thịt.
+mãi|forever, keep on|Không dừng.
+vịt|duck|Con vật biết bơi, kêu "cạp cạp".
+đàn|lute, string instrument; flock|Nhạc cụ có dây. Cũng là nhiều con vật.
+gảy|to pluck (strings)|Dùng ngón tay chơi đàn.
+tai|ear|Dùng để nghe.
+trâu|water buffalo|Con vật to, làm ruộng.
+thùng|barrel, bin|Đồ to để đựng.
+rỗng|empty|Không có gì bên trong.
+vách|wall (of a house)|Bức tường.
+mạch|vein|Đường máu chạy trong người.
+nguồn|source, spring|Nơi nước bắt đầu chảy.
+quả|fruit|Phần của cây để ăn.
+trồng|to plant|Cho cây vào đất.
+hỏng|broken|Không dùng được nữa.
+nấy|that one (the same)|Cái đó.
+trăm|hundred|Số 100.
+dép|sandals|Đồ đi ở chân.
+nhập|to enter|Vào.
+gia|house, family|Nhà.
+tùy|to follow, depending on|Theo.
+tục|custom|Thói quen lâu đời.
+mắt|eye|Dùng để nhìn.
+bụng|belly|Phần giữa người, nơi chứa thức ăn.
+cuội|Cuội (the man on the moon)|Người trong truyện cổ, hay nói dối.
+cách|apart; way|Xa nhau.
+lòng|heart, feelings|Tình cảm bên trong.
+búa|hammer|Đồ để đóng đinh.
+ló|to peek out|Hiện ra một chút.
+khôn|clever, wise|Thông minh.
+công|effort, work|Sức làm việc.
+mài|to grind, sharpen|Cọ cho sắc.
+sắt|iron|Kim loại cứng.
+cuộc|(a) match, event|"Bỏ cuộc" là không làm nữa.
+mòn|worn down|Nhỏ đi vì dùng lâu.
+tha|to carry (in the mouth); to forgive|Mang đi. Cũng là không phạt.
+tổ|nest|Nhà của chim hoặc kiến.
+trộm|to steal; thief|Lấy đồ của người khác.
+chuồng|barn, pen|Nhà cho con vật.
+mai|tomorrow|Ngày sau hôm nay.
+thi|exam; to take an exam|Bài kiểm tra.
+đáy|bottom|Phần thấp nhất.
+giếng|well|Lỗ sâu để lấy nước.
+trông|to look at; to watch|Nhìn.
+nọ|that (over there)|Cái kia.
+nuôi|to raise, feed|Cho ăn và chăm sóc.
+cháo|rice porridge|Cơm nấu với nhiều nước.
+bát|bowl|Đồ để đựng cơm.
+bẫy|trap|Đồ để bắt.
+gậy|stick|Cây dài để chống.
+đập|to hit, smash|Đánh mạnh.
+đuôi|tail|Phần sau của con vật.
+nạt|to bully|Làm người khác sợ.
+bắt nạt|to bully|Làm người yếu hơn sợ.
+nhóm|group|Nhiều người cùng nhau.
+ngựa|horse|Con vật để cưỡi, chạy nhanh.
+tàu|stable; ship; train|Chuồng ngựa. Cũng là tàu thuyền.
+cỏ|grass|Cây nhỏ, xanh, trên mặt đất.
+ít|a little|Không nhiều.
+gạo|rice (uncooked)|Hạt để nấu cơm.
+đùm|to wrap|Bọc lại.
+rách|torn|Bị hỏng, có lỗ.
+lành|whole; good|Không rách. Cũng là tốt.
+bọn|gang, lot (of people)|Một nhóm người, thường không tốt.
+mực|ink; squid|Nước màu đen để viết.
+đen|black|Màu của đêm.
+nghèo|poor|Không có tiền.
+vỏ|peel, shell|Phần ngoài của quả.
+quýt|tangerine|Quả nhỏ màu cam.
+móng|nail (finger)|Phần cứng ở đầu ngón tay.
+nhọn|sharp, pointed|Đầu rất nhỏ, có thể đâm.
+thắng|to win|Được, không thua.
+vua|king|Người đứng đầu nước ngày xưa.
+thua|to lose|Không thắng.
+giặc|bandit, enemy|Người đánh phá đất nước.
+lao|spear|Cây dài, đầu nhọn, để ném.
+keo|round (of a game)|Một lần chơi.
+bày|to set up, lay out|Sắp xếp ra.
+sơn|paint|Nước màu để quét lên tường.
+leo|to climb|Đi lên cao.
+mửa|to vomit|Nôn.
+tật|bad habit, fault|Cái xấu.
+non|young, tender|Chưa già.
+dạ|belly; heart|Bụng. Cũng là lòng.
+cãi|to argue|Nói lại, không đồng ý.
+cãi nhau|to argue|Hai người nói to, giận nhau.
+nhịn|to hold back|Không làm, không nói.
+chín|nine; ripe|Số 9.
+quen|familiar|Đã biết rồi.
+hàng xóm|neighbour|Người ở nhà gần bên.
+láng giềng|neighbour|Hàng xóm.
+láng|neighbour (part of láng giềng)|Trong từ "láng giềng".
+giềng|neighbour (part of láng giềng)|Trong từ "láng giềng".
+tĩnh|calm|Yên, không ồn.
+bình tĩnh|calm|Không sợ, không vội.
+nhai|to chew|Cắn nhỏ thức ăn trong miệng.
+đàng|road, way|Con đường.
+sàng|sieve (a flat basket)|Rổ to, phẳng, để làm sạch gạo.
+rớt|to fall, drop|Rơi.
+mồng tơi|Malabar spinach|Một loại rau.
+mồng|(part of mồng tơi)|Trong từ "mồng tơi".
+tơi|(part of mồng tơi)|Trong từ "mồng tơi".
+vợ|wife|Người phụ nữ đã cưới.
+trống|rooster; drum|Gà trống là gà đực.
+chủ|owner, boss|Người có của, người ra lệnh.
+mát|cool|Không nóng.
+mả|grave|Nơi chôn người chết.
+guốc|wooden clogs|Dép làm bằng gỗ.
+ruột|guts|Phần trong bụng.`.trim().split('\n')) { const [w, e, v] = l.split('|'); if (!w || !e) continue; const k = w.normalize('NFC').toLowerCase(); if (!DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; }
+// ---------- people drop idioms into everyday talk (about half the time, never while a mission needs them) ----------
+let idiTalk = null;
+const _talkToIdi = talkTo;
+talkTo = function (id) { idiTalk = id; try { return _talkToIdi(id); } finally { idiTalk = null; } };
+const _dialogIdi = dialog;
+dialog = function (lines, done) {
+  const id = idiTalk; idiTalk = null;
+  if (id && id !== 'turbo' && Array.isArray(lines) && lines.length === 1 && Math.random() < IDI.chat) {
+    let quest = false; try { quest = questTalkTarget() === id; } catch (e) { }
+    if (!quest) { const who = lines[0][0], d = idiPick(who); if (d) { IDI.heard.push(d); lines = [lines[0], [who, d.s, d.se]]; } }
+  }
+  return _dialogIdi(lines, done);
+};
+// ===================== END OF IDIOMS =====================
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
