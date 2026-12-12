@@ -4628,6 +4628,8 @@ function buildChar(o) {
   if (hat === 'police') { g.color(o.hatC || 0x4a7a4a); g.cyl(0, cy + 0.155, 0, rx * 0.95, rx * 1.15, 0.08, 12, 2); g.color(0xc8322a); g.cyl(0, cy + 0.13, 0, rx * 0.96, rx * 0.96, 0.03, 12, 0); g.color(0x20242a); g.box(0, cy + 0.13, rz * 0.92 + 0.06, 0.22, 0.015, 0.13); g.color(0xf2c230, 0.5); g.sph(0, cy + 0.195, rx * 1.02, 0.025, 0.03, 0.012, 5, 3); }
   if (hat === 'bowl') { g.color(0xf4f4f0); g.sph(0, cy + 0.07, 0, rx * 1.25, ry * 0.95, rz * 1.25, 12, 5, 0, 0.37); g.color(0xff7a1a); g.cyl(0, cy + 0.135, 0, rx * 1.15, rx * 1.15, 0.03, 12, 0); }
   if (hat === 'band') { g.color(o.hatC || 0xc8322a); g.cyl(0, cy + 0.108, -0.005, rx * 0.9, rx * 0.84, 0.035, 12, 0); }
+  if (hat === 'turban') { const tc = o.hatC || 0xe07a1e, d1 = darker(tc, 0.84), d2 = darker(tc, 0.72); g.color(tc); g.sph(0, cy + 0.17, -0.012, rx * 1.12, ry * 0.98, rz * 1.1, 16, 8, 0, 0.62); for (const [rl, yy, c] of [[0.32, 0.15, d1], [-0.32, 0.2, d2], [0.3, 0.25, d1]]) { g.color(c); g.push(0, cy + yy, -0.012, 0, 0, rl); g.cyl(0, -0.016, 0, rx * 1.1 * (1 - (yy - 0.15) * 1.6), rx * 1.1 * (1 - (yy - 0.15) * 1.6), 0.032, 16, 0); g.pop(); } g.color(d1); g.sph(0, cy + 0.33, 0.06, 0.07, 0.05, 0.08, 8, 5); }
+  if (o.tilak !== undefined) { g.color(o.tilak); g.sph(0, cy + 0.098, rz * 0.885, 0.011, 0.02, 0.008, 6, 4); }
   g.pop();
   if (SP.bird) { g.bone(B.JAW).color(hexOf(SP.beak)); g.push(0, 0, 0, 0, Math.PI / 2 + 0.2, 0, 1, 1, 0.45); g.cyl(0, 0, 0, 0.085, 0.01, 0.17, 8, 1); g.pop(); g.bone(B.HEAD); }
   if (o.bow !== undefined) { g.color(o.bow); for (const s of [-1, 1]) { g.sph(s * 0.07, cy + ry * 1.02, 0.02, 0.07, 0.05, 0.035, 6, 4); } g.sph(0, cy + ry * 1.02, 0.03, 0.03, 0.035, 0.035, 5, 3); }
@@ -16922,6 +16924,176 @@ ITEMS.cocbia = { vi: ST('El vaso de la suerte', 'Cốc bia may mắn'), en: 'Luc
 PRIZE_TXT.cocbia = [ST('el vaso de la suerte', 'cốc bia may mắn'), 'a lucky beer glass: free drinks at every bia hơi'];
 window.__BIAT = BIA_LINES.map(l => l[0]).concat([ST('¡Hola! ¿Quieres una cerveza fría? Un vaso cuesta cinco monedas.', 'Chào cháu! Uống bia hơi không? Một cốc năm đồng.'), ST('No tienes bastante dinero.', 'Không đủ tiền rồi.'), ST('Has bebido mucho. ¡Todo da vueltas!', 'Uống nhiều quá. Say rồi!'), ST('¡Qué fresca está la cerveza!', 'Bia tươi ngon quá!'), ST('¡El calamar está muy rico!', 'Mực nướng ngon quá!'), ST('¡Los cacahuetes están muy buenos!', 'Lạc rang giòn quá!'), ST('¡Salud!', 'Một, hai, ba, dô!'), ST('Sentarse a tomar una cerveza', 'Ngồi uống bia hơi'), ST('Comprar una cerveza', 'Mua bia hơi'), ST('Jerga de la calle', 'Tiếng lóng vỉa hè'), ST('El vaso de la suerte', 'Cốc bia may mắn')]);
 window.__BIA = { BIA, openLessons: t => openLessons(t), BIAS, biaMenu, sitDown: t => sitDown(t), standUp: () => standUp(), roadEdgeDist: (x, z) => roadEdgeDist(x, z) };
+
+// ===================== THE BIG MOSQUE BY FREELAND, AND GAURAV =====================
+// A big white mosque just outside FreeLand's east gate: a courtyard with a fountain, a prayer hall with a green main dome
+// and four small ones, a tall entrance arch and two minarets. Gaurav (turban, a red tilak on his forehead, a gentle head
+// wobble while he talks) waits outside the gate. Talk to him: "¡Ayuda! Tengo diarrea." Take him to the public toilet
+// down the road before the time runs out. He rides on the back of your motorbike if you have one.
+const MQV = false;
+const MQT = (es, vi) => MQV ? vi : es;
+const MQ = { x: FARM.x + 104, z: FARM.z - 5, yaw: -Math.PI / 2, s: 1.4, wc: null, st: 0, t: 0, fa: null, hurryT: 0, doneT: 0, flushT: 0 };
+const mqW = (lx, lz) => { const c = Math.cos(MQ.yaw), s = Math.sin(MQ.yaw), k = MQ.s; return { x: MQ.x + (lx * c + lz * s) * k, z: MQ.z + (-lx * s + lz * c) * k }; };
+{ let s = 0, n = 0; for (let a = -1; a <= 1; a += 0.5) for (let b = -1; b <= 1; b += 0.5) { s += terrainH0(MQ.x + a * 26, MQ.z + b * 26); n++; } MQ.h = Math.max(s / n, SEA + 0.6);
+  BASINS.push({ k: 'mosque', x: MQ.x, z: MQ.z, rx: 40, rz: 40, h: MQ.h, rough: 0 });
+  AVOID.push({ x0: MQ.x - 36, z0: MQ.z - 30, x1: MQ.x + 30, z1: MQ.z + 30 }); }
+for (const [w, en, d] of MQV ? [['tiêu chảy', 'diarrhoea', 'Bệnh đau bụng, phải đi vệ sinh nhiều lần.'], ['nhà vệ sinh', 'toilet', 'Phòng nhỏ để đi tiểu hoặc đi ngoài.'], ['thánh đường', 'mosque; big place of prayer', 'Nhà lớn để cầu nguyện.'], ['hồi giáo', 'Islam', 'Một tôn giáo lớn trên thế giới.'], ['công cộng', 'public', 'Của mọi người, ai cũng dùng được.'], ['nhẹ cả người', 'what a relief', 'Cảm thấy dễ chịu sau khi hết lo.']]
+  : [['diarrea', 'diarrhoea', 'Cuando estás malo de la barriga y vas mucho al baño.'], ['llévame', 'take me', 'Del verbo llevar: llevar a una persona a un lugar.'], ['alivio', 'relief', 'Lo que sientes cuando un problema termina.'], ['público', 'public', 'Para todas las personas.'], ['bienvenidos', 'welcome (to many people)', 'Lo que dices cuando llegan personas.']])
+  if (!DICT[w]) DICT[w] = { w, en, vi: d };
+// the signs, painted into free space in the atlas
+const _paintAtlasMQ = paintAtlas;
+paintAtlas = function () {
+  _paintAtlasMQ(); const T = ATL.tile;
+  T('mqSign', 8, 28, 8, 2, (x, w, h) => {
+    x.fillStyle = '#1f6b52'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, 0, w, h * 0.5);
+    x.strokeStyle = '#e8c860'; x.lineWidth = 6; x.strokeRect(8, 8, w - 16, h - 16);
+    fitText(x, MQT('MEZQUITA', 'THÁNH ĐƯỜNG'), w / 2, 46, w - 60, 48, '#fff6d8', 'rgba(0,0,0,.4)'); fitText(x, MQT('Bienvenidos todos', 'Chào mừng mọi người'), w / 2, 86, w - 60, 30, '#f2d36a', 'rgba(0,0,0,.4)'); fitText(x, 'Mosque · Everyone is welcome', w / 2, 112, w - 70, 17, '#f2ead4', null, '700');
+  });
+  T('mqWC', 16, 28, 4, 2, (x, w, h) => {
+    x.fillStyle = '#f4f4f0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3d7fd0'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12);
+    fitText(x, MQT('BAÑO', 'NHÀ VỆ SINH'), w / 2, 46, w - 30, 46, '#2a5aa0'); fitText(x, MQT('Baño público', 'Nhà vệ sinh công cộng'), w / 2, 84, w - 30, 24, '#20242a', null, '700'); fitText(x, 'Public toilet', w / 2, 110, w - 40, 16, '#5a5a5a', null, '700');
+  });
+};
+// ---------- building ----------
+function mqDome(g, lx, ly, lz, r, h, col, fin) {
+  g.color(col); g.sph(lx, ly, lz, r, h, r, 16, 8, 0, 0.5);
+  g.color(0xd8b040); g.cyl(lx, ly + h - 0.05, lz, r * 0.08, r * 0.05, r * 0.35 + 0.3, 6, 0); g.sph(lx, ly + h + r * 0.35 + 0.35, lz, 0.16 * fin, 0.16 * fin, 0.16 * fin, 8, 5);
+  if (fin > 1) { const cy = ly + h + r * 0.35 + 1.0; for (let k = 0; k < 9; k++) { const a = -2.2 + k / 8 * 4.4; g.sph(lx, cy + Math.cos(a) * 0.42, lz + Math.sin(a) * 0.42, 0.09, 0.09, 0.09 - Math.abs(Math.cos(a / 2)) * 0.02, 6, 4); } }
+}
+function mqArch(g, lx, ly, lz, w, h, col) {   // a dark arched opening on a wall that faces +z
+  g.color(col); g.box(lx, ly + (h - w / 2) / 2, lz, w, h - w / 2, 0.12); g.sph(lx, ly + h - w / 2, lz, w / 2, w * 0.62, 0.06, 10, 5, 0, 0.5);
+}
+function mqClear(x, z, r) {
+  for (let i = Math.floor((x - r - 4) / 16); i <= Math.floor((x + r + 4) / 16); i++) for (let j = Math.floor((z - r - 4) / 16); j <= Math.floor((z + r + 4) / 16); j++) {
+    const a = COL.map.get((i + 512) * 1024 + j + 512); if (a) for (const c of a) if (Math.hypot(c.x - x, c.z - z) < r + c.r) return false;
+  }
+  return true;
+}
+function buildMosque() {
+  const T = ATL.t, y = groundY(MQ.x, MQ.z), g = wg('atl', MQ.x, MQ.z), WHITE = 0xf6f1e6, SAND = 0xe2d2b0, GREEN = 0x2f8f6e, DARK = 0x2a2018, TRIM = 0x1f6b52;
+  const S = MQ.s; MQ.y = y; g.push(MQ.x, y, MQ.z, MQ.yaw, 0, 0, S, S, S);
+  // courtyard floor
+  g.tile(T.stone).color(0xe8e0d0); g.box(0, 0.15, 2, 34, 0.3, 36); g.color(0xd8ccb4); g.box(0, 0.32, 10, 4, 0.06, 18);
+  // the prayer hall
+  g.tile(T.white).color(WHITE); g.box(0, 4.2, -8, 22, 8, 14); g.color(SAND); g.box(0, 0.7, -8, 22.2, 0.8, 14.2);
+  g.color(TRIM); g.box(0, 8.1, -8, 22.4, 0.4, 14.4); g.color(WHITE); for (let k = -10; k <= 10; k += 2) g.box(k, 8.6, -1.05, 0.9, 0.7, 0.3);
+  for (const s of [-1, 1]) for (const k of [3, 6.5]) mqArch(g, s * k, 1.6, -0.94, 1.5, 3.6, DARK);
+  for (const s of [-1, 1]) { g.push(s * 11.06, 0, -8, s * Math.PI / 2); for (const k of [-4, 0, 4]) mqArch(g, k, 1.8, 0, 1.4, 3.4, DARK); g.pop(); }
+  // the tall entrance arch (iwan)
+  g.color(WHITE); g.box(0, 5.6, -0.2, 8, 11.2, 1.8); g.color(TRIM); g.box(0, 11.3, -0.2, 8.3, 0.35, 2); mqArch(g, 0, 0.3, 0.72, 4.2, 8.2, 0x3a2a1e); mqArch(g, 0, 0.3, 0.75, 3.4, 7.4, DARK);
+  g.color(0xd8b040); g.box(0, 9.9, 0.72, 4.6, 0.25, 0.1);
+  // domes: a big green one on a drum, and a small one over each corner
+  g.color(WHITE); g.cyl(0, 8.3, -8, 5.0, 5.0, 2.2, 18, 0); g.color(TRIM); g.cyl(0, 10.4, -8, 5.2, 5.2, 0.3, 18, 0);
+  mqDome(g, 0, 10.7, -8, 5.4, 6.2, GREEN, 2);
+  for (const [lx, lz] of [[-8.5, -3], [8.5, -3], [-8.5, -13], [8.5, -13]]) { g.color(WHITE); g.cyl(lx, 8.3, lz, 1.5, 1.5, 1.1, 10, 0); mqDome(g, lx, 9.4, lz, 1.7, 1.9, GREEN, 1); }
+  // two minarets at the front corners of the hall
+  for (const s of [-1, 1]) {
+    const lx = s * 12.6, lz = -1.2; g.color(SAND); g.box(lx, 1.6, lz, 2.6, 3.2, 2.6);
+    g.color(WHITE); g.cyl(lx, 3.2, lz, 1.0, 0.85, 14, 12, 0); g.color(TRIM); for (const yy of [7, 11]) g.cyl(lx, yy, lz, 0.98, 0.98, 0.25, 12, 0);
+    g.color(WHITE); g.cyl(lx, 17.2, lz, 1.55, 1.55, 0.35, 14, 3); g.color(TRIM); g.cyl(lx, 17.55, lz, 1.5, 1.5, 0.6, 14, 0);
+    g.color(WHITE); g.cyl(lx, 17.2, lz, 0.75, 0.68, 4.2, 12, 0); mqDome(g, lx, 21.4, lz, 0.95, 1.3, GREEN, 1);
+  }
+  // the courtyard wall with a gate (and its sign) facing FreeLand
+  g.color(WHITE); for (const s of [-1, 1]) { g.box(s * 16.8, 1.0, 4.5, 0.6, 2.0, 25); g.box(s * 9.4, 1.0, 19.7, 14.2, 2.0, 0.6); }
+  g.color(TRIM); for (const s of [-1, 1]) { g.box(s * 16.8, 2.08, 4.5, 0.75, 0.16, 25.1); g.box(s * 9.4, 2.08, 19.7, 14.3, 0.16, 0.75); }
+  g.color(WHITE); for (const s of [-1, 1]) g.box(s * 2.7, 2.2, 19.7, 0.9, 4.4, 0.9); g.box(0, 4.65, 19.7, 6.3, 0.6, 1.0);
+  g.tile(T.mqSign).color(0xffffff); g.box(0, 5.9, 19.75, 6.4, 1.6, 0.14, '', { E: T.white, W: T.white, U: T.white, D: T.white, S: T.mqSign });
+  g.tile(T.white); mqDome(g, 0, 4.95, 19.7, 0.9, 0.9, GREEN, 1);
+  // the fountain for washing before prayer
+  g.tile(T.stone).color(0xd8d0c0); g.cyl(0, 0.3, 9, 2.4, 2.4, 0.55, 16, 2); g.color(0xb8b0a0); g.cyl(0, 0.3, 9, 0.35, 0.3, 1.4, 8, 2); g.sph(0, 1.75, 9, 0.5, 0.25, 0.5, 8, 4);
+  g.pop();
+  const f = mqW(0, 9); waterDisc(f.x, f.z, y + 0.82 * S, 2.1 * S); addCircle(f.x, f.z, 2.4 * S, y + 0.85 * S, y - 2);
+  // what you bump into
+  const hall = mqW(0, -8); addBox(hall.x, hall.z, 11 * S, 7 * S, MQ.yaw, y + 18 * S, y - 2); const iw = mqW(0, -0.2); addBox(iw.x, iw.z, 4 * S, 0.9 * S, MQ.yaw, y + 12 * S, y - 2);
+  for (const s of [-1, 1]) { const m = mqW(s * 12.6, -1.2); addCircle(m.x, m.z, 1.4 * S, y + 23 * S, y - 2); const sw = mqW(s * 16.8, 4.5); addBox(sw.x, sw.z, 0.3 * S, 12.5 * S, MQ.yaw, y + 2 * S, y - 2); const fw = mqW(s * 9.4, 19.7); addBox(fw.x, fw.z, 7.1 * S, 0.3 * S, MQ.yaw, y + 2 * S, y - 2); }
+  for (const s of [-1, 1]) { const gp = mqW(s * 2.7, 19.7); addBox(gp.x, gp.z, 0.45 * S, 0.45 * S, MQ.yaw, y + 4.4 * S, y - 2); }
+  LAND.push({ x: MQ.x, z: MQ.z, vi: MQT('La gran mezquita', 'Thánh đường Hồi giáo'), en: 'The big mosque' });
+  buildWC();
+}
+// the public toilet: a little blue-and-white cabin by the road, about 200 m away
+function buildWC() {
+  let best = null;
+  for (const r of [200, 185, 215, 170, 230, 155, 250, 140, 270]) { for (let k = 0; k < 48 && !best; k++) {
+    const a = k / 48 * TAU, x = MQ.x + Math.cos(a) * r, z = MQ.z + Math.sin(a) * r, rd = roadDist(x, z);
+    if (rd < 5 || rd > 9 || inWater(x, z) || groundY(x, z) < SEA + 0.6 || avoided(x, z, 6) || inFarm(x, z, 30) || !mqClear(x, z, 4)) continue;
+    if (Math.abs(groundY(x + 1.5, z) - groundY(x - 1.5, z)) + Math.abs(groundY(x, z + 1.5) - groundY(x, z - 1.5)) > 0.8) continue;
+    best = { x, z };
+  } if (best) break; }
+  if (!best) best = { x: FARM.x - 150, z: FARM.z - 118 };
+  const { x, z } = best, gx = roadDist(x + 1, z) - roadDist(x - 1, z), gz = roadDist(x, z + 1) - roadDist(x, z - 1), yaw = Math.atan2(-gx, -gz), y = groundY(x, z);
+  MQ.wc = { x, z, yaw, y, dx: x + Math.sin(yaw) * 1.6, dz: z + Math.cos(yaw) * 1.6 };
+  const T = ATL.t, g = wg('atl', x, z); g.push(x, y, z, yaw);
+  g.tile(T.stone).color(0xc8c0b0); g.box(0, 0.1, 0.2, 2.6, 0.2, 2.8);
+  g.tile(T.white).color(0x3d7fd0); g.box(0, 1.35, 0, 2.0, 2.5, 2.0); g.color(0xf4f4f0); g.box(0, 2.72, 0, 2.4, 0.22, 2.4);
+  g.color(0xf4f4f0); g.box(0, 1.15, 1.01, 0.95, 1.95, 0.06); g.color(0x2a5aa0); g.box(0.32, 1.15, 1.05, 0.08, 0.08, 0.04);
+  g.color(0x20242a); for (const k of [-0.3, 0, 0.3]) g.box(k, 2.25, 1.02, 0.12, 0.25, 0.04);
+  g.tile(T.mqWC).color(0xffffff); g.box(0, 3.25, 0.9, 1.6, 0.8, 0.08, '', { E: T.white, W: T.white, U: T.white, D: T.white, S: T.mqWC });
+  g.pop(); addBox(x, z, 1.0, 1.0, yaw, y + 3, y - 2);
+  LAND.push({ x, z, vi: MQT('Baño público', 'Nhà vệ sinh công cộng'), en: 'Public toilet' });
+}
+const _buildHamletsMQ = buildHamlets;
+buildHamlets = function () { _buildHamletsMQ.apply(this, arguments); buildMosque(); };
+// ---------- Gaurav ----------
+CAST.gaurav = { f: 2, shirt: 0xf4efe0, pants: 0xe8e0cc, sleeve: 'long', collar: 0xe8dcc0, fat: 1.08, hat: 'turban', hatC: 0xe8862a, tilak: 0xd8202a, shoes: 0x6a4a2a };
+SPEAKER['Gaurav'] = 'gaurav';
+const MQ_HOME = () => { const p = mqW(2.6, 21.6); return { x: p.x, z: p.z, yaw: MQ.yaw }; };
+const _initCastMQ = initCast;
+initCast = function () {
+  _initCastMQ();
+  const n = addNPC('gaurav', 'gaurav', 'Gaurav', MQ_HOME(), 'idle'); n.en = 'Gaurav'; n.mute = true; n.a.wob = true;
+  MQ.st = 0; MQ.fa = null;
+};
+// a gentle side-to-side head wobble while he talks
+const _poseActorMQ = poseActor;
+poseActor = function (a, dt) {
+  _poseActorMQ(a, dt);
+  if (a.wob && a.talkT > 0) { const T = a.rig.tgt, k = Math.min(1, a.talkT), w = a.t * 8.5; T[B.HEAD * 3 + 2] += Math.sin(w) * 0.1 * k; T[B.HEAD * 3 + 1] += Math.sin(w + 1.3) * 0.025 * k; }
+};
+const MQ_LINES = {
+  help: [['Gaurav', MQT('¡Ayuda! Tengo diarrea.', 'Cứu tôi với! Tôi bị tiêu chảy.'), 'Help! I have diarrhoea.'], ['Gaurav', MQT('¡Llévame al baño, por favor! ¡Rápido!', 'Đưa tôi đến nhà vệ sinh đi! Nhanh lên!'), 'Take me to the toilet, please! Quick!']],
+  thanks: [['Gaurav', MQT('¡Gracias, amigo! ¡Qué alivio!', 'Cảm ơn bạn! Nhẹ cả người!'), 'Thank you, my friend! What a relief!']],
+  late: [['Gaurav', MQT('¡Ay, no! Demasiado tarde...', 'Ôi không! Muộn rồi...'), 'Oh no! Too late...']],
+  better: [['Gaurav', MQT('¡Hola, amigo! Hoy estoy mucho mejor.', 'Chào bạn! Hôm nay tôi khỏe hơn nhiều rồi.'), 'Hello, my friend! Today I feel much better.']]
+};
+function mqTalk() {
+  if (MQ.st !== 0) return;
+  if (MQ.doneT > G.time) { dialog(MQ_LINES.better); return; }
+  dialog(MQ_LINES.help, () => { MQ.st = 1; MQ.t = 120; MQ.hurryT = 25; NPCS.gaurav.on = false; const a = NPCS.gaurav.a; MQ.fa = Object.assign(newActor('gaurav', a.x, a.z, a.yaw), { y: a.y, wob: true }); toast(MQT('Lleva a Gaurav al baño.', 'Đưa Gaurav đến nhà vệ sinh.'), 'Take Gaurav to the toilet.', 'good'); });
+}
+function mqHome() { MQ.st = 0; MQ.fa = null; const h = MQ_HOME(); placeNPC('gaurav', h.x, h.z, h.yaw, 'idle'); }
+EXTRA_IA.push(add => {
+  if (G.mode !== 'play' || MQ.st !== 0 || !NPCS.gaurav || !NPCS.gaurav.on) return; const a = NPCS.gaurav.a;
+  if (pdist(a.x, a.z) < 6) add('x', a.x, a.z, 2.3, MQT('Hablar con Gaurav', 'Nói chuyện với Gaurav'), 'Talk to Gaurav', mqTalk, true, 3);
+});
+const _objectiveMQ = objective;
+objective = function () {
+  if (MQ.st === 1 && MQ.wc) return { vi: MQT(`Lleva a Gaurav al baño (${Math.ceil(MQ.t)} s).`, `Đưa Gaurav đến nhà vệ sinh (${Math.ceil(MQ.t)} giây).`), en: `Take Gaurav to the toilet (${Math.ceil(MQ.t)} s).`, t: { x: MQ.wc.x, z: MQ.wc.z } };
+  return _objectiveMQ();
+};
+// each phone runs its own Gaurav: the countdown, the hurry-ups, getting there
+const _warLocalMQ = warLocal;
+warLocal = function (dt) {
+  _warLocalMQ(dt);
+  if (MQ.st === 2 && G.time > MQ.flushT) { MQ.st = 0; mqHome(); MQ.doneT = G.time + 240; const first = !(G.flags.gaurav > 0); G.flags.gaurav = (G.flags.gaurav || 0) + 1; addCoins(first ? 60 : 15); dialog(MQ_LINES.thanks); toast(`+${first ? 60 : 15} 🪙`, `+${first ? 60 : 15} coins`, 'good'); return; }
+  if (MQ.st !== 1 || G.mode !== 'play' || G.ov) return;
+  if (P.down) { mqHome(); return; }
+  MQ.t -= dt; const a = MQ.fa, w = MQ.wc;
+  if (a && w && Math.hypot(a.x - w.dx, a.z - w.dz) < 4.5 && Math.hypot(P.x - w.dx, P.z - w.dz) < 6) { MQ.st = 2; MQ.fa = null; MQ.flushT = G.time + 3.5; SFX.play('clank'); toast(MQT('¡Rápido, al baño!', 'Nhanh, vào nhà vệ sinh!'), 'Quick, into the toilet!', 'good'); return; }
+  if (MQ.t <= 0) { mqHome(); dialog(MQ_LINES.late); return; }
+  if ((MQ.hurryT -= dt) <= 0) { MQ.hurryT = 25; const l = MQT('¡Más rápido, por favor!', 'Nhanh lên, làm ơn!'); toast(l, 'Faster, please!', 'danger'); Speech.say(l, 1); }
+};
+// he follows you on foot, or rides behind you
+const _jobDrawMQ = jobDraw;
+jobDraw = function (dt) {
+  _jobDrawMQ(dt);
+  const a = MQ.fa; if (MQ.st !== 1 || !a) return;
+  const pv = P.veh; if (pv && pv.def && pv.def.seat && pv.def.kind !== 'heli') { seatPassenger(a, pv, dt); return; }
+  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), bx = P.x + cy * 0.9 - sy * 0.4, bz = P.z - sy * 0.9 - cy * 0.4, d = Math.hypot(bx - a.x, bz - a.z);
+  if (d > 25) { a.x = bx; a.z = bz; } else if (d > 0.4) { const sp = Math.min(d * 3, 7) * dt; a.x += (bx - a.x) / d * sp; a.z += (bz - a.z) / d * sp; a.yaw = Math.atan2(bx - a.x, bz - a.z); }
+  a.speed = d > 0.4 ? Math.min(d * 3, 7) : 0; a.anim = a.speed > 4.5 ? 'run' : a.speed > 0.2 ? 'walk' : 'idle';
+  a.y = groundY(a.x, a.z); if (Math.abs(a.y - P.y) > 3) a.y = P.y; a.roll = a.pitch = 0; poseActor(a, dt); drawActor(a);
+};
+window.__MQ = { MQ, mqTalk, mqHome, MQ_LINES, mqW };
 
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
