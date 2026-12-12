@@ -19350,6 +19350,402 @@ function tomNetDraw(dt) {
   const _onHostTOM = NET.onHost; NET.onHost = function (m) { if (m && (m.t === 'tomv' || m.t === 'tomk')) { tomNetRx(m); return; } return _onHostTOM.apply(this, arguments); }; }
 window.__TOM = { TOM, WCS, TOM_M, TOM_LINES, TOM_KIDS, tomF, tomGo, tomMission, tomKnockHome, tomKnock, tomAsk, tomFound, tomDeliver, tomLeave, tomHomeWC, tomSchool, tomPlace, wcNear, tomNetRx };
 
+// ===================== ANDREW AT THE BIA HƠI: HIS MEGA BABY, AND THE BEER RUN FROM NHUNG =====================
+// Andrew is enormous: a hippo about three times as tall as anyone and many times as wide. He stands by the old-town
+// bia hơi near (-130, 30). Talk to him and he asks one of two things:
+//  - "I can't find my baby." His baby is a 455x hippo baby in a nappy, about 500 m tall on all fours, crawling round
+//    the whole map on a slow loop. Where it is comes from the clock, so every phone online sees it in the same place.
+//    Its hands shake the ground. Reach it, answer 3 baby questions so it stops crying, go back to Andrew for 100 coins.
+//  - "Help, Nhung is coming! Help me get as many beers as I can before she catches us." Andrew climbs on the back of
+//    your bike (or into your car). Beers appear all over the map; drive through them. Nhung chases you in a car. After
+//    3 minutes Andrew falls off and Nhung catches him: 10 coins a beer. If she catches you before that, you get nothing.
+const AB = { at: null, bm: null, run: null, next: 0, mesh: null, mat: null, by: null, pitch: 0, hy: 0, lastPh: null, babT: 12, laughUntil: 0, shown: false, key: '' };
+CAST.andrew = { f: 7, shirt: 0xf2c230, front: 0x3d7fd0, pants: 0x35507a, fat: 2.7, belly: true, scale: 3.0, hat: 'cap', hatC: 0xd8402a };
+CAST.nhung = { f: 6, shirt: 0xff4aa0, pants: 0x24262a, sleeve: 'long', collar: 0xf4f4f0, scale: 0.9 };
+// ---------- the baby's loop round the map, from the clock (the same on every phone) ----------
+const MB = { cx: -850, cz: -150, rx: 1800, rz: 1350, speed: 15, S: 455, A: 0.25 };
+MB.len = TAU * Math.sqrt((MB.rx * MB.rx + MB.rz * MB.rz) / 2);
+MB.T = 2 * (2 * 0.56 * Math.sin(MB.A) * MB.S) / MB.speed;   // one full crawl cycle (seconds): the hands don't slide
+function mbAt(ms) {
+  const t = ms / 1000, a = (t * MB.speed / MB.len) % 1 * TAU, x = MB.cx + Math.cos(a) * MB.rx, z = MB.cz + Math.sin(a) * MB.rz;
+  return { x, z, yaw: Math.atan2(-Math.sin(a) * MB.rx, Math.cos(a) * MB.rz), ph: (t / MB.T) % 1 * TAU };
+}
+const mbNow = () => mbAt(Date.now());
+// ---------- the baby's body: a hippo baby in a nappy, with a dummy; parts so the arms, legs and head can move ----------
+const MB_SKIN = 0xa596c0, MB_PALE = 0xc2b4d8, MB_PINK = 0xf4a0b8;
+function mbMeshes() {
+  if (AB.mesh) return AB.mesh;
+  const G0 = () => { const g = new Geo(); g.tile(DYN.t.white); return g; };
+  // body (no pivot)
+  const b = G0();
+  b.color(MB_SKIN); b.sph(0, 0.55, 0.04, 0.31, 0.26, 0.44, 16, 10);
+  b.color(MB_PALE); b.sph(0, 0.43, 0.08, 0.25, 0.17, 0.34, 14, 8);
+  b.color(0xfafaf6); b.sph(0, 0.53, -0.27, 0.34, 0.3, 0.27, 16, 10);
+  b.color(0x8ac8f0); for (const s of [-1, 1]) b.box(s * 0.31, 0.6, -0.17, 0.05, 0.09, 0.1);
+  b.color(0xf2c230); b.sph(0.2, 0.72, -0.36, 0.03, 0.03, 0.03, 6, 4);
+  b.color(MB_SKIN); b.sph(0, 0.66, -0.52, 0.035, 0.035, 0.05, 6, 4);
+  // head (pivot at the neck: 0, 0.72, 0.3)
+  const h = G0(); h.push(0, -0.72, -0.3);
+  h.color(MB_SKIN); h.sph(0, 0.82, 0.5, 0.28, 0.27, 0.27, 18, 12);
+  h.color(MB_PALE); h.sph(0, 0.74, 0.73, 0.21, 0.14, 0.13, 14, 8);
+  h.color(0x5a4a70); for (const s of [-1, 1]) h.sph(s * 0.07, 0.8, 0.845, 0.028, 0.02, 0.015, 6, 4);
+  for (const s of [-1, 1]) {
+    h.color(0xffffff); h.sph(s * 0.12, 0.9, 0.72, 0.065, 0.075, 0.045, 10, 8);
+    h.color(0x1a1420); h.sph(s * 0.12, 0.893, 0.758, 0.042, 0.052, 0.02, 10, 6);
+    h.color(0xffffff); h.sph(s * 0.105, 0.915, 0.776, 0.013, 0.013, 0.006, 6, 4);
+    h.color(MB_PINK); h.sph(s * 0.19, 0.77, 0.66, 0.06, 0.04, 0.03, 8, 5);
+    h.color(MB_SKIN); h.sph(s * 0.2, 1.03, 0.42, 0.055, 0.065, 0.03, 8, 6);
+    h.color(MB_PINK); h.sph(s * 0.2, 1.03, 0.436, 0.035, 0.045, 0.015, 8, 5);
+  }
+  h.color(0x6a5a8a); h.sph(0, 1.1, 0.5, 0.035, 0.05, 0.035, 8, 6); h.sph(0.025, 1.14, 0.54, 0.025, 0.025, 0.025, 6, 4); h.sph(0.05, 1.14, 0.51, 0.022, 0.022, 0.022, 6, 4);
+  h.color(0xff8ac8); h.push(0, 0.69, 0.855, 0, Math.PI / 2); h.cyl(0, 0, 0, 0.09, 0.09, 0.025, 14, 3); h.pop();
+  h.color(0xf2c230); h.sph(0, 0.69, 0.9, 0.045, 0.045, 0.018, 10, 6);
+  h.pop();
+  // an arm (pivot at the shoulder)
+  const a = G0(); a.color(MB_SKIN);
+  a.sph(0, 0, 0, 0.13, 0.13, 0.13, 10, 8); a.cyl(0, -0.56, 0, 0.105, 0.125, 0.56, 10, 0); a.sph(0, -0.4, 0, 0.12, 0.05, 0.12, 10, 6);
+  a.sph(0, -0.56, 0.05, 0.12, 0.07, 0.14, 10, 6); for (let k = 0; k < 4; k++) a.sph(-0.075 + k * 0.05, -0.58, 0.17, 0.028, 0.03, 0.035, 6, 4);
+  // a leg (pivot at the hip): thigh down to the knee, shin lying back along the ground, a foot with a pink sole
+  const l = G0(); l.color(MB_SKIN);
+  l.sph(0, 0, 0, 0.16, 0.16, 0.16, 10, 8); l.cyl(0, -0.4, 0.02, 0.12, 0.155, 0.4, 10, 0); l.sph(0, -0.4, 0.02, 0.13, 0.12, 0.13, 10, 8);
+  l.push(0, -0.4, 0.02, 0, -Math.PI / 2); l.cyl(0, 0, 0, 0.11, 0.09, 0.38, 10, 2); l.pop();
+  l.sph(0, -0.37, -0.42, 0.1, 0.09, 0.13, 10, 6); l.color(MB_PINK); l.sph(0, -0.37, -0.53, 0.075, 0.065, 0.025, 8, 5);
+  AB.mesh = { body: b.mesh(), head: h.mesh(), arm: a.mesh(), leg: l.mesh() };
+  AB.mat = { tex: TEXS.dyn, fogK: 0.12, noShadow: true, rim: 0.15 };
+  return AB.mesh;
+}
+const MB_ARMS = [[-0.25, 0.58, 0.26, 0], [0.25, 0.58, 0.26, Math.PI]], MB_LEGS = [[-0.2, 0.47, -0.26, Math.PI], [0.2, 0.47, -0.26, 0]];
+const _mbB = m4(), _mbL = m4(), _mbO = m4();
+function mbPart(mesh, px, py, pz, ry, rx) { m4trs(_mbL, px, py, pz, ry, rx, 0, 1); m4mul(_mbO, _mbB, _mbL); R.draw(mesh, AB.mat, _mbO.slice()); }
+// world position of a point in the baby's own space
+function mbWorld(lx, ly, lz) { const m = _mbB; return { x: m[0] * lx + m[4] * ly + m[8] * lz + m[12], y: m[1] * lx + m[5] * ly + m[9] * lz + m[13], z: m[2] * lx + m[6] * ly + m[10] * lz + m[14] }; }
+const abHidden = () => !!(INSIDE || CAVE_IN || SHOP_ON || inTun() || (typeof TQH !== 'undefined' && TQH.on && false));
+function mbDraw(dt) {
+  const s = mbNow(), M = mbMeshes(), S = MB.S, fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+  // stand on the land under the hands and the knees; lean with the slope
+  const hf = Math.max(SEA, groundY(s.x + fx * 0.3 * S, s.z + fz * 0.3 * S)), hb = Math.max(SEA, groundY(s.x - fx * 0.26 * S, s.z - fz * 0.26 * S)), ty = (hf + hb) / 2 - 4, tp = -Math.atan2(hf - hb, 0.56 * S) * 0.8;
+  if (AB.by === null) { AB.by = ty; AB.pitch = tp; } else { const k = Math.min(1, dt * 0.6); AB.by += (ty - AB.by) * k; AB.pitch += (tp - AB.pitch) * k; }
+  const ph = s.ph, bob = 0.012 * Math.cos(2 * ph), roll = 0.035 * Math.sin(ph);
+  m4trs(_mbB, s.x, AB.by + bob * S, s.z, s.yaw, AB.pitch, roll, S);
+  AB.pose = s;
+  if (abHidden() || pdist(s.x, s.z) > 4400) { mbThuds(s, false); return; }
+  R.draw(M.body, AB.mat, _mbB.slice());
+  // the head turns to look at you when you're not too far away
+  const hp = mbWorld(0, 0.72, 0.3), want = clamp(angDiff(s.yaw, Math.atan2(P.x - hp.x, P.z - hp.z)), -0.7, 0.7);
+  AB.hy += ((pdist(hp.x, hp.z) < 3000 ? want : 0) - AB.hy) * Math.min(1, dt * 0.5);
+  mbPart(M.head, 0, 0.72, 0.3, AB.hy, 0.05 * Math.sin(2 * ph) + (performance.now() < AB.laughUntil ? 0.12 * Math.sin(performance.now() / 90) : 0));
+  for (const [x, y, z, o] of MB_ARMS) { const q = ph + o, lift = Math.max(0, Math.cos(q)) * 0.07; mbPart(M.arm, x, y + lift, z, 0, -MB.A * Math.sin(q)); }
+  for (const [x, y, z, o] of MB_LEGS) { const q = ph + o, lift = Math.max(0, Math.cos(q)) * 0.05; mbPart(M.leg, x, y + lift, z, 0, -MB.A * 0.7 * Math.sin(q)); }
+  mbThuds(s, true);
+  mbFx(dt, s);
+}
+// a hand lands (twice a cycle): the ground shakes, dust flies, and anyone right under it is flattened
+function mbThuds(s, vis) {
+  const ph = s.ph, last = AB.lastPh; AB.lastPh = ph; if (last === null) return;
+  for (const [x, y, z, o] of MB_ARMS) {
+    const a0 = Math.cos(last + o), a1 = Math.cos(ph + o); if (!(a0 > 0 && a1 <= 0)) continue;
+    const w = mbWorld(x, y - 0.56, z + 0.05 + 0.56 * Math.sin(MB.A)), gy = groundY(w.x, w.z), d = pdist(w.x, w.z);
+    if (d < 3200 && !abHidden()) { const k = 1 - d / 3200; G.shake = Math.max(G.shake || 0, 0.08 + 0.7 * k * k); SFX.tone(48, 1.1, 'sine', 0.05 + 0.35 * k * k, 26); SFX.noise(0.9, 0.06 + 0.4 * k * k, 220); }
+    if (vis && d < 1800) for (let k = 0; k < 14; k++) { const an = rand(0, TAU), sp = rand(15, 45); fxEmit({ x: w.x + Math.cos(an) * 40, y: gy + rand(2, 20), z: w.z + Math.sin(an) * 40, vx: Math.cos(an) * sp, vy: rand(4, 14), vz: Math.sin(an) * sp, life: rand(3, 5), s0: rand(25, 40), s1: rand(70, 120), r: 190, g: 170, b: 140, a: 0.55, tile: 'smoke', grav: 1, drag: 0.4 }); }
+    if (d < 48 && !P.veh && !P.down && G.mode === 'play' && !G.ov) { knockPlayer(P.x - w.x, P.z - w.z, 9, 25); toast(ST('¡Cuidado! ¡La mano del bebé!', 'Cẩn thận! Tay em bé!'), "Look out! The baby's hand!", 'danger'); }
+  }
+}
+// babbling, tears while it's lost, hearts when it laughs
+function mbFx(dt, s) {
+  const hp = mbWorld(0, 0.82, 0.6), d = pdist(hp.x, hp.z), now = performance.now();
+  if ((AB.babT -= dt) < 0) { AB.babT = rand(22, 40); if (d < 1600 && !G.ov) { const b = pick(MB_BABBLE()); showSub(ST('El bebé de Andrew', 'Con của Andrew'), b[0], b[1]); SFX.tone(260, 0.35, 'triangle', 0.12, 330); SFX.tone(330, 0.4, 'triangle', 0.12, 240, 0.38); } }
+  if (AB.bm && AB.bm.s === 1 && d < 2500) for (const sx of [-0.12, 0.12]) if (Math.random() < dt * 3) { const e = mbWorld(sx, 0.86, 0.76); fxEmit({ x: e.x, y: e.y, z: e.z, vx: rand(-3, 3), vy: rand(0, 3), vz: rand(-3, 3), life: 3, s0: 10, s1: 6, r: 140, g: 200, b: 255, a: 0.9, tile: 'drop', grav: 30 }); }
+  if (now < AB.laughUntil && d < 3500 && Math.random() < dt * 8) fxEmit({ x: hp.x + rand(-60, 60), y: hp.y + rand(0, 40), z: hp.z + rand(-60, 60), vy: rand(10, 20), life: 3.5, s0: 25, s1: 45, r: 255, g: 255, b: 255, a: 1, tile: 'heart', fade: 1 });
+}
+const MB_BABBLE = () => [[ST('¡Agú! ¡Agú!', 'Ê a! Ê a!'), 'Goo goo! (baby talk)'], [ST('¡Papá! ¡Papá!', 'Ba! Ba!'), 'Daddy! Daddy!'], [ST('¡Ta-ta-ta!', 'Ba-ba-ba!'), '(baby noises)'], [ST('¡Ja, ja, ja!', 'Hi hi hi!'), '(baby laughs)']];
+function mbLaugh() { AB.laughUntil = performance.now() + 9000; SFX.play('win'); for (let k = 0; k < 6; k++) SFX.tone(380 + k * 30, 0.14, 'triangle', 0.14, 520, k * 0.18); }
+// ---------- Andrew: where he stands (next to the old-town bia hơi, the same spot on every phone) ----------
+const _scatterJumpsAndy = scatterJumps;
+scatterJumps = function () {
+  const r = _scatterJumpsAndy.apply(this, arguments);
+  if (BIA.length) {
+    let b = BIA[0], bd = 1e18; for (const t of BIA) { const d = dist2(t.x, t.z, -130, 30); if (d < bd) { bd = d; b = t; } }
+    const c = Math.cos(b.yaw), n = Math.sin(b.yaw), W = (lx, lz) => ({ x: b.x + lx * c + lz * n, z: b.z - lx * n + lz * c });
+    for (const [lx, lz] of [[5.2, -1.5], [-5.2, -1.5], [0, -6], [5.5, 2], [-5.5, 2], [7, -4], [-7, -4], [0, -8.5], [8.5, 0], [-8.5, 0]]) {
+      const p = W(lx, lz); if (inWater(p.x, p.z) || !clearAt(p.x, p.z, 1.9) || roadEdgeDist(p.x, p.z) < 2.2) continue;
+      AB.at = { x: p.x, z: p.z, yaw: Math.atan2(b.x - p.x, b.z - p.z), b }; break;
+    }
+    if (!AB.at) { const p = W(0, -6); AB.at = { x: p.x, z: p.z, yaw: b.yaw, b }; }
+    addCircle(AB.at.x, AB.at.z, 1.5, groundY(AB.at.x, AB.at.z) + 5.5);
+  }
+  return r;
+};
+const _initCastAndy = initCast;
+initCast = function () {
+  _initCastAndy.apply(this, arguments);
+  if (AB.run) abRunClean(); AB.bm = null;
+  if (!AB.at) return; const n = addNPC('andrew', 'andrew', 'Andrew', AB.at, 'idle'); n.en = 'Andrew'; n.mute = true;
+};
+// he is far fatter than the body the rig can make: a huge belly, bum, shoulders and chins go on top of it
+PROPS.abFat = { r: 0, m: 0, make: g => {
+  g.color(0xf2c230); g.sph(0, 0.98, 0.12, 0.58, 0.52, 0.6, 16, 10); g.sph(0, 1.3, 0, 0.44, 0.26, 0.4, 14, 8);
+  g.color(0x3d7fd0); g.box(0, 1.0, 0.66, 0.16, 0.5, 0.06);
+  g.color(0x35507a); g.sph(0, 0.62, -0.12, 0.48, 0.3, 0.46, 14, 8);
+  g.color(0xa596c0); for (const s of [-1, 1]) { g.sph(s * 0.6, 1.18, 0.02, 0.17, 0.3, 0.17, 10, 6); g.sph(s * 0.66, 0.92, 0.1, 0.13, 0.13, 0.13, 8, 6); }
+  g.sph(0, 1.48, 0.06, 0.26, 0.1, 0.26, 12, 6); g.sph(0, 1.56, 0.12, 0.2, 0.08, 0.18, 10, 5);
+} };
+const _drawActorAndy = drawActor;
+drawActor = function (a) {
+  _drawActorAndy.apply(this, arguments);
+  if (a.kind !== 'andrew' || !a.vis) return; const seat = a.anim === 'ride' || a.anim === 'sit' || a.anim === 'drive';
+  m4trs(PR.m, a.x, a.rag ? a.rag.cy - 0.9 * a.sc : a.y - (seat ? 0.12 * a.sc : 0), a.z, a.yaw, a.pitch, a.roll, a.sc); R.draw(propMesh('abFat'), MAT.dyn, PR.m.slice());
+};
+const AB_NM = 'Andrew', NH_NM = 'Nhung';
+const AB_BABY_ASK = () => [
+  [AB_NM, ST('¡Hola, amigo! Soy Andrew. Me gusta mucho la cerveza.', 'Chào em! Anh là Andrew. Anh rất thích bia.'), "Hello, friend! I'm Andrew. I really like beer."],
+  [AB_NM, ST('Tengo un problema. ¡No encuentro a mi bebé!', 'Anh có chuyện. Anh không tìm thấy con anh!'), "I have a problem. I can't find my baby!"],
+  [AB_NM, ST('Es un bebé pequeño... bueno, no muy pequeño.', 'Con anh còn nhỏ... à, không nhỏ lắm.'), "It's a little baby... well, not very little."],
+  [AB_NM, ST('Mira lejos, detrás de las montañas. ¿Lo ves?', 'Em nhìn xa xa, sau mấy ngọn núi. Em thấy không?'), 'Look far away, behind the mountains. Do you see it?'],
+  [AB_NM, ST('Por favor, busca a mi bebé. Toma su biberón.', 'Em làm ơn tìm con anh. Cầm bình sữa của nó đi.'), "Please find my baby. Take its bottle."]];
+const AB_BABY_WAIT = () => [[AB_NM, ST('¿Ves a mi bebé? Es muy fácil de ver.', 'Em thấy con anh chưa? Dễ thấy lắm mà.'), 'Can you see my baby? It is very easy to see.']];
+const AB_BABY_WIN = () => [
+  [AB_NM, ST('¡Mi bebé bebe leche y está feliz! ¡Gracias, amigo!', 'Con anh uống sữa và vui rồi! Cảm ơn em!'), 'My baby is drinking milk and is happy! Thank you, friend!'],
+  [AB_NM, ST('Toma, cien monedas. ¡Salud!', 'Cầm lấy, một trăm đồng. Dô!'), 'Here, a hundred coins. Cheers!']];
+const AB_RUN_ASK = () => [
+  [AB_NM, ST('¡Ayuda! ¡Viene Nhung!', 'Cứu anh với! Nhung đang đến!'), 'Help! Nhung is coming!'],
+  [AB_NM, ST('Ayúdame a recoger muchas cervezas antes de que nos pille.', 'Giúp anh lấy thật nhiều bia trước khi cô ấy bắt được tụi mình.'), 'Help me get as many beers as I can before she catches us.'],
+  [AB_NM, ST('¡Rápido! Sube a una moto o a un coche. Yo voy detrás.', 'Nhanh lên! Lên xe máy hoặc ô tô đi. Anh ngồi sau.'), "Quick! Get on a motorbike or into a car. I'll ride behind you."]];
+const AB_BUSY = () => [[AB_NM, ST('¡Hola, amigo! Ahora estás ocupado. ¡Salud!', 'Chào em! Em đang bận. Dô!'), "Hi, friend! You're busy now. Cheers!"]];
+EXTRA_IA.push(add => {
+  const n = NPCS.andrew; if (!n || !n.on || n.a.rag || P.veh || AB.run) return; if (Math.abs(n.a.x - P.x) > 6 || Math.abs(n.a.z - P.z) > 6) return;
+  add('x', n.a.x, n.a.z, 4.6, ST('Hablar con Andrew', 'Nói chuyện với Andrew'), 'Talk to Andrew', abTalk, !G.ov, 2);
+});
+function abBusy() { return !!(JOB.cur || MIS.view || (typeof TQ !== 'undefined' && TQ.view) || storyBusy()); }
+function abTalk() {
+  if (AB.bm && AB.bm.s === 2) { dialog(AB_BABY_WIN(), () => { AB.bm = null; addCoins(100); SFX.play('win'); const a = NPCS.andrew && NPCS.andrew.a; if (a) confetti(a.x, a.y + 6, a.z, 50); abObjChanged(); saveGame(); }); return; }
+  if (AB.bm) { dialog(AB_BABY_WAIT()); return; }
+  if (abBusy()) { dialog(AB_BUSY()); return; }
+  const baby = AB.next === 0 ? true : AB.next === 1 ? false : Math.random() < 0.5; AB.next = 2;
+  if (baby) dialog(AB_BABY_ASK(), () => { AB.bm = { s: 1 }; toast(ST('Busca al bebé de Andrew. ¡Es enorme!', 'Tìm con của Andrew. Em bé rất to!'), "Find Andrew's baby. It's enormous!", 'good'); abObjChanged(); });
+  else dialog(AB_RUN_ASK(), abRunStart);
+}
+// ---------- the baby mission: reach it, stop it crying ----------
+const MB_QS = ST([
+  ['¿Qué bebe un bebé?', 'What does a baby drink?', 'leche', 'cerveza', 'café', 'vino'],
+  ['Un bebé muy, muy grande es un bebé...', 'A very, very big baby is a ... baby', 'gigante', 'pequeño', 'viejo', 'triste'],
+  ['Cuando un bebé está triste, el bebé...', 'When a baby is sad, the baby...', 'llora', 'canta', 'trabaja', 'conduce'],
+  ['El padre del bebé se llama...', "The baby's father is called...", 'Andrew', 'Beni', 'Sixto', 'Pilar'],
+  ['Un bebé no camina. Un bebé...', "A baby doesn't walk. A baby...", 'gatea', 'vuela', 'nada', 'conduce'],
+  ['El bebé tiene sueño. Quiere...', 'The baby is sleepy. It wants to...', 'dormir', 'correr', 'bailar', 'trabajar'],
+  ['El bebé no va al baño. El bebé lleva un...', "The baby doesn't go to the toilet. The baby wears a...", 'pañal', 'sombrero', 'casco', 'abrigo'],
+  ['La leche del bebé está en el...', "The baby's milk is in the...", 'biberón', 'vaso de cerveza', 'coche', 'zapato']
+], [
+  ['Em bé uống gì?', 'What does a baby drink?', 'sữa', 'bia', 'cà phê', 'rượu'],
+  ['Em bé rất, rất to là em bé...', 'A very, very big baby is a ... baby', 'khổng lồ', 'nhỏ', 'già', 'buồn'],
+  ['Khi em bé buồn, em bé...', 'When a baby is sad, the baby...', 'khóc', 'hát', 'làm việc', 'lái xe'],
+  ['Bố của em bé tên là...', "The baby's father is called...", 'Andrew', 'Bin', 'Sixto', 'Bà Hoa'],
+  ['Em bé chưa biết đi. Em bé...', "A baby can't walk yet. A baby...", 'bò', 'bay', 'bơi', 'lái xe'],
+  ['Em bé buồn ngủ. Em bé muốn...', 'The baby is sleepy. It wants to...', 'ngủ', 'chạy', 'nhảy', 'làm việc'],
+  ['Em bé chưa biết đi vệ sinh. Em bé mặc...', "The baby can't use the toilet yet. The baby wears a...", 'tã', 'mũ', 'mũ bảo hiểm', 'áo khoác'],
+  ['Sữa của em bé ở trong...', "The baby's milk is in the...", 'bình sữa', 'cốc bia', 'ô tô', 'giày']
+]);
+function mbArrive() {
+  AB.bm.s = 1.5; SFX.tone(420, 1.4, 'sawtooth', 0.08, 300); SFX.tone(400, 1.6, 'sawtooth', 0.08, 280, 1.5);
+  showSub(ST('El bebé de Andrew', 'Con của Andrew'), ST('¡Buaaa! ¡Buaaa!', 'Oa oa! Oa oa!'), 'Waaah! Waaah! (crying)');
+  setTimeout(() => {
+    if (!AB.bm) return;
+    const items = shuffle(MB_QS.slice()).slice(0, 3).map(([q, qe, a, ...w]) => ({ type: 'mc', prompt: q, answer: a, options: shuffle([a, ...w]), vi: a, en: qe }));
+    runQs(items, { title: L("Andrew's baby", 'El bebé de Andrew'), sub: L('The baby is crying. Answer 3 questions and give it the bottle.', 'El bebé llora. Contesta 3 preguntas.') }, () => {
+      closeOv(); if (!AB.bm) return; AB.bm.s = 2; mbLaugh(); if (NET.on) NET.share({ t: 'abfx', k: 'laugh' });
+      toast(ST('¡El bebé bebe leche y se ríe! Vuelve con Andrew.', 'Em bé uống sữa và cười! Quay lại với Andrew.'), 'The baby drinks the milk and laughs! Go back to Andrew.', 'good'); abObjChanged();
+    });
+  }, 1800);
+}
+// ---------- the beer run ----------
+const AB_RUN_T = 180, AB_BEERS = 14;
+PROPS.abBeer = { r: 0, m: 0, make: g => {
+  g.color(0xe8a828); g.cyl(0, 0, 0, 0.36, 0.4, 0.95, 14, 1); g.color(0xfaf6ea); g.sph(0, 0.97, 0, 0.42, 0.2, 0.42, 12, 6); g.sph(0.2, 1.1, 0.1, 0.18, 0.12, 0.18, 8, 5);
+  g.color(0xd8e8ee); g.box(0.5, 0.5, 0, 0.1, 0.55, 0.1); g.box(0.43, 0.75, 0, 0.18, 0.08, 0.1); g.box(0.43, 0.25, 0, 0.18, 0.08, 0.1);
+} };
+function abRoadSpot(d0, d1, near) {
+  const o = near || { x: P.veh ? P.veh.x : P.x, z: P.veh ? P.veh.z : P.z };
+  for (let k = 0; k < 120; k++) {
+    const e = pick(EDGES); if (!e || e.kind === 'bridge' || e.len < 12) continue; const s = rand(3, e.len - 3); edgePos(e, s, rand(-1.4, 1.4), _ep);
+    const d = Math.hypot(_ep.x - o.x, _ep.z - o.z); if (d < d0 || d > d1 || inWater(_ep.x, _ep.z)) continue;
+    return { x: _ep.x, z: _ep.z, yaw: _ep.yaw, e, s };
+  }
+  return null;
+}
+function abRunStart() {
+  if (AB.run) return; const n = NPCS.andrew; if (!n) return;
+  const a = newActor('andrew', n.a.x, n.a.z, n.a.yaw); a.y = n.a.y; n.on = false;
+  AB.run = { t: AB_RUN_T, beers: 0, items: [], nh: null, nhT: 6, caughtT: 0, a, ph: 'go', endT: 0, shoutT: 4, cheerT: 0 };
+  toast(ST('¡Recoge cervezas! ¡Cuidado con Nhung!', 'Nhặt bia đi! Cẩn thận Nhung!'), 'Pick up beers! Watch out for Nhung!', 'danger'); SFX.play('alert'); abObjChanged();
+}
+function abNhSpawn(r) {
+  const sp = abRoadSpot(130, 240) || { x: P.x + 150, z: P.z, yaw: 0 };
+  const v = newVehicle('car', 3, sp.x, sp.z, Math.atan2(P.x - sp.x, P.z - sp.z), 'mvh'); v.locked = true; v.ab = 1; v.hp = 400; v.hp0 = 400;
+  v.driver = newActor('nhung', v.x, v.z); v.driver.anim = 'drive'; r.nh = v; r.farT = 0;
+}
+function abRunClean() {
+  const r = AB.run; if (!r) return;
+  if (r.nh && VS.includes(r.nh)) removeVehicle(r.nh);
+  AB.run = null; AB.camK = 0; const n = NPCS.andrew; if (n) { n.on = true; n.a.rag = null; n.a.pitch = n.a.roll = 0; n.a.x = AB.at.x; n.a.z = AB.at.z; n.a.y = groundY(n.a.x, n.a.z); n.a.yaw = AB.at.yaw; n.a.anim = 'idle'; }
+  abObjChanged();
+}
+function abRunEnd(win) {
+  const r = AB.run; if (!r || r.ph === 'end') return; r.ph = 'end'; r.endT = 3.5;
+  showSub(NH_NM, ST('¡Te pillé, Andrew! ¡A casa, ahora!', 'Bắt được rồi nhé, Andrew! Về nhà ngay!'), 'Got you, Andrew! Home, now!'); Speech.say(ST('¡Te pillé, Andrew! ¡A casa, ahora!', 'Bắt được rồi nhé, Andrew! Về nhà ngay!'), 2);
+  if (win) { const c = r.beers * 10; if (c) addCoins(c); SFX.play('win');
+    setTimeout(() => toast(ST(`¡Muy bien! ${r.beers} cervezas: ${c} monedas.`, `Giỏi lắm! ${r.beers} cốc bia: ${c} đồng.`), `Well done! ${r.beers} beers: ${c} coins.`, 'good'), 1600); }
+  else { SFX.play('fail'); setTimeout(() => toast(ST('Nhung se lleva a Andrew y las cervezas.', 'Nhung đưa Andrew và bia về nhà.'), 'Nhung takes Andrew and the beers home.', 'danger'), 1600); }
+  saveGame();
+}
+function abRunTick(dt) {
+  const r = AB.run; if (!r) return; const a = r.a, me = { x: P.veh ? P.veh.x : P.x, z: P.veh ? P.veh.z : P.z };
+  if (r.ph === 'end') {
+    if (a.rag) { if (!updateTumble(a, dt) && a.rag) a.rag = null; else if (a.rag) a.y = a.rag.cy - 0.9 * a.sc; } else { a.anim = 'idle'; a.y = groundY(a.x, a.z); }
+    if (pdist(a.x, a.z) < 300) { poseActor(a, dt); drawActor(a); }
+    if (r.nh && VS.includes(r.nh)) { const v = r.nh; if (Math.hypot(v.x - a.x, v.z - a.z) > 6) updateSeek(v, a.x, a.z, 10, dt); else vehStep(v, false, true, 0, dt); }
+    if ((r.endT -= dt) <= 0) abRunClean(); return;
+  }
+  if (P.down || G.mode !== 'play') { abRunEnd(false); return; }
+  r.t -= dt;
+  // Andrew: on the back of your bike, in your car, or puffing along behind you on foot
+  if (a.rag) { if (!updateTumble(a, dt) && a.rag) a.rag = null; else if (a.rag) a.y = a.rag.cy - 0.9 * a.sc; poseActor(a, dt); drawActor(a); }
+  else if (P.veh && P.veh.def.seat) { a.sc = 1.9; seatPassenger(a, P.veh, dt); a.sc = 3; }
+  else { const d = Math.hypot(P.x - a.x, P.z - a.z); if (d > 40) { a.x = P.x - Math.sin(P.yaw) * 4; a.z = P.z - Math.cos(P.yaw) * 4; }
+    else if (d > 4) { a.yaw = Math.atan2(P.x - a.x, P.z - a.z); a.x += (P.x - a.x) / d * 5 * dt; a.z += (P.z - a.z) / d * 5 * dt; a.anim = 'run'; } else a.anim = 'idle';
+    a.y = groundY(a.x, a.z); a.pitch = a.roll = a.lean = 0; poseActor(a, dt); drawActor(a); }
+  // beers all over the map
+  r.items = r.items.filter(b => Math.hypot(b.x - me.x, b.z - me.z) < 900);
+  while (r.items.length < AB_BEERS) { const sp = abRoadSpot(r.items.length < 4 ? 40 : 90, 620); if (!sp) break; r.items.push({ x: sp.x, z: sp.z, y: groundY(sp.x, sp.z) }); }
+  const t = performance.now() / 1000;
+  for (let i = r.items.length - 1; i >= 0; i--) {
+    const b = r.items[i], d = Math.hypot(b.x - me.x, b.z - me.z);
+    if (d < (P.veh ? 5 : 2.6)) { r.items.splice(i, 1); r.beers++; SFX.play('coin'); confetti(b.x, b.y + 1, b.z, 12);
+      if ((r.cheerT -= 1) <= 0) { r.cheerT = 2; const c = pick(AB_CHEER()); showSub(AB_NM, c[0], c[1]); } continue; }
+    if (d < 650) { m4trs(PR.m, b.x, b.y + 0.4 + Math.sin(t * 3 + i) * 0.25, b.z, t * 1.5 + i, 0, 0, 1.7); R.draw(propMesh('abBeer'), MAT.prop, PR.m.slice()); pillar(true, 'beam', b.x, b.y, b.z, 1.6, 40, 255, 200, 60, 0.35); }
+  }
+  // Nhung, in her car
+  if (r.nh && (!VS.includes(r.nh) || r.nh.hp <= 0 || r.nh.dead)) { if (VS.includes(r.nh)) { const v = r.nh; puff(v.x, v.y + 1, v.z, 8, [80, 80, 80]); removeVehicle(v); } r.nh = null; r.nhT = 7;
+    toast(ST('¡Nhung busca otro coche!', 'Nhung đi tìm xe khác!'), 'Nhung is getting another car!', 'good'); }
+  if (!r.nh && (r.nhT -= dt) <= 0) { abNhSpawn(r); toast(ST('¡Nhung está aquí! ¡Corre!', 'Nhung đến rồi! Chạy đi!'), 'Nhung is here! Go!', 'danger'); SFX.play('alert'); }
+  if (r.nh) {
+    const v = r.nh, d = Math.hypot(v.x - me.x, v.z - me.z), pv = P.veh;
+    const tx = me.x + (pv ? Math.sin(pv.yaw) * pv.v * 0.5 : 0), tz = me.z + (pv ? Math.cos(pv.yaw) * pv.v * 0.5 : 0);
+    updateSeek(v, tx, tz, d > 90 ? 27 : d > 30 ? 18.5 : 15, dt);
+    r.farT = d > 280 ? r.farT + dt : 0; if (r.farT > 5) { const sp = abRoadSpot(150, 220); if (sp) { v.x = sp.x; v.z = sp.z; v.y = groundY(sp.x, sp.z); v.yaw = Math.atan2(me.x - sp.x, me.z - sp.z); v.v = 0; } r.farT = 0; }
+    r.caughtT = d < 5.5 ? r.caughtT + dt : Math.max(0, r.caughtT - dt); if (r.caughtT > 0.5) { abRunEnd(false); return; }
+    if ((r.shoutT -= dt) <= 0 && d < 45) { r.shoutT = rand(5, 9); const s = pick(NH_SHOUT()); showSub(NH_NM, s[0], s[1]); }
+    if (pdist(v.x, v.z) < 300) sprite(false, 'angry', v.x, v.y + 2.6 + Math.sin(t * 6) * 0.15, v.z, 1.1, 255, 255, 255, 1);
+  }
+  // time's up: Andrew falls off, and Nhung has him
+  if (r.t <= 0) {
+    const pv = P.veh; if (pv) { tumble(a, -Math.sin(pv.yaw) * 4 + rand(-2, 2), 5, -Math.cos(pv.yaw) * 4 + rand(-2, 2), 1); }
+    toast(pv && pv.def.kind === 'bike' ? ST('¡Andrew se cae de la moto!', 'Andrew ngã khỏi xe máy!') : pv ? ST('¡Andrew se cae del coche!', 'Andrew ngã ra khỏi xe!') : ST('¡Andrew está cansado y se sienta!', 'Andrew mệt quá, ngồi xuống!'), pv && pv.def.kind === 'bike' ? 'Andrew falls off the bike!' : pv ? 'Andrew falls out of the car!' : 'Andrew is tired and sits down!', 'danger');
+    if (r.nh) { const v = r.nh; if (Math.hypot(v.x - a.x, v.z - a.z) > 60) { const f = freeSpot(a.x + 14, a.z + 6, 1.2); v.x = f.x; v.z = f.z; v.y = groundY(f.x, f.z); } }
+    else { abNhSpawn(r); const f = freeSpot(a.x + 14, a.z + 6, 1.2); r.nh.x = f.x; r.nh.z = f.z; r.nh.y = groundY(f.x, f.z); }
+    setTimeout(() => abRunEnd(true), 1500); r.t = 1e9; r.ph = 'fall';
+  }
+}
+const AB_CHEER = () => [[ST('¡Otra cerveza! ¡Bien!', 'Thêm một cốc nữa! Hay!'), 'Another beer! Nice!'], [ST('¡Qué rica!', 'Ngon quá!'), 'Delicious!'], [ST('¡Más rápido, amigo!', 'Nhanh nữa lên em!'), 'Faster, friend!'], [ST('¡Salud!', 'Dô!'), 'Cheers!']];
+const NH_SHOUT = () => [[ST('¡Andrew! ¡Para ahora mismo!', 'Andrew! Dừng lại ngay!'), 'Andrew! Stop right now!'], [ST('¡Andrew! ¡Ven a casa!', 'Andrew! Về nhà ngay!'), 'Andrew! Come home!'], [ST('¡No más cerveza!', 'Không bia nữa!'), 'No more beer!']];
+// with Andrew on the back the camera sits further back and higher, so you can still see the road over him
+const _updateCameraAndy = updateCamera;
+updateCamera = function (dt) {
+  _updateCameraAndy.apply(this, arguments);
+  const r = AB.run; if (!r || r.ph === 'end' || !P.veh || P.veh !== P.veh || G.mode !== 'play' || (G.dcam && G.ov) || P.mode === 'fp') return;
+  const k = AB.camK = Math.min(1, (AB.camK || 0) + dt * 2), tx = cam.tx, ty = cam.ty + 1.2 * k, tz = cam.tz, m = 1 + 0.55 * k;
+  cam.x = tx + (cam.x - tx) * m; cam.y = cam.ty + (cam.y - cam.ty) * m + 2.2 * k; cam.z = tz + (cam.z - tz) * m;
+  R.setCamera(cam.x, cam.y, cam.z, tx, ty, tz, cam.fov);
+};
+// ---------- the objective, the compass, the bar at the top ----------
+function abObj() {
+  const r = AB.run;
+  if (r && r.ph !== 'end') {
+    if (r.ph === 'fall') return null;
+    const me = { x: P.veh ? P.veh.x : P.x, z: P.veh ? P.veh.z : P.z }; let b = null, bd = 1e18; for (const o of r.items) { const d = dist2(o.x, o.z, me.x, me.z); if (d < bd) { bd = d; b = o; } }
+    if (!P.veh) return { vi: ST('Sube a una moto o a un coche con Andrew.', 'Lên xe máy hoặc ô tô với Andrew.'), en: 'Get on a motorbike or into a car with Andrew.', t: b ? { x: b.x, z: b.z } : { x: me.x, z: me.z } };
+    return { vi: ST('Recoge cervezas. ¡Cuidado con Nhung!', 'Nhặt bia. Cẩn thận Nhung!'), en: 'Pick up beers. Watch out for Nhung!', t: b ? { x: b.x, z: b.z } : { x: me.x, z: me.z } };
+  }
+  if (AB.bm) {
+    if (AB.bm.s < 2) { const s = AB.pose || mbNow(); return { vi: ST('Busca al bebé de Andrew. ¡Es enorme!', 'Tìm con của Andrew. Em bé rất to!'), en: "Find Andrew's baby. It's enormous!", t: { x: s.x, z: s.z } }; }
+    if (AB.at) return { vi: ST('Vuelve con Andrew, en la bia hơi.', 'Quay lại với Andrew ở quán bia hơi.'), en: 'Go back to Andrew at the bia hơi.', t: { x: AB.at.x, z: AB.at.z } };
+  }
+  return null;
+}
+function abObjChanged() { AB.key = '?'; }
+const _objectiveAndy = objective;
+objective = function () { const o = abObj(); if (o && !JOB.cur && !(typeof TQ !== 'undefined' && TQ.view)) return o; return _objectiveAndy(); };
+function abLocal(dt) {
+  if (G.mode === 'play') mbDraw(dt);
+  const n = NPCS.andrew;
+  if (n && n.on && !AB.run && pdist(n.a.x, n.a.z) < 90) { const a = n.a, hot = AB.bm ? AB.bm.s === 2 : !abBusy(); if (hot || AB.bm) sprite(false, hot ? 'star' : 'heart', a.x, a.y + 2.3 * a.sc + 0.6 + Math.sin(G.time * 3) * 0.12, a.z, 1.3, 255, 255, 255, 1); }
+  abRunTick(dt);
+  // reached the baby?
+  if (AB.bm && AB.bm.s === 1 && AB.pose && !G.ov && G.mode === 'play' && pdist(AB.pose.x, AB.pose.z) < 320) mbArrive();
+  const o = abObj(), key = o ? o.vi + (AB.run ? AB.run.ph : '') : '';
+  if (key !== AB.key) { AB.key = key; objectiveChanged(!o); if (!o && AB.shown) { AB.shown = false; if (!JOB.cur && !MIS.view && !(typeof TQ !== 'undefined' && TQ.view)) $('#mis').hidden = true; } }
+  if (o && !JOB.cur && !MIS.view && !(typeof TQ !== 'undefined' && TQ.view)) {
+    AB.shown = true; const r = AB.run;
+    if (r && r.ph !== 'end') { const tl = Math.max(0, Math.ceil(r.t > 1e8 ? 0 : r.t)), nd = r.nh ? Math.round(Math.hypot(r.nh.x - (P.veh ? P.veh.x : P.x), r.nh.z - (P.veh ? P.veh.z : P.z))) : null;
+      setMis(`🍺 ${r.beers} · ⏱ ${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}${nd !== null ? ` · ${NH_NM} ${nd} m` : ''}`, tl < 30 || (nd !== null && nd < 40)); }
+    else setMis(`🍼 ${esc(o.vi.replace(/\.$/, ''))}`, false);
+  }
+}
+const _questUpdateAndy = questUpdate;
+questUpdate = function (dt) { _questUpdateAndy(dt); abLocal(dt); };
+// ---------- online: the baby's laugh is shared (everyone sees the same baby anyway, from the clock) ----------
+{ const _onHostAndy = NET.onHost; NET.onHost = function (m) { if (m && m.t === 'abfx') { if (m.k === 'laugh') mbLaugh(); return; } return _onHostAndy.call(this, m); };
+  const _onGuestAndy = NET.onGuest; NET.onGuest = function (pid, m) { if (m && m.t === 'abfx') { this.all(m, pid); if (m.k === 'laugh') mbLaugh(); return; } return _onGuestAndy.apply(this, arguments); }; }
+// every target-language sentence in this module, for the word check
+function abTexts() {
+  const out = [];
+  for (const l of AB_BABY_ASK().concat(AB_BABY_WAIT(), AB_BABY_WIN(), AB_RUN_ASK(), AB_BUSY(), AB_CHEER().map(c => [0, c[0]]), NH_SHOUT().map(c => [0, c[0]]), MB_BABBLE().map(c => [0, c[0]]))) out.push(l[1]);
+  for (const q of MB_QS) out.push(q[0], q[2], q[3], q[4], q[5]);
+  out.push(ST('¡Cuidado! ¡La mano del bebé!', 'Cẩn thận! Tay em bé!'), ST('El bebé de Andrew', 'Con của Andrew'), ST('¡Buaaa! ¡Buaaa!', 'Oa oa! Oa oa!'), ST('Busca al bebé de Andrew. ¡Es enorme!', 'Tìm con của Andrew. Em bé rất to!'),
+    ST('¡El bebé bebe leche y se ríe! Vuelve con Andrew.', 'Em bé uống sữa và cười! Quay lại với Andrew.'), ST('Vuelve con Andrew, en la bia hơi.', 'Quay lại với Andrew ở quán bia hơi.'), ST('Hablar con Andrew', 'Nói chuyện với Andrew'),
+    ST('¡Recoge cervezas! ¡Cuidado con Nhung!', 'Nhặt bia đi! Cẩn thận Nhung!'), ST('Recoge cervezas. ¡Cuidado con Nhung!', 'Nhặt bia. Cẩn thận Nhung!'), ST('Sube a una moto o a un coche con Andrew.', 'Lên xe máy hoặc ô tô với Andrew.'),
+    ST('¡Nhung busca otro coche!', 'Nhung đi tìm xe khác!'), ST('¡Nhung está aquí! ¡Corre!', 'Nhung đến rồi! Chạy đi!'), ST('¡Te pillé, Andrew! ¡A casa, ahora!', 'Bắt được rồi nhé, Andrew! Về nhà ngay!'),
+    ST('¡Muy bien! 5 cervezas: 50 monedas.', 'Giỏi lắm! 5 cốc bia: 50 đồng.'), ST('Nhung se lleva a Andrew y las cervezas.', 'Nhung đưa Andrew và bia về nhà.'),
+    ST('¡Andrew se cae de la moto!', 'Andrew ngã khỏi xe máy!'), ST('¡Andrew se cae del coche!', 'Andrew ngã ra khỏi xe!'), ST('¡Andrew está cansado y se sienta!', 'Andrew mệt quá, ngồi xuống!'));
+  return out;
+}
+// ---------- words ----------
+{ const raw = STV ? `
+nhung|Nhung (a name)|Tên một người phụ nữ Việt Nam.
+tụi mình|us, we (casual)|Chúng mình. Cách nói thân mật.
+tụi|(casual plural: "tụi mình" = us)|Cách nói thân mật, giống "chúng".
+ê a|goo goo (baby talk)|Tiếng em bé nói khi vui.
+ê|hey; (in "ê a") baby talk|Tiếng gọi, hoặc tiếng em bé.
+a|ah (a sound)|Một tiếng kêu ngắn.
+hi hi|hee hee (a giggle)|Tiếng cười nhỏ.
+hi|hee (a giggle)|Tiếng cười nhỏ.
+sixto|Sixto (a name)|Tên một ông chú bị mù trong truyện.
+vệ sinh|toilet; hygiene|Đi vệ sinh là đi tiểu hoặc đi ị.
+vệ|(in "vệ sinh") hygiene|Một từ trong "vệ sinh".
+tã|nappy, diaper|Đồ em bé mặc để không làm bẩn quần.
+oa oa|waaah (crying)|Tiếng em bé khóc.
+oa|waah (crying)|Tiếng em bé khóc.
+` : `
+nhung|Nhung (a name)|Un nombre de mujer de Vietnam.
+biberón|baby bottle|Una botella pequeña con leche para un bebé.
+pillar|to catch (slang)|Atrapar a una persona que corre.
+pille|(she/he) catches|Del verbo pillar: atrapar a una persona.
+pillé|I caught|Del verbo pillar, en el pasado: yo atrapé a una persona.
+agú|goo goo (baby talk)|El sonido de un bebé feliz.
+ta|ta (a baby sound)|Un sonido de bebé.
+ja|ha (a laugh)|El sonido de una risa.
+llora|(he/she) cries|Del verbo llorar: tiene agua en los ojos porque está triste.
+llorar|to cry|Tener agua en los ojos porque estás triste.
+gatea|(he/she) crawls|Del verbo gatear: anda con las manos y las rodillas, como un bebé.
+gatear|to crawl|Andar con las manos y las rodillas, como un bebé.
+pañal|nappy, diaper|La ropa de papel de un bebé. El bebé hace pis en el pañal.
+abrigo|coat|Ropa grande y caliente para el frío.
+zapato|shoe|Lo que llevas en el pie.
+buaaa|waaah (crying)|El sonido de un bebé que llora.
+bia hơi|bia hơi (fresh draught beer)|Cerveza fresca y barata de Vietnam, en la calle.
+bia|beer (Vietnamese)|Cerveza, en vietnamita.
+hơi|(in "bia hơi") draught|Una palabra de "bia hơi".
+sienta|(he/she) sits down|Del verbo sentarse: pone el cuerpo en una silla o en el suelo.
+`; raw.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (w && v && DICT[k] && !DICT[k].vi) DICT[k].vi = v; }); }
+if (window.__TEST) window.__ABEV = s => eval(s);
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
