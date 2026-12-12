@@ -9793,7 +9793,7 @@ function callForce(level) {
 function escalate(level) { if (!G.chase || level <= G.wanted || level > 3 || !isHost()) return; SFX.play('red'); callForce(level); G.unseenT = 0; }
 function endChase(caught) {
   const was = G.wanted; G.chase = false; G.heat = 0; G.calmT = 0; G.wanted = 0; $('#heat').className = '';
-  if (isHost()) { for (const c of COPS) { puff(c.x, c.y + 0.6, c.z, 6); removeVehicle(c); } COPS.length = 0; for (let i = UNITS.length - 1; i >= 0; i--) if (UNITS[i].side === 'cop') UNITS.splice(i, 1); }
+  if (isHost()) { for (const c of COPS) { puff(c.x, c.y + 0.6, c.z, 6); removeVehicle(c); } COPS.length = 0; for (let i = UNITS.length - 1; i >= 0; i--) if (UNITS[i].side === 'cop' && !UNITS[i].out) UNITS.splice(i, 1); }
   COP = null;
   if (!caught && was) { tellAll('Cảnh sát không tìm bạn nữa.', 'The police have stopped looking for you.'); jobEvent('escaped'); }
   if (NPCS.dung) dungToPost();
@@ -9852,7 +9852,7 @@ function copDismount(c, T) {
 function updateUnits(dt, list) {
   for (let i = UNITS.length - 1; i >= 0; i--) {
     const u = UNITS[i], a = u.a;
-    if (u.out) { if (a.rag) { updateTumble(a, dt); if (a.rag) { a.y = a.rag.cy - 0.9 * a.sc; if (a.rag.st === 'up') { a.rag.st = 'slide'; a.rag.t = 0; a.rag.lie = 1e9; } } } a.anim = 'lie'; u.deadT = (u.deadT || 0) + dt; if (u.deadT > 40 || (u.deadT > 8 && nearestPlayerDist(a.x, a.z) > 120)) { UNITS.splice(i, 1); continue; } drawUnit(u, dt); continue; }
+    if (u.out) { if (a.rag) { updateTumble(a, dt); if (a.rag) { a.y = a.rag.cy - 0.9 * a.sc; if (a.rag.st === 'up') { a.rag.st = 'slide'; a.rag.t = 0; a.rag.lie = 1e9; } } } a.anim = 'lie'; u.deadT = (u.deadT || 0) + dt; if (u.deadT > 120) { UNITS.splice(i, 1); continue; } drawUnit(u, dt); continue; }
     if (a.rag) { const up = updateTumble(a, dt); if (a.rag) a.y = a.rag.cy - 0.9 * a.sc; if (!up) a.anim = 'idle'; drawUnit(u, dt); continue; }
     if (u.side === 'ally') { if (updateAlly(u, dt, i)) continue; }
     else if (unitAI(u, dt, list)) { UNITS.splice(i, 1); continue; }
@@ -9999,7 +9999,7 @@ function warHost(dt) {
       WAR.counter = { g, t: 180, left: 5 }; tellAll(`Phản công! ${gangName(g)} quay lại vùng của chúng. Các bạn có ba phút để giữ vùng.`, `Counterattack! ${GANGS[g].en} are coming back to their area. You have three minutes to defend it.`, 'danger');
     } else WAR.counterT = 300;
   }
-  if (WAR.counter) { WAR.counter.t -= dt; if (WAR.counter.t <= 0) { const g = WAR.counter.g; for (let i = UNITS.length - 1; i >= 0; i--) if (UNITS[i].atk) UNITS.splice(i, 1); loseArea(g); } }
+  if (WAR.counter) { WAR.counter.t -= dt; if (WAR.counter.t <= 0) { const g = WAR.counter.g; for (let i = UNITS.length - 1; i >= 0; i--) if (UNITS[i].atk && !UNITS[i].out) UNITS.splice(i, 1); loseArea(g); } }
 }
 // ---------- on every phone: where you are, safehouses, stash and garage ----------
 const WARL = { zone: -2 };
@@ -10401,7 +10401,7 @@ const ALLY_GUNS = ['pistol', 'smg', 'rifle', 'shotgun'];
 const ALLY_MAX = 4;
 function ownerPos(u) { const p = allPlayers().find(o => o.pid === u.owner) || allPlayers()[0]; return p; }
 function makeAlly(owner, x, z, name) {
-  if (UNITS.filter(u => u.side === 'ally' && u.owner === owner).length >= ALLY_MAX) return null;
+  if (UNITS.filter(u => u.side === 'ally' && u.owner === owner && !u.out).length >= ALLY_MAX) return null;
   const u = makeUnit({ side: 'ally', owner, kind: pick(ALLY_KINDS), x: x + rand(-2, 2), z: z + rand(-2, 2), gun: pick(ALLY_GUNS), hp: 8, name: name || pick(ALLY_NAMES) });
   u.alert = true; return u;
 }
@@ -15896,6 +15896,101 @@ jobDraw = function (dt) {
   _jobDrawSJ(dt); const j = JOB.cur, s = JOB.s; if (G.mode !== 'play' || !j || !j.pick || !s || s.pk) return; const k = j.pick, gy = groundY(k.x, k.z);
   drawMarker(k.x, k.z, 2.2, [120, 200, 255]); if (PROPS[k.mesh]) { m4trs(_sjm, k.x, gy + 0.5 + Math.sin(G.time * 3) * 0.15, k.z, G.time * 1.5, 0, 0, 1.4); R.draw(propMesh(k.mesh), MAT.prop, _sjm); }
   if (pdist(k.x, k.z) < 120) sprite(false, 'arrow', k.x, gy + 2.6 + Math.sin(G.time * 4) * 0.2, k.z, 0.8, 120, 200, 255, 1);
+};
+
+// ===================== KNOCKED DOWN, NOT DEAD =====================
+// Ordinary people (pedestrians, villagers, farm workers, shopkeepers, people in rooms, everyone you can talk to) fall
+// down when they are shot and lie there for a minute, then get up and carry on. Fighters (police, gangs, militia,
+// soldiers, followers) die, and their bodies stay where they fell for two minutes. More blood on every hit.
+// Online: a knocked-down talking character falls on every phone (message npcd, passed on by the host); fighters
+// are already run by the host, and street walkers are each phone's own.
+const KO = { npc: 60, ped: 60, room: 60, body: 120 };
+// ---------- blood: a bigger spray on every hit, bigger pools under the fallen ----------
+bleed = function (x, y, z, n = 3) {
+  const k = Math.round(n * 3);
+  for (let i = 0; i < k; i++) fxEmit({ x, y, z, vx: rand(-2.6, 2.6), vy: rand(0.6, 3.4), vz: rand(-2.6, 2.6), life: rand(0.5, 0.9), s0: rand(0.13, 0.22), s1: 0.07, r: Math.round(rand(120, 175)), g: 8, b: 12, a: 1, grav: 9 });
+  const gy = INSIDE && Math.abs(y - RY) < 20 ? RY + 0.03 : null;
+  for (let i = 0; i < n * 2; i++) { const bx = x + rand(-0.9, 0.9), bz = z + rand(-0.9, 0.9); BLOOD.push({ x: bx, z: bz, y: gy !== null ? gy : groundY(bx, bz) + 0.03, s: rand(0.15, 0.42), rot: rand(0, TAU), t: 120 }); }
+  if (BLOOD.length > 420) BLOOD.splice(0, BLOOD.length - 420);
+};
+bloodPool = function (x, z, y) { BLOOD.push({ x, z, y: y !== undefined ? y : groundY(x, z) + 0.035, s: 0.25, grow: rand(1.0, 1.6), rot: rand(0, TAU), t: 150 }); };
+// ---------- the people you can talk to ----------
+function npcKOset(n) { const r = n.a.rag; if (!r) return; r.lie = KO.npc; n.ko = true; n.koPool = true; n.a.face = 3; }
+const _hitNPCko = hitNPC;
+hitNPC = function (n, vx, vz, up, heat) {
+  const shot = heat === INJURY.shot || heat === INJURY.blast || (!heat && up >= 6);
+  if (!shot || !n || !n.on || n.seatV || n.a.rag) return _hitNPCko.apply(this, arguments);
+  if (n.anim === 'down') { bleed(n.a.x, n.a.y + 0.3, n.a.z, 2); return; }   // the story's dead stay dead
+  _hitNPCko.apply(this, arguments); npcKOset(n);
+  if (NET.on) for (const id in NPCS) if (NPCS[id] === n) { NET.share({ t: 'npcd', id, vx: +vx.toFixed(2), vz: +vz.toFixed(2), up: +up.toFixed(2) }); break; }
+};
+function npcKOrx(m) { const n = NPCS[m.id]; if (!n || !n.on || n.seatV || n.a.rag || n.anim === 'down') return; _hitNPCko(n, +m.vx || 0, +m.vz || 0, +m.up || 4.5, 0); npcKOset(n); bleed(n.a.x, n.a.y + 1.1 * n.a.sc, n.a.z, 2); }
+{ const _onGuestKO = NET.onGuest; NET.onGuest = function (pid, m) { if (m && m.t === 'npcd') { npcKOrx(m); this.all(m, pid); return; } return _onGuestKO.apply(this, arguments); };
+  const _onHostKO = NET.onHost; NET.onHost = function (m) { if (m && m.t === 'npcd') { npcKOrx(m); return; } return _onHostKO.apply(this, arguments); }; }
+const _updateNPCsKO = updateNPCs;
+updateNPCs = function (dt) {
+  for (const id in NPCS) { const n = NPCS[id], r = n.a.rag; if (!n.ko) continue; if (!r) { n.ko = false; continue; } if (n.koPool && r.st === 'slide') { n.koPool = false; bloodPool(n.a.x, n.a.z, n.a.y > RY - 20 ? RY + 0.035 : undefined); } }
+  return _updateNPCsKO.apply(this, arguments);
+};
+// ---------- people in the street ----------
+const civPed = p => p && !p.gang && !p.soldier && !!p.L;
+function pedDown(p, dx, dz) {
+  const a = p.a, l = Math.hypot(dx, dz) || 1; if (!a.rag || p.state !== 'fly') tumble(a, dx / l * 4, 3, dz / l * 4, 1.0);
+  p.state = 'dead'; p.deadT = 0; p.ko = true; p.koPool = true; a.rag.lie = 1e9; a.rag.drag = null; a.face = 3; scream(a.x, a.z, true);
+}
+function pedUp(p) {
+  const a = p.a; p.ko = false; p.hp = 10; p.fire = 0; p.state = 'fly'; p.after = 'flee'; a.face = 3;
+  if (!a.rag) a.rag = { cy: a.y + 0.24 * a.sc, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, st: 'up', t: 0, n: 0, lie: 0 }; else { a.rag.st = 'up'; a.rag.t = 0; a.rag.drag = null; }
+}
+const _killPedKO = killPed;
+killPed = function (p) { _killPedKO.apply(this, arguments); if (civPed(p)) { p.ko = true; p.koPool = false; } };
+const _shootPedKO = shootPed;
+shootPed = function (p, dmg, dx, dz) {
+  if (!civPed(p) || p.state === 'dead') return _shootPedKO.apply(this, arguments);
+  if (hurtPed(p, dmg, dx, dz, 'shot')) return;   // killPed has laid them down
+  pedDown(p, dx, dz); hurtPerson(INJURY.shot);
+};
+// fix: someone who had just landed from a fall was told to run away, but running away was refused while they were
+// still marked as falling, so they stood there frozen for good (with a gun out, every fall ended that way)
+const _fleeKO = flee;
+flee = function (p) { if (p && p.state === 'fly' && !p.a.rag) p.state = 'walk'; return _fleeKO.apply(this, arguments); };
+const _pedExtraKO = pedExtra;
+pedExtra = function (p, dt) {
+  if (p.ko && p.state === 'dead') {
+    const r = p.a.rag; if (p.koPool && r && r.st === 'slide') { p.koPool = false; bloodPool(p.a.x, p.a.z); }
+    if (p.deadT + dt >= KO.ped) { pedUp(p); return false; }
+  }
+  return _pedExtraKO.apply(this, arguments);
+};
+// fighters' bodies: two minutes, then they are gone
+keepBodies = function () {
+  for (let i = PEDS.length - 1; i >= 0; i--) { const p = PEDS[i]; if (p.state === 'dead' && !p.ko && p.deadT > 25 && !p.L && p.a.rag) { PEDS.splice(i, 1); p.a.bodyT0 = G.time - p.deadT; SMASH.bodies.push(p.a); if (SMASH.bodies.length > 50) SMASH.bodies.shift(); } }
+  for (let i = SMASH.bodies.length - 1; i >= 0; i--) { const a = SMASH.bodies[i]; if (a.bodyT0 === undefined) a.bodyT0 = G.time; if (G.time - a.bodyT0 > KO.body) SMASH.bodies.splice(i, 1); }
+};
+// a follower who is not saved in time dies and lies there too
+const _updateAllyKO = updateAlly;
+updateAlly = function (u, dt) {
+  const was = u.st === 'down', r = _updateAllyKO.apply(this, arguments);
+  if (r && was && (u.downT || 0) <= 0 && !UNITS.includes(u)) { u.out = true; u.dead = true; u.deadT = 0; u.st = 'go'; u.a.anim = 'lie'; bloodPool(u.a.x, u.a.z); UNITS.push(u); }
+  return r;
+};
+// ---------- people inside rooms and shops ----------
+const _applyShotKO = applyShot;
+applyShot = function (h) {
+  if (!h || h.t !== 'room' || !INSIDE) return _applyShotKO.apply(this, arguments);
+  if (!INSIDE.dead) INSIDE.dead = [];
+  const p = h.o; _applyShotKO.apply(this, arguments);
+  const i = INSIDE.people.indexOf(p); if (i >= 0) { INSIDE.people.splice(i, 1); INSIDE.dead.push(p); scream(p.a.x, p.a.z, true); }
+  if (!p.koT) bloodPool(p.a.x, p.a.z, RY + 0.035); p.koT = 0; p.a.rag = null; p.a.face = 3;
+};
+const _roomUpdateKO = roomUpdate;
+roomUpdate = function (dt) {
+  if (INSIDE && INSIDE.dead) for (let i = INSIDE.dead.length - 1; i >= 0; i--) {
+    const p = INSIDE.dead[i], a = p.a; p.koT = (p.koT || 0) + dt; a.rag = null;
+    if (p.koT < KO.room) { a.anim = 'lie'; a.pitch = -Math.PI / 2; a.roll = 0; a.y = RY + 0.18 * (a.sc || 1); }
+    else { INSIDE.dead.splice(i, 1); a.pitch = a.roll = 0; a.y = RY; a.anim = 'idle'; a.face = 0; p.hp = 3; p.koT = 0; p.flee = 4; INSIDE.people.push(p); }
+  }
+  return _roomUpdateKO.apply(this, arguments);
 };
 
 // ===================== MAIN LOOP =====================
