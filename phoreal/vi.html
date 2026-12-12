@@ -15625,6 +15625,273 @@ updateProps = function (dt) { _updatePropsPM.apply(this, arguments); try { pumpk
     if (m && m.t === 'pkx') { const p = PUMP.list[m.i]; if (p && !p.dead) { pmBurst(p, true); this.all({ t: 'pkx', i: m.i }, pid); } return; }
     return _onGuestPM.apply(this, arguments); };
   const _addPlayerPM = NET.addPlayer; NET.addPlayer = function () { const r = _addPlayerPM.apply(this, arguments); if (this.host) PUMP.fullT = Math.min(PUMP.fullT, 1.2); return r; }; }
+// ===================== MORE PEOPLE WITH JOBS, AND PICK THINGS UP BEFORE YOU DELIVER THEM =====================
+// About 30% of all the people in the world now have a side job (a star over their head). The new ones come from the
+// crowds in the villages, beaches and markets: deliveries (pick something up in one place, take it to another) and
+// errands (go and get something they forgot, bring it back to them).
+// Every delivery now starts with a pickup: the thing waits at a pickup point (blue ring) and the drop-off only appears
+// once you have it. Everything here is local to each player, so online play is unchanged.
+const SJ = { made: false, jobs: [], share: 0.31 };
+const SJ_DICT = ST(`recoge|pick up (an order)|Toma algo del suelo o de un sitio.
+recogido|picked up|Lo tienes en la mano.
+luego|then; later|Después.
+primero|first|Antes de todo lo demás.
+ve|go (an order)|Una orden: ¡ir!
+allí|there|En ese sitio.
+vuelve|come back (an order)|Una orden: ¡volver!
+olvidado|forgotten|No lo has recordado.
+he olvidado|I have forgotten; I left behind|No lo he recordado.
+buscar|to look for; to go and get|Intentar encontrar algo.
+ir a buscar|to go and get|Ir a un sitio para traer algo.
+te espero|I will wait for you|Me quedo aquí hasta que vuelvas.
+espero|I wait; I hope|Me quedo hasta que algo pasa.
+gafas|glasses|Las llevas en los ojos para ver bien.
+las gafas|the glasses|Las llevas en los ojos para ver bien.
+mis gafas|my glasses|Las gafas que son mías.
+bolso|bag; handbag|Una bolsa pequeña para llevar cosas.
+el bolso|the bag|Una bolsa pequeña para llevar cosas.
+mi bolso|my bag|El bolso que es mío.
+sombrero|hat|Lo llevas en la cabeza contra el sol.
+el sombrero|the hat|Lo llevas en la cabeza contra el sol.
+mi sombrero|my hat|El sombrero que es mío.
+teléfono|phone|Con él hablas con personas que están lejos.
+el teléfono|the phone|Con él hablas con personas que están lejos.
+mi teléfono|my phone|El teléfono que es mío.
+libro|book|Tiene muchas páginas para leer.
+el libro|the book|Tiene muchas páginas para leer.
+mi libro|my book|El libro que es mío.
+llaves|keys|Con ellas abres la puerta.
+las llaves|the keys|Con ellas abres la puerta.
+las llaves de mi casa|my house keys|Las llaves que abren mi casa.
+medicina|medicine|La tomas cuando estás enfermo.
+la medicina|the medicine|La tomas cuando estás enfermo.
+paquete|parcel|Una caja con algo dentro, para enviar.
+el paquete|the parcel|Una caja con algo dentro, para enviar.
+un paquete|a parcel|Una caja con algo dentro, para enviar.
+pan|bread|Comida de harina. Se compra en la panadería.
+el pan|the bread|Comida de harina.
+cocina|kitchen|El sitio de la casa donde haces la comida.
+la cocina|the kitchen|El sitio donde haces la comida.
+muelle|pier|El sitio donde llegan los barcos.
+el muelle|the pier|El sitio donde llegan los barcos.
+jardín|garden|Un sitio con flores y plantas.
+el jardín|the garden|Un sitio con flores y plantas.
+almacén|storeroom|Un sitio para guardar cosas.
+el almacén|the storeroom|Un sitio para guardar cosas.
+lata|can; tin|Una caja de metal pequeña.
+la lata de gasolina|the petrol can|Una lata con gasolina dentro.
+caja|box|Una cosa para guardar otras cosas.
+la caja de pescado|the box of fish|Una caja con pescado dentro.
+tienda|shop|Un sitio para comprar cosas.
+la tienda|the shop|Un sitio para comprar cosas.
+amable|kind|Bueno con otras personas.
+eres muy amable|you are very kind|Eres bueno con otras personas.
+qué rápido|how fast|¡Muy, muy rápido!
+por fin|at last|Después de esperar mucho.
+cena|dinner|La comida de la noche.
+la cena|dinner|La comida de la noche.
+enfermo|ill; sick|No estás bien de salud.
+está enfermo|is ill|No está bien de salud.
+novia|girlfriend|La chica que quieres.
+mi novia|my girlfriend|La chica que quiero.
+tía|aunt|La hermana de tu madre o de tu padre.
+mi tía|my aunt|La hermana de mi madre o de mi padre.
+tienen hambre|they are hungry|Quieren comer.
+hambre|hunger|Quieres comer.
+espera|is waiting for; waits|Se queda hasta que algo llega.
+trabajo|a job|Algo que haces para otra persona.
+otro trabajo|another job|Un trabajo más.
+ya está todo|that is everything|Todo está hecho.
+perfecto|perfect|Muy, muy bien.
+estrella|star|Una luz en el cielo por la noche.
+necesita|needs|Le hace falta.
+cenan|they have dinner|Comen por la noche.
+saco|sack|Una bolsa grande y fuerte.
+pesa|it weighs; it is heavy|Tiene mucho peso.
+pesa mucho|it is very heavy|Es difícil de llevar.
+novio|boyfriend|El chico que quieres.
+mi novio|my boyfriend|El chico que quiero.
+cumpleaños|birthday|El día en que naciste.`, `lấy|to fetch; to take|Cầm một vật mang đi.
+đã lấy|picked up|Lấy xong rồi.
+trước tiên|first of all|Làm việc này trước.
+trước|before; first|Làm sớm hơn việc khác.
+sau đó|after that; then|Rồi tiếp theo.
+mang|to carry; to bring|Cầm vật theo khi đi.
+mang về|to bring back|Cầm vật đi về.
+mang đến|to take to|Cầm vật đi tới một chỗ.
+đang ở|is at|Bây giờ ở chỗ đó.
+đến đó|go there|Đi tới chỗ đó.
+bạn|you; friend|Người mình nói chuyện cùng.
+nhé|ok? (soft ending)|Nói cuối câu cho nhẹ nhàng.
+để quên|to leave behind|Quên mang theo.
+tôi để quên|I left (it) behind|Tôi quên mang theo.
+ôi|oh!|Tiếng kêu khi ngạc nhiên.
+giúp|to help|Làm cho người khác.
+được không|is that ok?|Hỏi người khác có đồng ý không.
+chờ|to wait|Ở lại cho tới khi ai đó đến.
+tôi chờ ở đây|I will wait here|Tôi ở đây cho tới khi bạn về.
+ở đây|here|Chỗ này.
+kính|glasses|Đeo trên mắt để nhìn rõ.
+túi|bag|Dùng để đựng đồ.
+mũ|hat|Đội trên đầu.
+điện thoại|phone|Dùng để gọi cho người ở xa.
+sách|book|Có nhiều trang để đọc.
+chìa khóa|key|Dùng để mở cửa.
+chìa khóa nhà|house key|Dùng để mở cửa nhà.
+thuốc|medicine|Uống khi bị ốm.
+gói hàng|parcel|Một hộp có đồ ở trong, để gửi đi.
+một gói hàng|a parcel|Một hộp có đồ ở trong.
+bánh mì|bread; bánh mì|Bánh làm bằng bột mì.
+bếp|kitchen|Chỗ nấu ăn.
+bến thuyền|boat pier|Chỗ thuyền đỗ.
+vườn hoa|flower garden|Chỗ trồng nhiều hoa.
+nhà kho|storeroom|Chỗ cất đồ.
+can xăng|petrol can|Cái can đựng xăng.
+thùng cá|box of fish|Thùng đựng cá.
+thùng|box; crate|Hộp to để đựng đồ.
+cửa hàng|shop|Chỗ để mua đồ.
+cảm ơn bạn nhiều|thank you so much|Nói khi người khác giúp mình nhiều.
+bạn tốt quá|you are so kind|Bạn rất tốt.
+tuyệt quá|wonderful|Rất, rất tốt.
+xong rồi|all done|Làm hết rồi.
+nhanh quá|so fast|Rất nhanh.
+cuối cùng|at last; finally|Sau khi chờ rất lâu.
+bữa tối|dinner|Bữa ăn buổi tối.
+bị ốm|to be ill|Không khỏe.
+bạn gái|girlfriend|Cô gái mình yêu.
+sinh nhật|birthday|Ngày mình sinh ra.
+dì|aunt|Em gái của mẹ.
+đói|hungry|Muốn ăn.
+chúng nó|they (the kids)|Những đứa trẻ đó.
+nhà hàng|restaurant|Chỗ đến để ăn.
+cá tươi|fresh fish|Cá mới bắt.
+hoa quả|fruit|Xoài, chuối, cam…
+gạo|rice (uncooked)|Hạt để nấu cơm.
+sữa|milk|Nước trắng từ bò.
+làm việc|to work|Làm một công việc.
+đang chờ|is waiting for|Bây giờ đang chờ.
+tìm|to look for|Cố thấy một vật.`);
+for (const l of SJ_DICT.trim().split('\n')) { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; }
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+// a place name as a phrase: "el mercado", "la playa", "el Pueblo de Piedra" (Vietnamese needs no article)
+function sjPlace(v) {
+  if (STV) return v; if (/^(el|la|los|las) /i.test(v)) return v.charAt(0).toLowerCase() + v.slice(1);
+  const one = !v.includes(' '), w = v.split(' ')[0].toLowerCase();
+  const art = { pueblo: 'el', mercado: 'el', faro: 'el', puerto: 'el', templo: 'el', lago: 'el', muelle: 'el', 'área': 'el', concurso: 'el', playa: 'la', iglesia: 'la', gasolinera: 'la', cascada: 'la', cueva: 'la', isla: 'la', 'bahía': 'la', pagoda: 'la', carretera: 'la', capilla: 'la', escuela: 'la', granja: 'la', arrozales: 'los', terrazas: 'las' }[w];
+  const n = one ? v.toLowerCase() : v; return art ? art + ' ' + n : n;
+}
+const sjTo = p => STV ? p : p.startsWith('el ') ? 'al ' + p.slice(3) : 'a ' + p;
+const SJ_BAD = /base|wreck|compound|tunnel|maze|tower|freeland|armoury|hunting|jungle|phở-bot|contest|landslide|cave|arch|rocks|stall|dunes|oasis|statue|buddha|falls|bridge|bay/i;
+function sjPlaces(x, z, d0, d1, not) {
+  const seen = {}; return LAND.filter(l => { if (SJ_BAD.test(l.en) || inWater(l.x, l.z) || seen[l.vi] || (not && l.vi === not.vi)) return false; seen[l.vi] = 1; const d = Math.hypot(l.x - x, l.z - z); return d > d0 && d < d1; })
+    .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+}
+// a spot near (x, z) about r metres away that is on dry, open ground
+function sjNear(x, z, r, k) { for (let t = 0; t < 12; t++) { const a = k * 1.7 + t * 0.53, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (!inWater(px, pz)) return freeSpot(px, pz, 0.6); } return freeSpot(x + r, z, 0.6); }
+// [es, verb, vi, en, mesh, why es, why vi, why en]   ({B} = where it goes)
+const SJ_GOODS = [
+  ['la leche', 'está', 'sữa', 'the milk', 'can', 'Mi hermana vive en {B}. Necesita leche para sus hijos.', 'Em gái tôi sống ở {B}. Em ấy cần sữa cho các con.', 'My sister lives at {B}. She needs milk for her children.'],
+  ['el pan', 'está', 'bánh mì', 'the bread', 'banhmi', 'Mi madre está en {B}. Quiere pan para la cena.', 'Mẹ tôi ở {B}. Mẹ muốn có bánh mì cho bữa tối.', 'My mother is at {B}. She wants bread for dinner.'],
+  ['la medicina', 'está', 'thuốc', 'the medicine', 'can', 'Mi abuelo está enfermo. Vive en {B}.', 'Ông tôi bị ốm. Ông sống ở {B}.', 'My grandpa is ill. He lives at {B}.'],
+  ['el paquete', 'está', 'gói hàng', 'the parcel', 'crate', 'Mi amigo trabaja en {B}. Espera un paquete.', 'Bạn tôi làm việc ở {B}. Bạn ấy đang chờ một gói hàng.', 'My friend works at {B}. He is waiting for a parcel.'],
+  ['las flores', 'están', 'hoa', 'the flowers', 'flower', 'Hoy es el cumpleaños de mi novia. Ella está en {B}.', 'Hôm nay là sinh nhật bạn gái tôi. Cô ấy ở {B}.', "Today is my girlfriend's birthday. She is at {B}."],
+  ['el pescado', 'está', 'cá', 'the fish', 'fish', 'Un restaurante en {B} quiere pescado fresco.', 'Một nhà hàng ở {B} muốn có cá tươi.', 'A restaurant at {B} wants fresh fish.'],
+  ['la fruta', 'está', 'hoa quả', 'the fruit', 'crate', 'Mis hijos están en {B}. Tienen hambre.', 'Các con tôi ở {B}. Chúng nó đói.', 'My children are at {B}. They are hungry.'],
+  ['el arroz', 'está', 'gạo', 'the rice', 'sack', 'Mi tía vive en {B}. No tiene arroz.', 'Dì tôi sống ở {B}. Dì không có gạo.', 'My aunt lives at {B}. She has no rice.']
+];
+// [es, es (mine), vi, vi (mine), en, en (mine), mesh]
+const SJ_LOST = [
+  ['las gafas', 'mis gafas', 'kính', 'kính của tôi', 'the glasses', 'my glasses', 'card'], ['el bolso', 'mi bolso', 'túi', 'túi của tôi', 'the bag', 'my bag', 'sack'],
+  ['el sombrero', 'mi sombrero', 'mũ', 'mũ của tôi', 'the hat', 'my hat', 'basket'], ['el teléfono', 'mi teléfono', 'điện thoại', 'điện thoại của tôi', 'the phone', 'my phone', 'card'],
+  ['el libro', 'mi libro', 'sách', 'sách của tôi', 'the book', 'my book', 'card'], ['las llaves', 'las llaves de mi casa', 'chìa khóa', 'chìa khóa nhà tôi', 'the keys', 'my house keys', 'card']
+];
+const SJ_WIN = [['¡Muchas gracias! Eres muy amable.', 'Cảm ơn bạn nhiều! Bạn tốt quá.', 'Thank you so much! You are very kind.'], ['¡Perfecto! Ya está todo.', 'Tuyệt quá! Xong rồi.', 'Perfect! That is everything.'], ['¡Qué rápido! Gracias, pollo.', 'Nhanh quá! Cảm ơn nhé, gà.', 'So fast! Thanks, chicken.']];
+const sjT = (es, vi) => ST(es, vi);
+// what each existing delivery picks up, and where
+const SJ_FIX = {
+  noodles: [['los fideos', 'están', 'bánh phở', 'the noodles'], ['la cocina', 'bếp', 'the kitchen'], 22],
+  fish: [['la caja de pescado', 'está', 'thùng cá', 'the box of fish'], ['el muelle', 'bến thuyền', 'the pier'], 24],
+  flowers: [['las flores', 'están', 'hoa', 'the flowers'], ['el jardín', 'vườn hoa', 'the garden'], 22],
+  petrol: [['la lata de gasolina', 'está', 'can xăng', 'the petrol can'], ['el almacén', 'nhà kho', 'the storeroom'], 18]
+};
+const SJ_CARGO = { can: SJ_GOODS[0], crate: SJ_GOODS[6], sack: SJ_GOODS[7], flower: SJ_GOODS[4], fish: SJ_GOODS[5], none: ['la carta', 'está', 'lá thư', 'the letter'] };
+function sjAddPick(j, item, place, at) {
+  // item [es, verb, vi, en]; place [es, vi, en]
+  const it = sjT(item[0], item[2]), pl = sjT(place[0], place[1]), n = NPCS[j.npc], who = n ? n.name : '';
+  j.pick = { x: at.x, z: at.z, it, itEn: item[3], pl, plEn: place[2], mesh: j.cargo || 'card' };
+  j.offer = j.offer.concat([[who, sjT(`${cap1(item[0])} ${item[1]} en ${place[0]}. Primero ve allí y recoge ${item[0]}.`, `${cap1(item[2])} đang ở ${place[1]}. Bạn đến đó lấy trước nhé.`), `${cap1(item[3])} is at ${place[2]}. Go and pick it up first.`]]);
+  j.obj = [sjT(`Primero recoge ${item[0]} en ${place[0]}. `, `Trước tiên, lấy ${item[2]} ở ${place[1]}. `) + j.obj[0], `First pick up ${item[3]} at ${place[2]}. ` + j.obj[1]];
+}
+function sjFixDeliveries() {
+  for (const j of JOBS) {
+    if (j.t !== 'deliver' || j.pick || j.pass || j.stops.some(p => p[2]) || !NPCS[j.npc]) continue;
+    const g = NPCS[j.npc].a;
+    if (SJ_FIX[j.id]) { const [item, place, r] = SJ_FIX[j.id]; sjAddPick(j, item, place, sjNear(g.x, g.z, r, j.id.length)); continue; }
+    if (!/^cj/.test(j.id)) continue;
+    const c = SJ_CARGO[j.cargo || 'none'], item = [c[0], c[1], c[2], c[3]], dst = { vi: '' }, B = j.stops[j.stops.length - 1];
+    for (const l of LAND) if (Math.hypot(l.x - B[0], l.z - B[1]) < 30) dst.vi = l.vi;
+    const A = sjPlaces(g.x, g.z, 40, 260, dst)[0];
+    if (A) { const f = sjNear(A.x, A.z, 4, +j.id.slice(2)); sjAddPick(j, item, [sjPlace(A.vi), A.vi, A.en], f); }
+    else sjAddPick(j, item, ['la tienda', 'cửa hàng', 'the shop'], sjNear(g.x, g.z, 35, +j.id.slice(2)));
+    j.time += 45;
+  }
+}
+const SJ_SKIP = /^(folk|pris|damaso|ba2|sx2)/;
+function sjMake() {
+  const all = Object.keys(NPCS).filter(id => !SJ_SKIP.test(id) && (NPCS[id].name || NPCS[id].crowd));
+  const givers = all.filter(id => jobFor(id)).map(id => NPCS[id].a), need = Math.ceil(all.length * SJ.share) - givers.length; if (need <= 0) return;
+  const cand = all.filter(id => /^rp\d+$/.test(id) && NPCS[id].anim !== 'cheer' && !inWater(NPCS[id].a.x, NPCS[id].a.z)), chosen = [];
+  for (const gap of [24, 12, 5]) for (const id of cand) { if (chosen.length >= need) break; const a = NPCS[id].a; if (chosen.includes(id) || givers.some(g => Math.hypot(g.x - a.x, g.z - a.z) < gap)) continue; chosen.push(id); givers.push(a); }
+  chosen.forEach((id, k) => {
+    const a = NPCS[id].a, name = C_NAMES[(k * 5 + 2) % C_NAMES.length], A = sjPlaces(a.x, a.z, 40, 280)[k % 3] || sjPlaces(a.x, a.z, 40, 700)[0]; if (!A) return;
+    const Apl = sjPlace(A.vi), Af = sjNear(A.x, A.z, 4, k), win = SJ_WIN[k % SJ_WIN.length];
+    let j;
+    if (k % 5 < 3) { // take something from A to B
+      const G0 = SJ_GOODS[(k * 3) % SJ_GOODS.length], Bs = sjPlaces(Af.x, Af.z, 90, 420, A), B = Bs[k % Math.max(1, Math.min(3, Bs.length))]; if (!B) return;
+      const Bpl = sjPlace(B.vi), Bf = sjNear(B.x, B.z, 4, k + 1), dist = Math.hypot(Af.x - a.x, Af.z - a.z) + Math.hypot(Bf.x - Af.x, Bf.z - Af.z);
+      j = { _fix: true, id: 'sj' + k, npc: id, t: 'deliver', time: Math.round(90 + dist / 3.5), cargo: G0[4], pay: Math.round(25 + dist / 12), stops: [[Bf.x, Bf.z]],
+        title: [sjT('Llevar ' + G0[0], 'Mang ' + G0[2]), 'Take ' + G0[3]],
+        offer: [[name, sjT(G0[5].replace('{B}', Bpl), G0[6].replace('{B}', B.vi)), G0[7].replace('{B}', B.en)], [name, sjT(`${cap1(G0[0])} ${G0[1]} en ${Apl}. Primero ve allí y recoge ${G0[0]}.`, `${cap1(G0[2])} đang ở ${A.vi}. Bạn đến đó lấy trước nhé.`), `${cap1(G0[3])} is at ${A.en}. Go and pick it up first.`]],
+        obj: [sjT(`Recoge ${G0[0]} en ${Apl}. Luego ve ${sjTo(Bpl)}.`, `Lấy ${G0[2]} ở ${A.vi}. Sau đó mang đến ${B.vi}.`), `Pick up ${G0[3]} at ${A.en}, then take it to ${B.en}.`],
+        win: [name, sjT(win[0], win[1]), win[2]], pick: { x: Af.x, z: Af.z, it: sjT(G0[0], G0[2]), itEn: G0[3], pl: sjT(Apl, A.vi), plEn: A.en, mesh: G0[4] } };
+    } else { // go and get something they left at A, bring it back
+      const T = SJ_LOST[k % SJ_LOST.length], back = sjNear(a.x, a.z, 1.6, k), dist = Math.hypot(Af.x - a.x, Af.z - a.z) * 2;
+      j = { _fix: true, id: 'sj' + k, npc: id, t: 'deliver', time: Math.round(90 + dist / 3.5), cargo: T[6], pay: Math.round(25 + dist / 12), stops: [[back.x, back.z]], fetch: true,
+        title: [sjT('Buscar ' + T[1], 'Tìm ' + T[3]), 'Find ' + T[5]],
+        offer: [[name, sjT(`¡Ay! He olvidado ${T[1]} en ${Apl}.`, `Ôi! Tôi để quên ${T[3]} ở ${A.vi}.`), `Oh no! I left ${T[5]} at ${A.en}.`], [name, sjT('¿Puedes ir a buscar ' + T[1] + '? Te espero aquí.', 'Bạn đi lấy giúp tôi được không? Tôi chờ ở đây.'), 'Can you go and get it for me? I will wait here.']],
+        obj: [sjT(`Recoge ${T[0]} en ${Apl}. Luego vuelve con ${name}.`, `Lấy ${T[2]} ở ${A.vi}. Sau đó mang về cho ${name}.`), `Pick up ${T[4]} at ${A.en}, then bring it back to ${name}.`],
+        win: [name, sjT('¡Por fin! Muchas gracias.', 'Cuối cùng! Cảm ơn bạn nhiều.'), 'At last! Thank you so much.'], pick: { x: Af.x, z: Af.z, it: sjT(T[0], T[2]), itEn: T[4], pl: sjT(Apl, A.vi), plEn: A.en, mesh: T[6] } };
+    }
+    SJ.jobs.push({ id, name, k, j }); JOBS.push(j);
+  });
+}
+function sjCast() {
+  for (const o of SJ.jobs) { const n = NPCS[o.id]; if (!n) continue; n.name = o.name; n.en = o.name; n.mute = false; n.job = true; n.chat = o.id;
+    if (!CHAT[o.id]) CHAT[o.id] = [C_CHAT[o.k % C_CHAT.length], C_CHAT[(o.k + 5) % C_CHAT.length]].map(l => [o.name, l[0], l[1]]); }
+}
+const _initCastSJ = initCast;
+initCast = function () { _initCastSJ.apply(this, arguments); if (!SJ.made) { SJ.made = true; sjFixDeliveries(); sjMake(); } sjCast(); };
+// ---------- the pickup step of a delivery ----------
+const _startJobSJ = startJob;
+startJob = function (j) { _startJobSJ(j); const s = JOB.s; if (j.pick && s && JOB.cur === j) { s.pk = false; s.carry = false; s.held = s.left; s.left = []; } };
+const _jobUpdateSJ = jobUpdate;
+jobUpdate = function (dt) {
+  const j = JOB.cur, s = JOB.s, k = j && j.pick && s && !s.pk ? j.pick : null;
+  if (k && !G.ov && G.mode === 'play') { const pv = P.veh, px = pv ? pv.x : P.x, pz = pv ? pv.z : P.z;
+    if (Math.hypot(k.x - px, k.z - pz) < (pv ? 4.6 : 2.6)) { s.pk = true; s.left = s.held; s.carry = true; SFX.play('pick'); iconPop(k.x, groundY(k.x, k.z) + 1.6, k.z, 'star'); toast(sjT(`¡Recogido: ${k.it}!`, `Đã lấy ${k.it}!`), `Picked up ${k.itEn}!`); objectiveChanged(); } }
+  _jobUpdateSJ(dt);
+  if (k && !s.pk && JOB.cur === j && !G.ov) setMis(`${j.time ? `⏱ ${mmss(JOB.t)} · ` : ''}${esc(j.title[0])} · ${L('Pick up ' + k.itEn, sjT('Recoge ', 'Lấy ') + k.it)}`, j.time && JOB.t < 15);
+};
+const _jobObjectiveSJ = jobObjective;
+jobObjective = function () { const o = _jobObjectiveSJ(), j = JOB.cur, s = JOB.s; if (o && j && j.pick && s && !s.pk) o.t = { x: j.pick.x, z: j.pick.z }; return o; };
+const _sjm = m4();
+const _jobDrawSJ = jobDraw;
+jobDraw = function (dt) {
+  _jobDrawSJ(dt); const j = JOB.cur, s = JOB.s; if (G.mode !== 'play' || !j || !j.pick || !s || s.pk) return; const k = j.pick, gy = groundY(k.x, k.z);
+  drawMarker(k.x, k.z, 2.2, [120, 200, 255]); if (PROPS[k.mesh]) { m4trs(_sjm, k.x, gy + 0.5 + Math.sin(G.time * 3) * 0.15, k.z, G.time * 1.5, 0, 0, 1.4); R.draw(propMesh(k.mesh), MAT.prop, _sjm); }
+  if (pdist(k.x, k.z) < 120) sprite(false, 'arrow', k.x, gy + 2.6 + Math.sin(G.time * 4) * 0.2, k.z, 0.8, 120, 200, 255, 1);
+};
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
