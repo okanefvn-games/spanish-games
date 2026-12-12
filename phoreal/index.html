@@ -16089,6 +16089,189 @@ function cloudCard(newer) {
 { const mc = $('#mContinue'); if (mc) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'mCloud'; b.dataset.en = 'Online save'; b.dataset.vi = ST('Partida en línea', 'Lưu trực tuyến'); b.textContent = 'Online save'; b.hidden = !CLOUD.on(); mc.after(b); b.onclick = () => cloudCard(); } }
 { const sm = showMenu; showMenu = function () { sm.apply(this, arguments); const b = $('#mCloud'); if (b) b.hidden = !CLOUD.on(); cloudCheck(); }; }
 
+// ===================== BIG PUMPKINS: KICK THEM LIKE FOOTBALLS, SHOOT THEM TO MAKE THEM BURST =====================
+// The big round things in the valleys are pumpkins now. Walk, run or ride into one to roll it; peck (○) kicks it, slap
+// (○○) kicks it hard. They roll down hills, bounce off walls and each other, and float. A shot or a blast bursts one
+// into pulp and seeds; it grows back at home about a minute later when nobody is near.
+// Online the host owns them: a guest who kicks one moves it at once on their own screen and tells the host, the host
+// sends the moving ones ten times a second, and a full list (pumpkins away from home, burst ones) every two seconds.
+const PUMP = { list: [], grid: new Map(), R: 1.1, mesh: null, splats: [], sendT: 0, fullT: 0, lx: 0, lz: 0, lv: null, hostT: 0 };
+const pmKey = (x, z) => (Math.floor(x / 16) + 512) * 1024 + Math.floor(z / 16) + 512;
+function pmCell(p) { const k = pmKey(p.x, p.z); if (k === p.key) return; if (p.key !== undefined) { const a = PUMP.grid.get(p.key); if (a) { const i = a.indexOf(p); if (i >= 0) a.splice(i, 1); } } let a = PUMP.grid.get(k); if (!a) PUMP.grid.set(k, a = []); a.push(p); p.key = k; }
+function pmNear(x, z, r, fn) { const i0 = Math.floor((x - r) / 16), i1 = Math.floor((x + r) / 16), j0 = Math.floor((z - r) / 16), j1 = Math.floor((z + r) / 16); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = PUMP.grid.get((i + 512) * 1024 + j + 512); if (a) for (const p of a.slice()) if (!p.dead) fn(p); } }
+// the old haystack spots become pumpkins (same places, so every player's world has the same list in the same order)
+haystack = function (x, z) { const p = { i: PUMP.list.length, hx: x, hz: z, x, z, y: NaN, vx: 0, vy: 0, vz: 0, awake: false, dead: false, deadT: 0, grow: 1, q: [0, 0, 0, 1], m: m4(), ownT: 0, sentT: 0, restT: 0, yaw: (x * 7.13 + z * 3.7) % TAU }; p.q = [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)]; PUMP.list.push(p); pmCell(p); };
+function pumpkinMesh() {
+  if (PUMP.mesh) return PUMP.mesh; const g = new Geo(), R = PUMP.R; g.tile(DYN.t.white);
+  g.color(0xe0761c); g.sph(0, -0.02, 0, R * 0.78, R * 0.8, R * 0.78, 12, 8);
+  for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; g.color(k % 2 ? 0xf08a24 : 0xe87e1e); g.sph(Math.cos(a) * R * 0.42, 0, Math.sin(a) * R * 0.42, R * 0.52, R * 0.8, R * 0.52, 9, 7); }
+  g.color(0x7a5a2a); g.cyl(0, R * 0.68, 0, 0.12, 0.08, 0.38, 6, 3); g.color(0x4f8a2a); g.sph(0.2, R * 0.74, 0.05, 0.28, 0.05, 0.18, 6, 3);
+  return PUMP.mesh = g.mesh();
+}
+// a matrix from a quaternion, a place and a size
+function pmMat(o, q, x, y, z, s) {
+  const [a, b, c, d] = q, x2 = a + a, y2 = b + b, z2 = c + c, xx = a * x2, xy = a * y2, xz = a * z2, yy = b * y2, yz = b * z2, zz = c * z2, wx = d * x2, wy = d * y2, wz = d * z2;
+  o[0] = (1 - yy - zz) * s; o[1] = (xy + wz) * s; o[2] = (xz - wy) * s; o[3] = 0; o[4] = (xy - wz) * s; o[5] = (1 - xx - zz) * s; o[6] = (yz + wx) * s; o[7] = 0;
+  o[8] = (xz + wy) * s; o[9] = (yz - wx) * s; o[10] = (1 - xx - yy) * s; o[11] = 0; o[12] = x; o[13] = y; o[14] = z; o[15] = 1; return o;
+}
+function pmRoll(p, dt) {
+  const sp = Math.hypot(p.vx, p.vz); if (sp < 0.05) return; const ang = sp * dt / PUMP.R, ax = p.vz / sp, az = -p.vx / sp, s = Math.sin(ang / 2), c = Math.cos(ang / 2);
+  const [x, y, z, w] = p.q, bx = ax * s, bz = az * s;   // (bx, 0, bz, c) * q
+  p.q = [c * x + bx * w - bz * y, c * y - bx * z + bz * x, c * z + bx * y + bz * w, c * w - bx * x - bz * z];
+  const l = Math.hypot(p.q[0], p.q[1], p.q[2], p.q[3]) || 1; for (let k = 0; k < 4; k++) p.q[k] /= l;
+}
+const pmFloor = (x, z) => { const g = groundY(x, z); return inWater(x, z) ? Math.max(g, SEA - PUMP.R * 0.45) : g; };
+function pmWake(p) { if (!p.awake) { p.awake = true; p.restT = 0; } }
+function pmKick(p, vx, vy, vz, mine) {
+  if (p.dead) return; pmWake(p); p.vx += vx; p.vz += vz; p.vy = Math.max(p.vy, vy); const s = Math.hypot(p.vx, p.vz); if (s > 30) { p.vx *= 30 / s; p.vz *= 30 / s; }
+  if (mine && NET.on && !NET.host) { p.ownT = 0.6; pmTell(p); }
+}
+function pmTell(p) { if (G.time - p.sentT < 0.08) return; p.sentT = G.time; NET.send({ t: 'pkk', i: p.i, s: pmState(p) }); }
+const pmState = p => [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz)];
+function pmSet(p, s, snap) {
+  if (!s || p.dead) return; const err = Math.hypot(s[0] - p.x, s[2] - p.z);
+  if (snap || err > 3 || isNaN(p.y)) { p.x = s[0]; p.y = s[1]; p.z = s[2]; } else { p.x += (s[0] - p.x) * 0.4; p.y += (s[1] - p.y) * 0.4; p.z += (s[2] - p.z) * 0.4; }
+  p.vx = s[3]; p.vy = s[4]; p.vz = s[5]; if (Math.hypot(p.vx, p.vy, p.vz) > 0.05) pmWake(p); pmCell(p);
+}
+// ---------- bursting ----------
+function pmBurst(p, fromNet) {
+  if (p.dead) return; p.dead = true; p.awake = false; p.deadT = 0; const x = p.x, y = p.y, z = p.z, fl = groundY(x, z) + 0.05, d = pdist(x, z);
+  if (d < 120) {
+    SFX.play('smash'); SFX.play('thud'); if (d < 30) G.shake = Math.max(G.shake, 0.18 * (1 - d / 30));
+    for (let k = 0; k < 34; k++) fxEmit({ x: x + rand(-0.6, 0.6), y: y + rand(-0.4, 0.6), z: z + rand(-0.6, 0.6), vx: rand(-8, 8), vy: rand(3, 11), vz: rand(-8, 8), life: rand(0.9, 1.8), s0: rand(0.3, 0.6), s1: 0.25, r: 240, g: rand(110, 150), b: 30, a: 1, tile: 'leaf', grav: 16, drag: 0.5, floor: fl });
+    for (let k = 0; k < 30; k++) fxEmit({ x, y, z, vx: rand(-6, 6), vy: rand(2, 8), vz: rand(-6, 6), life: rand(0.6, 1.3), s0: 0.32, s1: 0.18, r: 250, g: 150, b: 40, a: 0.95, tile: 'drop', grav: 18, floor: fl });
+    for (let k = 0; k < 18; k++) fxEmit({ x, y, z, vx: rand(-5, 5), vy: rand(2, 7), vz: rand(-5, 5), life: rand(1.2, 2), s0: 0.13, s1: 0.13, r: 250, g: 240, b: 200, a: 1, tile: 'dot', grav: 15, floor: fl });
+    for (let k = 0; k < 6; k++) fxEmit({ x: x + rand(-0.4, 0.4), y: y + rand(0, 0.5), z: z + rand(-0.4, 0.4), vx: rand(-1.5, 1.5), vy: rand(0.5, 2), vz: rand(-1.5, 1.5), life: rand(0.6, 1.1), s0: 0.8, s1: 2.6, r: 245, g: 160, b: 70, a: 0.55, drag: 1.5 });
+    PUMP.splats.push({ x, z, y: fl, s: 2.6 + rand(0, 0.8), rot: rand(0, TAU), t: 90 }); for (let k = 0; k < 5; k++) { const a = rand(0, TAU), r = rand(1.6, 3.4); PUMP.splats.push({ x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, y: groundY(x + Math.cos(a) * r, z + Math.sin(a) * r) + 0.05, s: rand(0.4, 1), rot: rand(0, TAU), t: 90 }); }
+    if (PUMP.splats.length > 120) PUMP.splats.splice(0, PUMP.splats.length - 120);
+  }
+  // the blast pushes the pumpkins next to it
+  pmNear(x, z, 5, q => { const dx = q.x - x, dz = q.z - z, l = Math.hypot(dx, dz) || 1; if (l < 5) pmKick(q, dx / l * (6 - l), 2.5, dz / l * (6 - l), !fromNet); });
+  if (!fromNet && NET.on) { if (NET.host) NET.all({ t: 'pkx', i: p.i }); else NET.send({ t: 'pkx', i: p.i }); }
+}
+function pmGrowBack(p) { p.dead = false; p.awake = false; p.x = p.hx; p.z = p.hz; p.y = pmFloor(p.x, p.z) + PUMP.R; p.vx = p.vy = p.vz = 0; p.grow = 0; pmCell(p); }
+// ---------- the bullets find pumpkins (only the players' own shots: soldiers' rays pass a shooter to skip) ----------
+const _rayHitPM = rayHit;
+rayHit = function (ox, oy, oz, dx, dy, dz, range, skip) {
+  const h = _rayHitPM.apply(this, arguments); if (skip) return h;
+  let bd = Math.hypot(h.x - ox, h.y - oy, h.z - oz), best = null; const RR = PUMP.R;
+  for (const p of PUMP.list) {
+    if (p.dead || isNaN(p.y) || Math.abs(p.x - ox) > range + 2 || Math.abs(p.z - oz) > range + 2) continue;
+    const cx = p.x - ox, cy = p.y - oy, cz = p.z - oz, t = cx * dx + cy * dy + cz * dz; if (t < 0) continue;
+    const d2 = cx * cx + cy * cy + cz * cz - t * t; if (d2 > RR * RR) continue; const th = t - Math.sqrt(RR * RR - d2); if (th > 0.2 && th < bd) { bd = th; best = p; }
+  }
+  return best ? { t: 'pumpkin', o: best, x: ox + dx * bd, y: oy + dy * bd, z: oz + dz * bd } : h;
+};
+const _applyShotPM = applyShot;
+applyShot = function (h) { if (h && h.t === 'pumpkin') { pmBurst(h.o); return; } return _applyShotPM.apply(this, arguments); };
+const _explodePM = explode;
+explode = function (x, y, z, power = 1) {
+  const r = _explodePM.apply(this, arguments), R0 = 7.5 * power;
+  pmNear(x, z, R0, p => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 0.1; if (d < R0 * 0.55) pmBurst(p); else if (d < R0) pmKick(p, dx / d * 10 * (1 - d / R0), 5, dz / d * 10 * (1 - d / R0), true); });
+  return r;
+};
+// ---------- pecks and slaps kick ----------
+function pmBoot(power, range) {
+  if (P.veh || P.stun > 0) return false; const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); let hit = false;
+  pmNear(P.x, P.z, range + PUMP.R + 1, p => { const dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d > range + PUMP.R || P.y > p.y + PUMP.R || P.y + 1.6 < p.y - PUMP.R) return; if (d > 0.5 && (dx * fx + dz * fz) / d < 0.2) return;
+    pmKick(p, (fx * 0.7 + dx / (d || 1) * 0.3) * power, power * 0.38, (fz * 0.7 + dz / (d || 1) * 0.3) * power, true); hit = true; });
+  if (hit) { SFX.play('thud'); G.shake = Math.max(G.shake, 0.15); puff(P.x + fx * 1.2, P.y + 0.5, P.z + fz * 1.2, 3, [240, 170, 90], 0.6); }
+  return hit;
+}
+const _peckPM = peck; peck = function () { const r = _peckPM.apply(this, arguments); if (P.peckN === 1 && P.kickT > 0.3) pmBoot(11, 0.9); return r; };
+const _slapPM = slap; slap = function () { const r = _slapPM.apply(this, arguments); pmBoot(17, 1.5); return r; };
+// ---------- walking, running and riding into them ----------
+function pmTouch(dt) {
+  if (!P.actor || G.mode !== 'play') return; const v = P.veh, R = PUMP.R;
+  let mx, mz, my, mr, mvx, mvz;
+  if (v) { mx = v.x; mz = v.z; my = v.y; mr = (v.def.r || 1) * 0.85; mvx = Math.sin(v.yaw) * (v.v || 0); mvz = Math.cos(v.yaw) * (v.v || 0); if (v.def.kind === 'heli' && v.y > groundY(v.x, v.z) + 1.5) return; }
+  else { mx = P.x; mz = P.z; my = P.y; mr = 0.42; const jump = Math.hypot(P.x - PUMP.lx, P.z - PUMP.lz) > 3 || !dt; mvx = jump ? 0 : (P.x - PUMP.lx) / dt; mvz = jump ? 0 : (P.z - PUMP.lz) / dt; }
+  PUMP.lx = P.x; PUMP.lz = P.z; if (P.actor.rag) return;
+  pmNear(mx, mz, mr + R + 1, p => {
+    if (isNaN(p.y) || p.grow < 0.6) return; const dx = p.x - mx, dz = p.z - mz, d = Math.hypot(dx, dz) || 0.01, ov = mr + R * 0.95 - d; if (ov <= 0) return;
+    if (my > p.y + R * 0.7 || my + (v ? 2.2 : 1.6) < p.y - R) return;
+    const nx = dx / d, nz = dz / d, app = mvx * nx + mvz * nz;
+    p.x += nx * ov * (v ? 1 : 0.75); p.z += nz * ov * (v ? 1 : 0.75); if (!v) { P.x -= nx * ov * 0.25; P.z -= nz * ov * 0.25; }
+    if (app > 0.3) {
+      const rel = app - (p.vx * nx + p.vz * nz); if (rel <= 0) { pmWake(p); return; }
+      const k = v ? 1.5 : 1.7, up = (v ? 0.22 : 0.3) * Math.max(0, rel - 2.5);
+      pmKick(p, nx * rel * k + (v ? mvx * 0.25 : 0), up, nz * rel * k + (v ? mvz * 0.25 : 0), true);
+      if (v && v.v) v.v *= v.def.kind === 'car' ? 0.92 : 0.8;
+      if (rel > 3 && G.time - (p.thudT || 0) > 0.3) { p.thudT = G.time; SFX.play(v ? 'thud' : 'kick'); }
+    } else { pmWake(p); if (NET.on && !NET.host) { p.ownT = 0.6; pmTell(p); } }
+  });
+}
+// ---------- rolling, bouncing, floating ----------
+function pmStep(p, dt) {
+  const R = PUMP.R; if (isNaN(p.y)) p.y = pmFloor(p.x, p.z) + R;
+  p.vy -= 18 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+  const water = inWater(p.x, p.z), gy = pmFloor(p.x, p.z) + R; let onG = false;
+  if (p.y <= gy) {
+    p.y = gy; onG = true; if (p.vy < -3) { p.vy *= -0.42; if (pdist(p.x, p.z) < 40) SFX.play(water ? 'splash' : 'thud'); if (water) splash(p.x, p.z); } else p.vy = 0;
+    // the hill pulls it down; grass slows it
+    const e = 0.6, gx = (groundY(p.x + e, p.z) - groundY(p.x - e, p.z)) / (2 * e), gz = (groundY(p.x, p.z + e) - groundY(p.x, p.z - e)) / (2 * e);
+    if (!water) { p.vx -= gx * 12 * dt; p.vz -= gz * 12 * dt; }
+    const f = Math.max(0, 1 - (water ? 1.6 : 0.75) * dt); p.vx *= f; p.vz *= f; const s = Math.hypot(p.vx, p.vz); if (s > 0) { const s2 = Math.max(0, s - (water ? 0.3 : 0.9) * dt); p.vx *= s2 / s; p.vz *= s2 / s; }
+  }
+  // walls, trees, houses
+  const vp = { x: p.x, z: p.z }, hh = resolve(vp, R * 0.92, p.y - R, R * 2);
+  if (hh) { const nx = hh.nx, nz = hh.nz, vn = p.vx * nx + p.vz * nz; p.x = vp.x; p.z = vp.z; if (vn < 0) { p.vx -= 1.55 * vn * nx; p.vz -= 1.55 * vn * nz; if (vn < -4 && pdist(p.x, p.z) < 40) SFX.play('thud'); } }
+  // other pumpkins
+  pmNear(p.x, p.z, 2 * R + 1, q => { if (q === p || isNaN(q.y) || q.grow < 0.6) return; const dx = q.x - p.x, dz = q.z - p.z, dy = q.y - p.y, d = Math.hypot(dx, dy, dz) || 0.01; if (d >= 2 * R) return;
+    const nx = dx / d, ny = dy / d, nz = dz / d, ov = (2 * R - d) / 2; p.x -= nx * ov; p.z -= nz * ov; q.x += nx * ov; q.z += nz * ov;
+    const rel = (p.vx - q.vx) * nx + (p.vy - q.vy) * ny + (p.vz - q.vz) * nz; if (rel > 0) { const j = rel * 0.9; p.vx -= nx * j; p.vy -= ny * j; p.vz -= nz * j; q.vx += nx * j; q.vy += ny * j; q.vz += nz * j; pmWake(q); if (rel > 4 && pdist(p.x, p.z) < 40) SFX.play('thud'); } });
+  pmRoll(p, dt); pmCell(p);
+  if (p.y < SEA - 20 || Math.abs(p.x) > 4000 || Math.abs(p.z) > 3000) { pmGrowBack(p); return; }
+  if (onG && Math.hypot(p.vx, p.vz) < 0.12 && Math.abs(p.vy) < 0.5) { if ((p.restT += dt) > 0.4) { p.awake = false; p.vx = p.vy = p.vz = 0; } } else p.restT = 0;
+}
+// ---------- each frame ----------
+function pumpkinsUpdate(dt) {
+  if (!PUMP.list.length || G.mode !== 'play') return;
+  const host = !NET.on || NET.host, mesh = pumpkinMesh(), PR0 = PUMP.R;
+  if (dt > 0) { pmTouch(dt); for (const p of PUMP.list) { if (p.ownT > 0) p.ownT -= dt; if (p.grow < 1) p.grow = Math.min(1, p.grow + dt / 1.2); if (p.awake && !p.dead) { pmStep(p, dt); if (p.ownT > 0 && NET.on && !NET.host) pmTell(p); } } }
+  // the host: grow burst pumpkins back, carry far-away strays home, and tell everyone
+  if (host && dt > 0 && (PUMP.hostT -= dt) <= 0) {
+    PUMP.hostT = 1;
+    for (const p of PUMP.list) {
+      if (p.dead) { if ((p.deadT += 1) > 60 && nearestPlayerDist(p.hx, p.hz) > 40) { pmGrowBack(p); if (NET.on) NET.all({ t: 'pkr', i: p.i }); } }
+      else if (!p.awake && (Math.abs(p.x - p.hx) > 2 || Math.abs(p.z - p.hz) > 2)) { if ((p.away = (p.away || 0) + 1) > 120 && nearestPlayerDist(p.x, p.z) > 100 && nearestPlayerDist(p.hx, p.hz) > 100) { p.away = 0; pmGrowBack(p); p.grow = 1; } } else p.away = 0;
+    }
+  }
+  if (NET.on && NET.host && dt > 0) {
+    if ((PUMP.sendT -= dt) <= 0) { PUMP.sendT = 0.1; const mv = []; for (const p of PUMP.list) if (p.awake && !p.dead) mv.push([p.i].concat(pmState(p))); if (mv.length) NET.all({ t: 'pk', mv }); }
+    if ((PUMP.fullT -= dt) <= 0) { PUMP.fullT = 2; NET.all(pmFull()); }
+  }
+  // draw the near ones
+  for (const p of PUMP.list) {
+    if (p.dead || Math.abs(p.x - cam.x) > 130 || Math.abs(p.z - cam.z) > 130) continue; if (isNaN(p.y)) p.y = pmFloor(p.x, p.z) + PR0;
+    if (!R_VIS(p)) continue; const s = p.grow < 1 ? 0.25 + 0.75 * p.grow : 1; pmMat(p.m, p.q, p.x, p.y - PR0 * (1 - s), p.z, s); R.draw(mesh, MAT.prop, p.m); blobShadow(p.x, groundY(p.x, p.z), p.z, 2.2 * s, 2.2 * s);
+  }
+  for (let i = PUMP.splats.length - 1; i >= 0; i--) { const b = PUMP.splats[i]; if ((b.t -= dt) < 0) { PUMP.splats.splice(i, 1); continue; } if (pdist(b.x, b.z) > 90) continue; flatQuad(false, 'shadow', b.x, b.y, b.z, b.s * 2, b.s * 2, b.rot, 235, 120, 25, 0.85 * Math.min(1, b.t / 10)); }
+}
+const R_VIS = p => !R.sphereVisible || R.sphereVisible(p.x, p.y, p.z, PUMP.R + 0.3);
+function pmFull() { const aw = [], dd = []; for (const p of PUMP.list) { if (p.dead) dd.push(p.i); else if (Math.abs(p.x - p.hx) > 0.5 || Math.abs(p.z - p.hz) > 0.5) aw.push([p.i, r2(p.x), r2(p.y), r2(p.z)]); } return { t: 'pkf', aw, dd }; }
+function pmFullRx(m) {
+  const aw = new Map((m.aw || []).map(a => [a[0], a])), dd = new Set(m.dd || []);
+  for (const p of PUMP.list) {
+    if (dd.has(p.i)) { if (!p.dead) { p.dead = true; p.awake = false; } continue; }
+    if (p.dead) pmGrowBack(p); if (p.awake || p.ownT > 0) continue; const a = aw.get(p.i);
+    if (a) { if (Math.hypot(a[1] - p.x, a[3] - p.z) > 0.5) { p.x = a[1]; p.y = a[2]; p.z = a[3]; pmCell(p); } } else if (Math.abs(p.x - p.hx) > 0.5 || Math.abs(p.z - p.hz) > 0.5) { p.x = p.hx; p.z = p.hz; p.y = NaN; pmCell(p); }
+  }
+}
+const _updatePropsPM = updateProps;
+updateProps = function (dt) { _updatePropsPM.apply(this, arguments); try { pumpkinsUpdate(dt); } catch (e) { if (!PUMP.err) { PUMP.err = 1; console.warn('pumpkins', e); } } };
+// ---------- messages ----------
+{ const _onHostPM = NET.onHost; NET.onHost = function (m) {
+    if (m && m.t === 'pk') { for (const s of m.mv || []) { const p = PUMP.list[s[0]]; if (p && !(p.ownT > 0)) pmSet(p, s.slice(1)); } return; }
+    if (m && m.t === 'pkf') { pmFullRx(m); return; }
+    if (m && m.t === 'pkx') { const p = PUMP.list[m.i]; if (p) pmBurst(p, true); return; }
+    if (m && m.t === 'pkr') { const p = PUMP.list[m.i]; if (p) pmGrowBack(p); return; }
+    return _onHostPM.apply(this, arguments); };
+  const _onGuestPM = NET.onGuest; NET.onGuest = function (pid, m) {
+    if (m && m.t === 'pkk') { const p = PUMP.list[m.i]; if (p && !p.dead) pmSet(p, m.s, true); return; }
+    if (m && m.t === 'pkx') { const p = PUMP.list[m.i]; if (p && !p.dead) { pmBurst(p, true); this.all({ t: 'pkx', i: m.i }, pid); } return; }
+    return _onGuestPM.apply(this, arguments); };
+  const _addPlayerPM = NET.addPlayer; NET.addPlayer = function () { const r = _addPlayerPM.apply(this, arguments); if (this.host) PUMP.fullT = Math.min(PUMP.fullT, 1.2); return r; }; }
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
