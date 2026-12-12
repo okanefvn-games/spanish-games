@@ -16445,6 +16445,563 @@ jobDraw = function (dt) {
 };
 window.__MQ = { MQ, mqTalk, mqHome, MQ_LINES, mqW };
 
+// ===================== TẨM QUẤT: THE MASSAGE TENT OUTSIDE TOWN, THE CLIENT WHO DID NOT PAY, AND A MASSAGE THAT HEALS =====================
+// A blue tẩm quất tent stands by a road just outside the town (the same place on every phone). Three women who work there
+// stand outside. Talk to one: a client did not pay, please get the money. The client has a big green $ light over his
+// head. He runs when he sees you, and sometimes jumps on a motorbike or into a car and drives off. Sometimes he has a
+// gun: then he fights, and you have to kill him. If he has no gun, beat him up (he gives up and hands over the money)
+// or kill him. Pick up the money, take it back to the tent, and everyone in the game gets paid. The host runs the
+// client and the money; everybody sees the light, the money and the objective. Repeatable.
+// Go into the tent to heal: three questions about sexual words and slang. The camera stays outside, the tent shakes,
+// then milk sprays out of the door over anyone walking past, and you walk out with full health.
+const TQ = { s: null, cur: null, view: null, sendT: 0, key: '', shown: false, shakeUntil: 0, milkUntil: 0, splashed: new Set(), puddle: null, meMilk: 0 };
+const TQH = { on: false };
+const TQ_PAY = 150;
+// ---------- people ----------
+CAST.tqs0 = { f: 19, shirt: 0xd8402a, front: 0xf2c230, pants: 0x24262a, sleeve: 'long', collar: 0xf2c230, scale: 0.9, fat: 1.15 };
+CAST.tqs1 = { f: 17, shirt: 0x2f9a8a, pants: 0x24262a, sleeve: 'long', collar: 0xf4f4f0, scale: 0.86 };
+CAST.tqs2 = { f: 13, shirt: 0x2f9a8a, pants: 0x24262a, sleeve: 'long', collar: 0xf4f4f0, scale: 0.9, fat: 1.15 };
+CAST.tqd0 = { f: 10, shirt: 0xf2c230, front: 0xd8402a, pants: 0x3a3a44, fat: 1.25, belly: true, hat: 'cap', hatC: 0x24262a };
+CAST.tqd1 = { f: 2, shirt: 0xf4f4f0, pants: 0x5a4a3a, fat: 1.3, belly: true, collar: 0xd8402a };
+CAST.tqd2 = { f: 12, shirt: 0xff9ac8, pants: 0x24262a, sleeve: 'long', collar: 0x24262a, fat: 1.1 };
+// the boss is Andrew's Mum (a real person who works at a tẩm quất and asked to be in the game): ordinary, friendly lines only
+const TQ_STAFF = [['La madre de Andrew', 'Mẹ của Andrew'], ['Lupe', 'Chị Hạnh'], ['Nieves', 'Chị Trang']];
+const TQ_STAFF_EN = ["Andrew's Mum", 'Lupe', 'Hạnh', 'Trang'];
+const TQ_DEBTOR = () => ST('El cliente', 'Ông khách');
+UG.none = { range: 1, burst: 0, gap: [9, 9], dmg: 0, udmg: 0, acc: 0, mesh: 'none' };
+const _drawHeldGunTQ = drawHeldGun;
+drawHeldGun = function (a, mesh) { if (mesh === 'none') return; return _drawHeldGunTQ.apply(this, arguments); };
+// ---------- the sign, and a green $ for the sprite sheet ----------
+// (kept off the numbered list, so it gets its own spot in the texture atlas: row 29, columns 24-27, which nothing else uses)
+SIGNS.TQ = { vi: ST('MASAJE TẨM QUẤT', 'TẨM QUẤT'), sub: ST('Masaje tradicional de Vietnam', 'Xoa bóp truyền thống'), en: 'Tẩm quất · Traditional Vietnamese massage', c: 3 };
+const TQ_SIGN = 'TQ';
+const _paintAtlasTQ = paintAtlas;
+paintAtlas = function () {
+  _paintAtlasTQ.apply(this, arguments); const s = SIGNS.TQ;
+  ATL.tile('signTQ', 24, 29, 4, 1, (c, w, h) => { const [bg, fg] = SIGN_COLS[s.c]; c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = grad(c, 0, 0, 0, h, ['rgba(255,255,255,.18)', 'rgba(0,0,0,.12)']); c.fillRect(0, 0, w, h);
+    c.strokeStyle = fg; c.lineWidth = 3; c.strokeRect(4, 4, w - 8, h - 8); fitText(c, s.vi, w / 2, 25, w - 26, 27, fg, 'rgba(0,0,0,.35)'); fitText(c, s.sub, w / 2, 49, w - 30, 13, fg, null, '700'); glowify(c, 0, 0, w, h, 0.55); });
+};
+const _paintSpritesTQ = paintSprites;
+paintSprites = function () {
+  _paintSpritesTQ.apply(this, arguments);
+  SPR.tile('dollar', 0, 4, 1, 1, (c, w, h) => { c.fillStyle = '#20c060'; c.beginPath(); c.arc(32, 32, 29, 0, TAU); c.fill(); c.strokeStyle = '#0c3a1c'; c.lineWidth = 4; c.stroke(); fitText(c, '$', 32, 35, 50, 46, '#ffffff', '#0c3a1c'); });
+};
+// ---------- the tent (drawn every frame so it can shake) ----------
+const TQ_W = 7, TQ_D = 6, TQ_H = 2.4, TQ_R = 4.1;
+PROPS.tqTent = { r: 0, m: 0, make: g => {
+  const hw = TQ_W / 2, hd = TQ_D / 2, H = TQ_H, R = TQ_R, both = (a, b, c, d) => { g.quad(a, b, c, d); g.quad(d, c, b, a); };
+  g.color(0x3d7fd0); g.box(0, H / 2, 0, TQ_W, H, TQ_D);
+  g.color(0xf4f4f0); g.box(0, 0.12, 0, TQ_W + 0.08, 0.24, TQ_D + 0.08);
+  g.color(0xc8322a); const ov = 0.35;
+  both([-hw - ov, H - 0.1, hd + ov], [hw + ov, H - 0.1, hd + ov], [hw + ov, R, 0], [-hw - ov, R, 0]);
+  both([hw + ov, H - 0.1, -hd - ov], [-hw - ov, H - 0.1, -hd - ov], [-hw - ov, R, 0], [hw + ov, R, 0]);
+  g.color(0x3d7fd0); for (const s of [-1, 1]) both([s * hw, H, hd], [s * hw, H, -hd], [s * hw, R - 0.05, 0], [s * hw, R - 0.05, 0]);
+  // the door: a dark red curtain, a little open
+  g.color(0x6a1a2a); g.box(-0.42, 1.0, hd + 0.03, 0.8, 2.0, 0.06); g.box(0.42, 1.0, hd + 0.03, 0.8, 2.0, 0.06);
+  g.color(0x1a0c10); g.box(0, 0.95, hd + 0.01, 0.3, 1.9, 0.04);
+  // red lanterns and a white stripe
+  g.color(0xf4f4f0); g.box(0, H - 0.25, hd + 0.04, TQ_W, 0.18, 0.05);
+  g.color(0xff3a2a); for (const x of [-2.4, -1.2, 1.2, 2.4]) g.sph(x, H - 0.55, hd + 0.3, 0.2, 0.26, 0.2, 7, 5);
+  g.color(0xf2c230); g.cyl(0, R - 0.1, 0, 0.05, 0.05, 1.1, 5, 0);
+} };
+// ---------- where it stands: by a road just outside the town, away from it (the same on every phone) ----------
+function tqPlan() {
+  let best = null, bs = 1e18;
+  for (const e of EDGES) {
+    if (e.kind === 'bridge') continue;
+    for (let k = 1; k < e.pts.length; k++) {
+      const p = e.pts[k], q = e.pts[k - 1], d = Math.hypot(p[0] - TOWN.x, p[1] - TOWN.z); if (d < TOWN.r + 45 || d > TOWN.r + 160) continue;
+      const dx = p[0] - q[0], dz = p[1] - q[1], l = Math.hypot(dx, dz) || 1; let nx = -dz / l, nz = dx / l;
+      if ((p[0] + nx * 10 - TOWN.x) ** 2 + (p[1] + nz * 10 - TOWN.z) ** 2 < d * d) { nx = -nx; nz = -nz; }
+      const x = p[0] + nx * 14, z = p[1] + nz * 14; if (inWater(x, z) || roadDist(x, z) < 9) continue;
+      let lo = 1e9, hi = -1e9; for (const a of [-7, 0, 7]) for (const b of [-7, 0, 7]) { const h = terrainH0(x + a, z + b); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+      if (lo < 1 || hi - lo > 3) continue;
+      if (AVOID.some(o => x > o.x0 - 6 && x < o.x1 + 6 && z > o.z0 - 6 && z < o.z1 + 6)) continue;
+      if (HOUSES.some(h => Math.abs(h.x - x) < 18 && Math.abs(h.z - z) < 18)) continue;
+      if (typeof COMP !== 'undefined' && COMP.list.some(c => Math.hypot(c.x - x, c.z - z) < 45)) continue;
+      const sc = Math.abs(d - TOWN.r - 80) + (hi - lo) * 25 + (e.kind === 'dirt' ? 120 : 0);
+      if (sc < bs) { bs = sc; best = { x, z, yaw: Math.atan2(-nx, -nz), h: (lo + hi) / 2 }; }
+    }
+  }
+  return best || { x: TOWN.x + TOWN.r + 60, z: TOWN.z, yaw: -Math.PI / 2, h: groundY(TOWN.x + TOWN.r + 60, TOWN.z) };
+}
+const tqW = (lx, lz) => { const s = TQ.s, c = Math.cos(s.yaw), n = Math.sin(s.yaw); return { x: s.x + lx * c + lz * n, z: s.z - lx * n + lz * c }; };
+const tqDoor = () => tqW(0, TQ_D / 2 + 1.2);
+const _buildHamletsTQ = buildHamlets;
+buildHamlets = function () {
+  _buildHamletsTQ.apply(this, arguments);
+  const s = TQ.s = tqPlan();
+  BASINS.push({ k: 'tq', x: s.x, z: s.z, rx: 11, rz: 11, h: s.h, rough: 0 });
+  AVOID.push({ x0: s.x - 9, z0: s.z - 9, x1: s.x + 9, z1: s.z + 9 });
+  addBox(s.x, s.z, TQ_W / 2, TQ_D / 2, s.yaw, groundY(s.x, s.z) + TQ_R);
+  const b = tqW(-TQ_W / 2 - 1.6, TQ_D / 2 + 0.6); signBoard(b.x, b.z, s.yaw, TQ_SIGN, 3.2, 2.0); SIGNPTS.push({ x: b.x, z: b.z, i: TQ_SIGN });
+  LAND.push({ x: s.x, z: s.z, vi: ST('Masaje tẩm quất', 'Tẩm quất'), en: 'Tẩm quất massage' });
+};
+function tqDrawTent() {
+  const s = TQ.s; if (!s || pdist(s.x, s.z) > 260) return;
+  const now = performance.now(), sh = now < TQ.shakeUntil ? 1 : 0, t = now / 1000, y = groundY(s.x, s.z);
+  const jx = sh * Math.sin(t * 47) * 0.05, jz = sh * Math.cos(t * 41) * 0.05;
+  m4trs(PR.m, s.x + jx, y, s.z + jz, s.yaw + sh * Math.sin(t * 37) * 0.025, sh * Math.sin(t * 29) * 0.03, sh * Math.sin(t * 33) * 0.04, 1, 1 + sh * Math.sin(t * 25) * 0.03, 1);
+  R.draw(propMesh('tqTent'), MAT.prop, PR.m.slice());
+  if (TQ.puddle && now < TQ.puddle.until) { const p = TQ.puddle, a = Math.min(1, (p.until - now) / 4000) * 0.9; flatQuad(false, 'dot', p.x, groundY(p.x, p.z) + 0.04, p.z, 4.2, 6.5, s.yaw, 250, 250, 245, a); }
+}
+// ---------- the three women at the door ----------
+const _initCastTQ = initCast;
+initCast = function () {
+  _initCastTQ.apply(this, arguments);
+  if (!TQ.s) return; const anims = ['hips', 'wave', 'idle'];
+  TQ_STAFF.forEach((nm, i) => { const p = tqW(-2.6 + i * 2.6, TQ_D / 2 + 2.6 + (i === 1 ? 0.8 : 0)), n = addNPC('tq' + i, 'tqs' + i, ST(nm[0], nm[1]), { x: p.x, z: p.z, yaw: TQ.s.yaw }, anims[i]); n.en = i ? ST(nm[0], nm[1]) : TQ_STAFF_EN[0]; });
+  TQ.cur = null; TQ.view = null; TQ.key = '';
+  tqTaxiCast();
+};
+// ---------- a drunk man in town wants a lift to the tẩm quất (a side job, like the other drunk men's lifts home) ----------
+// He stands beside the bia hơi in town (the one near 60, 20).
+let TQ_TAXI_AT = null;
+function tqTaxiCast() {
+  if (!TQ.s || !TEA.length) return;
+  if (!TQ_TAXI_AT) {
+    // the town bia hơi near (60, 20) if there is one, otherwise the tea stall nearest the middle of town
+    const L0 = typeof BIA !== 'undefined' && BIA.length ? BIA : TEA, ax = L0 === TEA ? TOWN.x : 60, az = L0 === TEA ? TOWN.z : 20; let b = L0[0], bd = 1e18;
+    for (const t of L0) { const d = dist2(t.x, t.z, ax, az); if (d < bd) { bd = d; b = t; } }
+    const a = b.yaw + Math.PI / 2, r = L0 === TEA ? 2.4 : 3.6, f = freeSpot(b.x + Math.sin(a) * r, b.z + Math.cos(a) * r, 0.5); TQ_TAXI_AT = { x: f.x, z: f.z, yaw: b.yaw };
+  }
+  const nm = ST('El borracho', 'Ông say'), n = addNPC('tqDrunk', 'p8', nm, TQ_TAXI_AT, 'idle'); n.en = 'the drunk man'; n.drunk = true;
+  if (!JOBS.some(j => j.id === 'tqtaxi')) { const d = tqDoor(), f = freeSpot(d.x + Math.sin(TQ.s.yaw) * 3, d.z + Math.cos(TQ.s.yaw) * 3, 0.6);
+    JOBS.push({ id: 'tqtaxi', npc: 'tqDrunk', t: 'deliver', time: 200, pass: 'p8', self: true, pay: 40, _fix: true, stops: [[f.x, f.z]],
+      title: [ST('Llevar al borracho al tẩm quất', 'Chở ông say đến tiệm tẩm quất'), 'Take the drunk man to the tẩm quất'],
+      offer: [[nm, ST('Estoy borracho. ¡Llévame con la madre de Andrew! ¡Hip!', 'Anh say rồi. Chở anh đến chỗ mẹ của Andrew đi! Hức!'), "I'm drunk. Take me to Andrew's Mum! Hic!"]],
+      obj: [ST('Lleva al borracho con la madre de Andrew, al tẩm quất fuera del pueblo.', 'Chở ông say đến chỗ mẹ của Andrew, ở tiệm tẩm quất ngoài thị trấn.'), "Drive the drunk man to Andrew's Mum, at the tẩm quất outside town."],
+      win: [nm, ST('¡Gracias, amigo! Toma, esto es para ti.', 'Cảm ơn em! Cầm lấy, cái này cho em.'), 'Thanks, friend! Here, this is for you.'] }); }
+}
+const TQ_ASK = () => { const n = ST(TQ_STAFF[0][0], TQ_STAFF[0][1]); return [
+  [n, ST('¡Hola! Soy la jefa de este tẩm quất.', 'Xin chào! Chị là chủ tiệm tẩm quất này.'), 'Hello! I am the boss of this tẩm quất.'],
+  [n, ST('Tenemos un problema. Un cliente no pagó.', 'Chị có chuyện. Một ông khách không trả tiền.'), 'We have a problem. A client did not pay.'],
+  [n, ST('Por favor, busca a ese hombre y trae nuestro dinero.', 'Em làm ơn tìm ông ấy và lấy lại tiền cho chị.'), 'Please find that man and bring back our money.'],
+  [n, ST('Tiene una luz verde encima. Es fácil de ver.', 'Trên đầu ông ấy có đèn xanh. Dễ thấy lắm.'), 'He has a green light over him. He is easy to see.'],
+  [n, ST('Cuidado: a veces lleva una pistola.', 'Cẩn thận: đôi khi ông ấy có súng.'), 'Careful: sometimes he carries a gun.']]; };
+const tqName = (id, i) => NPCS[id] ? NPCS[id].name : ST(TQ_STAFF[i][0], TQ_STAFF[i][1]);
+const TQ_WAIT = id => [[tqName(id, 0), ST('¿Tienes el dinero? Busca al hombre de la luz verde.', 'Em lấy được tiền chưa? Tìm ông có đèn xanh đi.'), 'Do you have the money? Look for the man with the green light.']];
+const TQ_HI = id => [[tqName(id, 2), ST('¿Un masaje? Entra en la tienda.', 'Xoa bóp không em? Vào trong đi.'), 'A massage? Come into the tent.']];
+const _talkToTQ = talkTo;
+talkTo = function (id) {
+  if (/^tq\d$/.test(id)) {
+    PRE.pending = id; const V = TQ.view;
+    if (V) { dialog(TQ_WAIT(id)); return; }
+    if (id !== 'tq0') { dialog(TQ_HI(id)); return; }
+    dialog(TQ_ASK(), () => { if (isHost()) tqStart(); else NET.send({ t: 'tqreq' }); });
+    return;
+  }
+  return _talkToTQ(id);
+};
+// ---------- the host: the client, his vehicle, the money ----------
+function tqTargetSpot() {
+  const s = TQ.s;
+  for (let k = 0; k < 200; k++) {
+    const e = pick(EDGES); if (!e || e.kind === 'bridge' || e.len < 20) continue; const sp = rand(5, e.len - 5); edgePos(e, sp, 0, _ep);
+    const d = Math.hypot(_ep.x - s.x, _ep.z - s.z); if (d < 220 || d > 520 || inWater(_ep.x, _ep.z)) continue;
+    edgePos(e, sp, 7, _ep); if (inWater(_ep.x, _ep.z)) continue; const f = freeSpot(_ep.x, _ep.z, 0.6); if (inWater(f.x, f.z)) continue;
+    return { x: f.x, z: f.z, e, s: sp };
+  }
+  return null;
+}
+function tqMakeUnit(c, x, z, yaw) {
+  const u = makeUnit({ side: 'mil', gang: -1, kind: c.kind, x, z, gun: c.armed ? c.gun : 'none', hp: c.hp, yaw: yaw || 0, keep: true });
+  u.maxhp = c.armed ? 9 : 6; u.tq = 1; u.hx = x; u.hz = z; u.name = TQ_DEBTOR(); c.u = u; return u;
+}
+function tqStart() {
+  if (TQ.cur || !TQ.s) return; const sp = tqTargetSpot(); if (!sp) return;
+  const armed = Math.random() < 0.4, c = { ph: 'hunt', armed, gun: pick(['pistol', 'smg', 'shotgun']), kind: pick(['tqd0', 'tqd1', 'tqd2']), hp: armed ? 9 : 6, u: null, v: null, car: null, t: 0, farT: 0, stuckT: 0, seen: false };
+  tqMakeUnit(c, sp.x, sp.z, rand(0, TAU));
+  if (Math.random() < 0.55) {
+    const type = pick(['scooter', 'scooter', 'car', 'taxi']); edgePos(sp.e, sp.s + 4, 2.4, _ep);
+    const v = newVehicle(type, type === 'taxi' ? 0 : Math.floor(Math.random() * 7), _ep.x, _ep.z, _ep.yaw, 'parked'); v.locked = true; v.tq = 1; c.car = v;
+  }
+  TQ.cur = c; tqView(true);
+  tellAll(ST('Busca al cliente que no pagó. Tiene una luz verde.', 'Tìm ông khách không trả tiền. Ông ấy có đèn xanh.'), 'Find the client who did not pay. He has a green light over him.', 'good'); SFX.play('ok');
+}
+function tqEnd(win) {
+  const c = TQ.cur; if (!c) return;
+  if (c.u) { const i = UNITS.indexOf(c.u); if (i >= 0 && !c.u.dead) UNITS.splice(i, 1); else if (c.u) c.u.tq = 0; }
+  if (c.v && VS.includes(c.v)) { if (c.v.role === 'mvh') removeVehicle(c.v); }
+  if (c.car && VS.includes(c.car) && c.car.role === 'parked') { c.car.locked = false; c.car.temp = true; }
+  TQ.cur = null; tqView(true);
+  if (win) { warPay(TQ_PAY); SFX.play('win'); if (TQ.s) confetti(TQ.s.x, groundY(TQ.s.x, TQ.s.z) + 3, TQ.s.z, 40);
+    tellAll(ST(`¡Gracias! Aquí tienes tu parte: ${TQ_PAY} monedas.`, `Cảm ơn em! Đây là phần của em: ${TQ_PAY} đồng.`), `Thank you! Here is your share: ${TQ_PAY} coins.`, 'good'); saveGame(); }
+  else tellAll(ST('¡El cliente se escapó!', 'Ông khách chạy mất rồi!'), 'The client got away!', 'danger');
+}
+function tqSpotted(u) {
+  const c = TQ.cur; if (!c || c.seen) return; c.seen = true; tqView(true);
+  if (c.armed) tellAll(ST('¡Tiene una pistola! Tienes que matarlo.', 'Ông ấy có súng! Bạn phải giết ông ấy.'), 'He has a gun! You have to kill him.', 'danger');
+  else tellAll(ST('¡Te ve y corre! Pégale o mátalo.', 'Ông ấy thấy bạn và bỏ chạy! Đánh hoặc giết ông ấy.'), 'He sees you and runs! Beat him up or kill him.', 'danger');
+}
+function tqDrive(c) {
+  const v = c.car, u = c.u; c.car = null; c.hp = u.hp; c.u = null; c.ph = 'drive'; c.v = v; c.stuckT = 0;
+  v.role = 'mvh'; v.id = UID++; v.locked = true; v.thief = true; v.hp = Math.max(v.hp, 160); v.hp0 = v.hp; v.parkedT = undefined;
+  v.driver = u.a; u.a.anim = v.def.kind === 'bike' ? 'ride' : 'drive'; u.a.rag = null;
+  const nr = nearestRoad(v.x, v.z, 300); v.tqSeek = nr ? { e: nr.e, s: nr.s } : null; if (!nr) v.ai = null;
+  tellAll(v.def.kind === 'bike' ? ST('¡Se escapa en moto! Síguelo.', 'Ông ấy chạy bằng xe máy! Đuổi theo!') : ST('¡Se escapa en coche! Síguelo.', 'Ông ấy chạy bằng ô tô! Đuổi theo!'), v.def.kind === 'bike' ? 'He is getting away on a motorbike! Follow him.' : 'He is getting away in a car! Follow him.', 'danger');
+  tqView(true);
+}
+function tqBail(c) {
+  const v = c.v; c.v = null; c.ph = 'hunt'; const a = v.driver; v.driver = null; v.role = 'parked'; v.ai = null; v.temp = true; v.locked = false; v.thief = false; v.id = 0; v.tqSeek = null;
+  const x = v.x + Math.cos(v.yaw) * (v.def.wid / 2 + 1), z = v.z - Math.sin(v.yaw) * (v.def.wid / 2 + 1), u = tqMakeUnit(c, x, z, v.yaw); u.alert = true;
+  if (a) { u.a.x = x; u.a.z = z; }
+  tellAll(ST('¡Sale y corre! ¡Cógelo!', 'Ông ấy nhảy xuống và chạy! Bắt lấy!'), 'He jumps out and runs! Get him!', 'danger'); tqView(true);
+}
+function tqDrop(x, z, how) {
+  const c = TQ.cur; if (!c || c.ph === 'bag' || c.ph === 'got') return; const f = freeSpot(x + rand(-0.6, 0.6), z + rand(-0.6, 0.6), 0.4);
+  c.ph = 'bag'; c.bag = { x: f.x, z: f.z };
+  if (how === 'beat') { if (pdist(x, z) < 40) { showSub(TQ_DEBTOR(), ST('¡Vale, vale! ¡Toma el dinero!', 'Thôi, thôi! Tiền đây!'), 'OK, OK! Take the money!'); Speech.say(ST('¡Vale, vale! ¡Toma el dinero!', 'Thôi, thôi! Tiền đây!'), 1); }
+    tellAll(ST('Se rinde. Coge el dinero.', 'Ông ấy chịu thua. Nhặt tiền lên.'), 'He gives up. Pick up the money.', 'good'); }
+  else tellAll(ST('Está muerto. Coge el dinero.', 'Ông ấy chết rồi. Nhặt tiền lên.'), 'He is dead. Pick up the money.', 'good');
+  tqView(true);
+}
+const _unitAITQ = unitAI;
+unitAI = function (u, dt, list) {
+  if (!u.tq) return _unitAITQ(u, dt, list);
+  const c = TQ.cur; if (!c || c.u !== u) return !u.tqSur;
+  const a = u.a; let near = 1e9, T = null; for (const o of list) { const d = Math.hypot(o.x - a.x, o.z - a.z); if (d < near) { near = d; T = o; } }
+  if (u.tqSur) { a.anim = 'squat'; u.squat = true; if (T) a.yaw = lerpAngle(a.yaw, Math.atan2(T.x - a.x, T.z - a.z), dt * 4); return false; }
+  if (!u.alert && near < (T && T.spd > 4 ? 32 : 24)) u.alert = true;
+  if (u.alert && !c.seen) tqSpotted(u);
+  if (!u.alert) {
+    u.squat = false;
+    if (!u.wp || Math.hypot(u.wp.x - a.x, u.wp.z - a.z) < 1.5 || (u.wpT -= dt) < 0) { u.wp = { x: u.hx + rand(-8, 8), z: u.hz + rand(-8, 8) }; u.wpT = rand(4, 9); u.idleT = rand(1, 4); }
+    if ((u.idleT -= dt) > 0) { a.anim = 'idle'; return false; }
+    const d = Math.hypot(u.wp.x - a.x, u.wp.z - a.z) || 1; a.yaw = lerpAngle(a.yaw, Math.atan2(u.wp.x - a.x, u.wp.z - a.z), dt * 4); a.anim = 'walk'; moveUnit(u, (u.wp.x - a.x) / d, (u.wp.z - a.z) / d, 1.4, dt); return false;
+  }
+  // his motorbike or car: run to it and drive away
+  if (c.car && VS.includes(c.car) && c.car !== P.veh) {
+    const v = c.car, d = Math.hypot(v.x - a.x, v.z - a.z);
+    if (d < 2.2) { tqDrive(c); return true; }
+    if (d < 40) { u.squat = false; a.yaw = lerpAngle(a.yaw, Math.atan2(v.x - a.x, v.z - a.z), dt * 8); a.anim = 'run'; moveUnit(u, (v.x - a.x) / d, (v.z - a.z) / d, 6.0, dt); if (u.blockT > 1.5) { v.x = a.x + 1; v.z = a.z; } return false; }
+  }
+  if (c.armed) return _unitAITQ(u, dt, list);
+  // no gun: run away from whoever is closest
+  if (T) {
+    let dx = a.x - T.x, dz = a.z - T.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    if (u.blockT > 0.3) { const s = u.strafe; const ox = dx; dx = dx * 0.3 - dz * s; dz = dz * 0.3 + ox * s; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m; }
+    u.squat = false; a.yaw = lerpAngle(a.yaw, Math.atan2(dx, dz), dt * 7); a.anim = 'run'; moveUnit(u, dx, dz, near < 14 ? 5.8 : 5.2, dt);
+    if (Math.random() < dt * 0.15 && near < 25) { const b = pick([['¡No tengo dinero!', 'Tôi không có tiền!', 'I have no money!'], ['¡Déjame!', 'Để tôi yên!', 'Leave me alone!'], ['¡Socorro!', 'Cứu tôi với!', 'Help!']]); if (pdist(a.x, a.z) < 30) showSub(TQ_DEBTOR(), ST(b[0], b[1]), b[2]); }
+  } else a.anim = 'idle';
+  return false;
+};
+const _unitDamageTQ = unitDamage;
+unitDamage = function (u, dmg, dx, dz, blast, by) {
+  _unitDamageTQ.apply(this, arguments);
+  const c = TQ.cur; if (!u.tq || !c || c.u !== u) return;
+  if (u.dead) tqDrop(u.a.x, u.a.z, 'dead');
+  else if (!c.armed && !u.tqSur && u.hp <= u.maxhp * 0.45) { u.tqSur = 1; u.alert = true; tqDrop(u.a.x, u.a.z, 'beat'); }
+  else if (!u.alert) u.alert = true;
+};
+function tqHost(dt) {
+  const c = TQ.cur; if (!c) return; c.t += dt;
+  const pl = allPlayers(); let tp = null;
+  if (c.ph === 'hunt' && c.u) tp = { x: c.u.a.x, z: c.u.a.z };
+  if (c.ph === 'drive') {
+    const v = c.v; if (!v || !VS.includes(v)) { tqEnd(false); return; }
+    if (v.tqSeek) { edgePos(v.tqSeek.e, v.tqSeek.s, 2.2, _ep); const gx = _ep.x, gz = _ep.z; updateSeek(v, gx, gz, 14, dt);
+      if (Math.hypot(v.x - gx, v.z - gz) < 5) { const e = v.tqSeek.e, s0 = v.tqSeek.s; let T = pl[0]; for (const p of pl) if (Math.hypot(p.x - v.x, p.z - v.z) < Math.hypot(T.x - v.x, T.z - v.z)) T = p;
+        edgePos(e, Math.min(e.len, s0 + 15), 0, _ep); const ax = _ep.x, az = _ep.z; edgePos(e, Math.max(0, s0 - 15), 0, _ep);
+        const dir = Math.hypot(ax - T.x, az - T.z) > Math.hypot(_ep.x - T.x, _ep.z - T.z) ? 1 : -1; const lane = v.def.kind === 'bike' ? 2.5 : 2.05;
+        v.ai = { e, s: s0, dir, lane, honkT: 99 }; v.tqSeek = null; } }
+    else if (v.ai) updateTraffic(v, dt);
+    if (v.driver && v.def.kind === 'bike') v.driver.lean = v.steer;
+    c.stuckT = Math.abs(v.v) < 1.2 ? c.stuckT + dt : 0;
+    if (v.hp < v.hp0 * 0.45 || c.stuckT > 2.5) { tqBail(c); return; }
+    tp = { x: v.x, z: v.z };
+  }
+  if (tp) { let nd = 1e9; for (const p of pl) nd = Math.min(nd, Math.hypot(p.x - tp.x, p.z - tp.z)); c.farT = nd > 330 ? c.farT + dt : 0; if (c.farT > 6) { tqEnd(false); return; } }
+  if (c.ph === 'hunt' && c.u && UNITS.indexOf(c.u) < 0 && !c.u.dead) { tqEnd(false); return; }
+  if (c.ph === 'bag') { for (const p of pl) if (!p.down && Math.hypot(p.x - c.bag.x, p.z - c.bag.z) < (p.veh ? 4.2 : 2.4)) { c.ph = 'got'; c.pid = p.pid; SFX.play('coin');
+      tellAll(ST('¡Tienes el dinero! Llévalo al tẩm quất.', 'Có tiền rồi! Mang về tiệm tẩm quất.'), 'You have the money! Take it back to the tẩm quất.', 'good'); tqView(true); break; } }
+  else if (c.ph === 'got') { const p = pl.find(o => o.pid === c.pid);
+    if (!p || p.down) { c.ph = 'bag'; c.bag = p ? { x: p.x, z: p.z } : c.bag; tellAll(ST('¡El dinero está en el suelo!', 'Tiền rơi xuống đất rồi!'), 'The money is on the ground!', 'danger'); tqView(true); }
+    else { const d = tqDoor(); if (Math.hypot(p.x - d.x, p.z - d.z) < 9) { tqEnd(true); return; } } }
+  if (c.t > 600) { tqEnd(false); return; }
+  if ((TQ.sendT -= dt) <= 0) tqView(true);
+}
+function tqView(send) {
+  const c = TQ.cur;
+  TQ.view = c ? { ph: c.ph, armed: c.armed && c.seen ? 1 : 0, seen: c.seen ? 1 : 0, uid: c.u ? c.u.id : 0, vid: c.v ? c.v.id : 0, bike: c.v && c.v.def.kind === 'bike' ? 1 : 0, pid: c.pid === undefined ? -1 : c.pid,
+    x: r1(c.ph === 'drive' && c.v ? c.v.x : c.ph === 'bag' || c.ph === 'got' ? c.bag.x : c.u ? c.u.a.x : 0), z: r1(c.ph === 'drive' && c.v ? c.v.z : c.ph === 'bag' || c.ph === 'got' ? c.bag.z : c.u ? c.u.a.z : 0) } : null;
+  if (send && NET.on && NET.host) { TQ.sendT = 0.25; NET.all({ t: 'tqv', v: TQ.view }); }
+}
+// ---------- every phone: the green light, the money, the objective ----------
+function tqTarget() {
+  const V = TQ.view; if (!V) return null;
+  if (V.ph === 'hunt') { const u = isHost() ? (TQ.cur && TQ.cur.u) : NET.umap[V.uid]; if (u && UNITS.indexOf(u) >= 0) return { x: u.a.x, y: u.a.y + (u.a.sc || 1) * 2.2, z: u.a.z }; }
+  if (V.ph === 'drive') { const v = isHost() ? (TQ.cur && TQ.cur.v) : NET.vmap[V.vid]; if (v && VS.includes(v)) return { x: v.x, y: v.y + 2.6, z: v.z }; }
+  return { x: V.x, y: groundY(V.x, V.z) + (V.ph === 'bag' ? 0.3 : 2.2), z: V.z };
+}
+function tqObj() {
+  const V = TQ.view; if (!V) return null;
+  if (V.ph === 'hunt') return V.armed ? [ST('¡Tiene una pistola! Mata al cliente.', 'Ông ấy có súng! Giết ông khách.'), 'He has a gun! Kill the client.'] : V.seen ? [ST('Pega o mata al cliente y coge el dinero.', 'Đánh hoặc giết ông khách rồi lấy tiền.'), 'Beat up or kill the client and get the money.'] : [ST('Busca al cliente de la luz verde.', 'Tìm ông khách có đèn xanh.'), 'Find the client with the green light.'];
+  if (V.ph === 'drive') return [ST('¡Se escapa! Choca con él o dispara.', 'Ông ấy đang chạy! Đâm vào hoặc bắn.'), 'He is getting away! Ram him or shoot.'];
+  if (V.ph === 'bag') return [ST('Coge el dinero.', 'Nhặt tiền lên.'), 'Pick up the money.'];
+  if (V.ph === 'got') return [ST('Lleva el dinero al tẩm quất.', 'Mang tiền về tiệm tẩm quất.'), 'Take the money back to the tẩm quất.'];
+  return null;
+}
+const _objectiveTQ = objective;
+objective = function () {
+  const o = tqObj(); if (o && !JOB.cur) { const V = TQ.view, t = V.ph === 'got' ? tqDoor() : (tqTarget() || { x: V.x, z: V.z }); return { vi: o[0], en: o[1], t: { x: t.x, z: t.z } }; }
+  return _objectiveTQ();
+};
+function tqLocal(dt) {
+  tqDrawTent();
+  const V = TQ.view, key = V ? V.ph + V.armed + V.seen : '';
+  if (key !== TQ.key) { TQ.key = key; objectiveChanged(!V); if (!V && TQ.shown) { TQ.shown = false; if (!JOB.cur && !MIS.view) $('#mis').hidden = true; } }
+  if (V) {
+    const T = tqTarget(), b = Math.sin(performance.now() / 180) * 0.15;
+    if (T && pdist(T.x, T.z) < 600) {
+      if (V.ph === 'bag') { m4trs(PR.m, T.x, groundY(T.x, T.z), T.z, performance.now() / 600, 0, 0, 0.8); R.draw(propMesh('lootbox'), MAT.prop, PR.m.slice()); }
+      sprite(false, 'dollar', T.x, T.y + 1 + b, T.z, 1.4, 255, 255, 255, 1); sprite(true, 'glow', T.x, T.y + 1, T.z, 3.4, 60, 255, 110, 0.55);
+      pillar(true, 'beam', T.x, groundY(T.x, T.z), T.z, 1.3, 45, 60, 255, 110, 0.32);
+    }
+    if (V.ph === 'got') { const d = tqDoor(); drawMarker(d.x, d.z, 3, [60, 255, 110]); pillar(true, 'beam', d.x, groundY(d.x, d.z), d.z, 2, 30, 60, 255, 110, 0.3); }
+    const o = tqObj(); if (o && !JOB.cur && !MIS.view) { TQ.shown = true; setMis(`💵 ${esc(o[0].replace(/\.$/, ''))}`, V.ph === 'drive'); }
+  }
+  tqMilkTick();
+}
+const _questUpdateTQ = questUpdate;
+questUpdate = function (dt) { _questUpdateTQ(dt); if (isHost()) tqHost(dt); tqLocal(dt); };
+// ---------- punches and pecks reach the client too (only he can be beaten up this way) ----------
+function tqPunch(dmg, reach) {
+  const V = TQ.view; if (!V || V.ph !== 'hunt' || P.veh) return; const u = isHost() ? (TQ.cur && TQ.cur.u) : NET.umap[V.uid]; if (!u || u.out) return;
+  const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), dx = u.a.x - P.x, dz = u.a.z - P.z, d = Math.hypot(dx, dz);
+  if (d < reach && (dx * fx + dz * fz) / (d || 1) > -0.2) { hurtUnit(u, dmg, dx / (d || 1), dz / (d || 1), 0.25); SFX.play('thud'); G.shake = 0.2; }
+}
+const _slapTQ = slap; slap = function () { const was = P.slapT; _slapTQ.apply(this, arguments); if (P.slapT !== was) tqPunch(1.4, 2.4); };
+const _peckTQ = peck; peck = function () { const was = P.kickT; _peckTQ.apply(this, arguments); if (P.kickT !== was) tqPunch(0.7, 1.8); };
+// ---------- online ----------
+{ const _onHostTQ = NET.onHost; NET.onHost = function (m) { if (m && m.t === 'tqv') { TQ.view = m.v; return; } if (m && m.t === 'tqfx') { tqFx(m); return; } return _onHostTQ.call(this, m); };
+  const _onGuestTQ = NET.onGuest; NET.onGuest = function (pid, m) {
+    if (m && m.t === 'tqreq') { if (!TQ.cur) tqStart(); else tqView(true); return; }
+    if (m && m.t === 'tqfx') { this.all(m, pid); tqFx(m); return; }
+    return _onGuestTQ.apply(this, arguments);
+  };
+  const _meTQ = NET.me; NET.me = function () { const m = _meTQ.apply(this, arguments); if (TQH.on) m.y = -80; return m; }; }
+// ---------- the massage: three questions, a shaking tent, and milk ----------
+const TQ_QS = ST([
+  ['"Hacer el amor" significa...', '"Hacer el amor" means...', 'tener sexo con cariño', 'cocinar juntos', 'dormir la siesta', 'ir al cine'],
+  ['"Echar un polvo" (en España) significa...', '"Echar un polvo" (in Spain) means...', 'tener sexo', 'limpiar la casa', 'tomar un café', 'jugar al fútbol'],
+  ['"Follar" (en España) es una palabra vulgar. Significa...', '"Follar" (in Spain) is a vulgar word. It means...', 'tener sexo', 'trabajar', 'correr', 'comer'],
+  ['"Coger" en España es "tomar". ¿Y en México o en Argentina?', '"Coger" in Spain is "to take". And in Mexico or Argentina?', 'tener sexo', 'tomar el autobús', 'bailar', 'nadar'],
+  ['"Estar cachondo" significa...', '"Estar cachondo" means...', 'tener ganas de sexo', 'tener hambre', 'tener frío', 'estar cansado'],
+  ['"Estar caliente" (de una persona) puede significar...', '"Estar caliente" (about a person) can mean...', 'tener ganas de sexo', 'estar en la playa', 'estar enfadado', 'tener sueño'],
+  ['"Correrse" (en España) significa...', '"Correrse" (in Spain) means...', 'tener un orgasmo', 'correr muy rápido', 'ducharse', 'irse a casa'],
+  ['"Un condón" o "un preservativo" sirve para...', '"Un condón" or "un preservativo" is for...', 'el sexo seguro', 'lavar la ropa', 'pescar', 'cocinar'],
+  ['"Un rollo de una noche" es...', '"Un rollo de una noche" is...', 'sexo con alguien solo una noche', 'una película larga', 'un pan grande', 'una fiesta de cumpleaños'],
+  ['"Estar bueno" o "estar buena" (de una persona) significa...', '"Estar bueno / buena" (about a person) means...', 'ser muy atractivo', 'tener buena salud', 'ser simpático', 'ser rico'],
+  ['"Liarse con alguien" significa...', '"Liarse con alguien" means...', 'besarse o tener sexo', 'pelearse', 'trabajar juntos', 'hablar por teléfono'],
+  ['"Chingar" (en México) es muy vulgar. Puede significar...', '"Chingar" (in Mexico) is very vulgar. It can mean...', 'tener sexo o molestar', 'cantar', 'bailar', 'dormir'],
+  ['"Desnudo" significa...', '"Desnudo" means...', 'sin ropa', 'con mucha ropa', 'muy cansado', 'muy feliz'],
+  ['"Un amante" es...', '"Un amante" is...', 'una pareja secreta', 'un profesor', 'un vecino', 'un perro']
+], [
+  ['"Làm tình" nghĩa là gì?', 'What does "làm tình" mean?', 'quan hệ tình dục', 'làm việc', 'nấu ăn', 'đi ngủ'],
+  ['"Chịch" là từ lóng của người trẻ. Nó nghĩa là gì?', '"Chịch" is young people\'s slang. What does it mean?', 'quan hệ tình dục', 'ăn cơm', 'đi học', 'ngủ trưa'],
+  ['"Nứng" là từ tục. Nó nghĩa là gì?', '"Nứng" is a vulgar word. What does it mean?', 'rất muốn quan hệ tình dục', 'rất đói', 'rất lạnh', 'rất mệt'],
+  ['"Bao cao su" dùng để làm gì?', 'What is "bao cao su" used for?', 'quan hệ an toàn', 'rửa bát', 'buộc tóc', 'chơi bóng'],
+  ['"Tình một đêm" là gì?', 'What is "tình một đêm"?', 'quan hệ với ai đó chỉ một đêm', 'một bộ phim', 'một món ăn', 'một bữa tiệc sinh nhật'],
+  ['Nói về một người, "ngon" nghĩa là gì?', 'About a person, what does "ngon" mean?', 'hấp dẫn, sexy', 'ăn được', 'giàu', 'thông minh'],
+  ['"Dê" nói về một người đàn ông nghĩa là gì?', 'What does "dê" (goat) mean about a man?', 'thích tán gái, háo sắc', 'chạy nhanh', 'lười', 'thông minh'],
+  ['"Khỏa thân" nghĩa là gì?', 'What does "khỏa thân" mean?', 'không mặc quần áo', 'mặc nhiều áo', 'rất mệt', 'rất vui'],
+  ['"Phim người lớn" là phim gì?', 'What kind of film is "phim người lớn"?', 'phim về tình dục', 'phim hoạt hình', 'phim hành động', 'phim tài liệu'],
+  ['"Lên đỉnh" (trong chuyện giường chiếu) nghĩa là gì?', 'What does "lên đỉnh" (in bedroom talk) mean?', 'có cực khoái', 'leo núi', 'đi tắm', 'về nhà'],
+  ['"Bồ nhí" là ai?', 'Who is a "bồ nhí"?', 'người tình bí mật', 'cô giáo', 'em gái', 'hàng xóm'],
+  ['"Gạ tình" nghĩa là gì?', 'What does "gạ tình" mean?', 'rủ ai đó quan hệ tình dục', 'mua đồ ăn', 'dạy học', 'lái xe'],
+  ['"Sướng" nghĩa là gì?', 'What does "sướng" mean?', 'rất khoái, rất thích', 'rất buồn', 'rất đói', 'rất sợ'],
+  ['"Chuyện giường chiếu" là chuyện gì?', 'What is "chuyện giường chiếu" about?', 'chuyện tình dục', 'chuyện mua giường', 'chuyện ngủ trưa', 'chuyện dọn nhà']
+]);
+function tqView0() { const d = tqDoor(), s = TQ.s; return { x: d.x + Math.sin(s.yaw) * 6, z: d.z + Math.cos(s.yaw) * 6 }; }
+function tqEnter() {
+  if (TQH.on || G.ov || P.veh || !TQ.s) return; Speech.stop();
+  const s = TQ.s, v = tqView0(); TQH.on = true; TQH.back = { x: P.x, z: P.z };
+  P.x = v.x; P.z = v.z; P.y = groundY(v.x, v.z); P.aim = false; P.mode = null; cam.yaw = s.yaw;
+  document.body.classList.add('tqin'); TQH.iv = setInterval(() => { G.redraw = 5; }, 40);
+  tqShake(30); SFX.play('pick');
+  setTimeout(() => {
+    const items = shuffle(TQ_QS.slice()).slice(0, 3).map(([q, qe, a, ...w]) => ({ type: 'mc', prompt: q, answer: a, options: shuffle([a, ...w]), vi: a, en: qe }));
+    runQs(items, { title: L('Tẩm quất massage', 'Masaje tẩm quất'), sub: L('Answer 3 questions to heal. Lesson: sexual words and slang.', 'Contesta 3 preguntas para curarte.') }, tqLeave);
+  }, 1600);
+}
+function tqLeave() {
+  closeOv(); tqShake(2.2);
+  setTimeout(() => { tqMilk(); if (NET.on) NET.share({ t: 'tqfx', k: 'milk' }); }, 1700);
+  setTimeout(() => {
+    clearInterval(TQH.iv); document.body.classList.remove('tqin'); TQH.on = false;
+    const d = tqDoor(), s = TQ.s; P.x = d.x + Math.sin(s.yaw) * 0.6; P.z = d.z + Math.cos(s.yaw) * 0.6; P.y = groundY(P.x, P.z); P.yaw = s.yaw;
+    P.hp = hpMax(); hpBarW(); SFX.play('ok');
+    toast(ST('¡Qué buen masaje! Estás fuerte otra vez.', 'Xoa bóp tuyệt quá! Bạn khỏe lại rồi.'), 'What a good massage! You are strong again.', 'good'); tutEvent('healed');
+  }, 3600);
+}
+function tqShake(sec) { TQ.shakeUntil = Math.max(TQ.shakeUntil, performance.now() + sec * 1000); if (NET.on) NET.share({ t: 'tqfx', k: 'shake', d: sec }); }
+function tqFx(m) { if (m.k === 'shake') TQ.shakeUntil = Math.max(TQ.shakeUntil, performance.now() + (m.d || 2) * 1000); if (m.k === 'milk') tqMilk(); }
+function tqMilk() {
+  const now = performance.now(); TQ.milkUntil = now + 2600; TQ.shakeUntil = Math.max(TQ.shakeUntil, now + 600); TQ.splashed.clear();
+  const d = tqDoor(), s = TQ.s; TQ.puddle = { x: d.x + Math.sin(s.yaw) * 3, z: d.z + Math.cos(s.yaw) * 3, until: now + 40000 };
+  if (pdist(d.x, d.z) < 60) { SFX.play('splash'); G.shake = 0.3; }
+}
+// is (x, z) in the spray in front of the door?
+function tqInSpray(x, z) { const d = tqDoor(), s = TQ.s, fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), dx = x - d.x, dz = z - d.z, f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); return f > -1 && f < 12 && l < 2.2 + f * 0.45; }
+function tqMilkTick() {
+  const s = TQ.s; if (!s) return; const now = performance.now(), d = tqDoor(), fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), y = groundY(d.x, d.z);
+  if (now < TQ.milkUntil && pdist(d.x, d.z) < 150) {
+    for (let k = 0; k < 22; k++) { const sp = rand(5, 15), side = rand(-0.4, 0.4); fxEmit({ x: d.x - fx * 0.8 + rand(-0.3, 0.3), y: y + rand(0.5, 1.6), z: d.z - fz * 0.8 + rand(-0.3, 0.3), vx: (fx + fz * side) * sp, vy: rand(1.5, 6), vz: (fz - fx * side) * sp, life: rand(0.9, 1.6), s0: rand(0.4, 0.7), s1: rand(0.8, 1.5), r: 252, g: 252, b: 246, a: 0.95, tile: k % 3 ? 'smoke' : 'drop', grav: 9, drag: 0.4 }); }
+    for (const p of PEDS) if (!TQ.splashed.has(p) && p.state !== 'dead' && tqInSpray(p.a.x, p.a.z)) { TQ.splashed.add(p); p.tqMilk = now + 14000; flee(p, 9); }
+    for (const id in NPCS) { const n = NPCS[id]; if (n.on && !TQ.splashed.has(n) && tqInSpray(n.a.x, n.a.z)) { TQ.splashed.add(n); n.tqMilk = now + 14000; } }
+    if (!TQH.on && !TQ.splashed.has(P) && tqInSpray(P.veh ? P.veh.x : P.x, P.veh ? P.veh.z : P.z)) { TQ.splashed.add(P); TQ.meMilk = now + 9000; tqSplat();
+      toast(ST('¡Puaj! ¡Leche por todas partes!', 'Eo ơi! Sữa khắp người!'), 'Yuck! Milk everywhere!', 'danger'); }
+  }
+  // the people it hit drip for a while
+  if (Math.random() < 0.5) {
+    const drip = a => fxEmit({ x: a.x + rand(-0.3, 0.3), y: a.y + rand(0.6, 1.6), z: a.z + rand(-0.3, 0.3), vy: -0.5, life: 0.8, s0: 0.18, s1: 0.1, r: 252, g: 252, b: 246, a: 0.95, tile: 'drop', grav: 6 });
+    for (const p of PEDS) if (p.tqMilk > now && pdist(p.a.x, p.a.z) < 60) drip(p.a);
+    for (const id in NPCS) { const n = NPCS[id]; if (n.on && n.tqMilk > now && pdist(n.a.x, n.a.z) < 60) drip(n.a); }
+    if (TQ.meMilk > now && P.actor) drip(P.actor);
+  }
+}
+function tqSplat() {
+  let el = document.getElementById('tqMilk'); if (!el) { el = document.createElement('div'); el.id = 'tqMilk'; document.body.appendChild(el); }
+  el.innerHTML = Array.from({ length: 9 }, () => `<i style="left:${rand(0, 85)}%;top:${rand(0, 80)}%;width:${rand(12, 30)}vmin;height:${rand(12, 30)}vmin"></i>`).join('');
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+}
+{ const st = document.createElement('style'); st.textContent = `body.tqin #ov{background:rgba(5,10,12,.3);align-items:flex-end}
+#tqMilk{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0}#tqMilk.go{animation:tqm 6s ease-out forwards}
+#tqMilk i{position:absolute;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#f4f2ea 60%,rgba(244,242,234,0) 72%)}
+@keyframes tqm{0%{opacity:.95}70%{opacity:.8}100%{opacity:0}}`; document.head.appendChild(st); }
+const _updatePlayerTQ = updatePlayer;
+updatePlayer = function (dt) { if (TQH.on) { P.speed = 0; P.moving = false; P.aim = false; return; } return _updatePlayerTQ.apply(this, arguments); };
+EXTRA_IA.push(add => {
+  if (!TQ.s || P.veh || INSIDE || TQH.on) return; const d = tqDoor(); if (Math.abs(d.x - P.x) > 4 || Math.abs(d.z - P.z) > 4) return;
+  add('x', d.x, d.z, 2.8, ST('Entrar: masaje tẩm quất (3 preguntas)', 'Vào trong: tẩm quất (3 câu hỏi)'), 'Go in: tẩm quất massage (3 questions, heals you)', tqEnter, !G.ov, 1.8);
+});
+// every target-language sentence in this module, for the word check
+function tqTexts() {
+  const out = [];
+  for (const l of TQ_ASK().concat(TQ_WAIT('tq1'), TQ_HI('tq2'))) out.push(l[1]);
+  const j = JOBS.find(o => o.id === 'tqtaxi'); if (j) out.push(j.title[0], j.offer[0][1], j.obj[0], j.win[1]);
+  out.push(ST('Masaje tẩm quất', 'Tẩm quất'), SIGNS[TQ_SIGN].vi, SIGNS[TQ_SIGN].sub);
+  for (const k of ['hunt', 'drive', 'bag', 'got']) for (const a of [0, 1]) for (const sn of [0, 1]) { const v0 = TQ.view; TQ.view = { ph: k, armed: a, seen: sn, x: 0, z: 0 }; out.push(tqObj()[0]); TQ.view = v0; }
+  for (const q of TQ_QS) out.push(q[0], q[2], q[3], q[4], q[5]);
+  return out;
+}
+// ---------- words ----------
+{ const raw = STV ? `
+tẩm quất|tẩm quất (traditional Vietnamese massage)|Cách xoa bóp truyền thống của Việt Nam.
+xoa bóp|massage|Dùng tay làm cho cơ thể bớt mệt.
+andrew|Andrew (a name)|Tên một người đàn ông nói tiếng Anh.
+mẹ của andrew|Andrew's Mum|Chủ tiệm tẩm quất. Con trai cô tên là Andrew.
+chịu thua|to give up|Không đánh nữa, nhận là mình thua.
+chịu|to bear, to accept|Nhận một việc, dù không thích.
+eo ơi|yuck!|Câu nói khi thấy cái gì bẩn, ghê.
+eo|yuck (in "eo ơi")|Từ dùng khi thấy ghê.
+quan hệ tình dục|to have sex|Hai người làm chuyện người lớn với nhau.
+quan hệ|relationship; (to) have sex|Mối liên hệ giữa hai người. Cũng có nghĩa là làm tình.
+tình dục|sex|Chuyện người lớn giữa hai người.
+tình|love|Cảm giác yêu.
+làm tình|to make love|Quan hệ tình dục.
+chịch|(slang) to have sex|Từ lóng của người trẻ: quan hệ tình dục.
+nứng|(vulgar) horny|Rất muốn quan hệ tình dục. Từ tục.
+bao cao su|condom|Cái bao mỏng bằng cao su, dùng khi quan hệ để an toàn.
+an toàn|safe|Không nguy hiểm.
+buộc|to tie|Dùng dây làm cho chặt lại.
+buộc tóc|to tie up your hair|Dùng dây buộc tóc lại.
+bữa tiệc|party|Nhiều người ăn uống vui với nhau.
+tiệc|party|Bữa ăn vui với nhiều người.
+tình một đêm|one-night stand|Quan hệ với một người chỉ một đêm.
+hấp dẫn|attractive|Làm người khác rất thích nhìn.
+sexy|sexy|Hấp dẫn về cơ thể.
+giàu|rich|Có nhiều tiền.
+tán gái|to chat up girls|Nói chuyện để làm con gái thích mình.
+tán|to chat up, to flirt|Nói ngọt để người khác thích mình.
+háo sắc|lecherous|Rất thích chuyện tình dục, hay nhìn phụ nữ.
+dê|goat; (slang) lecherous|Con dê. Nói về đàn ông: háo sắc.
+lười|lazy|Không thích làm việc.
+khỏa thân|naked|Không mặc quần áo.
+phim người lớn|adult film|Phim về tình dục, chỉ cho người lớn xem.
+phim hoạt hình|cartoon|Phim vẽ, thường cho trẻ em.
+hoạt hình|cartoon, animation|Hình vẽ biết chuyển động.
+chuyện giường chiếu|bedroom matters, sex|Cách nói nhẹ nhàng về tình dục.
+giường chiếu|bed and mat; (figurative) sex|Nói về chuyện tình dục.
+lên đỉnh|(slang) to orgasm|Có cực khoái.
+cực khoái|orgasm|Lúc sướng nhất khi quan hệ tình dục.
+khoái|to enjoy, to love|Rất thích.
+bồ nhí|secret young lover|Người tình bí mật, thường trẻ hơn nhiều.
+bồ|lover, girlfriend, boyfriend|Người yêu.
+gạ tình|to proposition someone for sex|Rủ ai đó quan hệ tình dục.
+gạ|to coax, to proposition|Nói để người khác làm theo ý mình.
+rủ|to invite, to ask along|Hỏi người khác làm cùng mình.
+sướng|(feeling) great, pleasure|Rất thích, rất khoái.
+người tình|lover|Người mình yêu, thường là bí mật.
+ông say|the drunk man|Người đàn ông uống quá nhiều rượu bia.
+` : `tẩm quất|tẩm quất (traditional Vietnamese massage)|Un masaje tradicional de Vietnam.
+masaje|massage|Con las manos, otra persona te ayuda a relajar el cuerpo.
+masajes|massages|Plural de masaje.
+tradicional|traditional|Antiguo, de siempre, de la cultura de un país.
+andrew|Andrew (a name)|Un nombre de hombre en inglés.
+la madre de andrew|Andrew's Mum|La jefa del tẩm quất. Su hijo se llama Andrew.
+jefa|boss (woman)|La mujer que manda en un trabajo.
+problema|problem|Algo malo o difícil.
+pagó|(he/she) paid|Del verbo pagar, en el pasado.
+fácil|easy|No difícil.
+matarlo|to kill him|Matar a él.
+pégale|hit him (command)|Del verbo pegar: dale golpes.
+pega|hit (command); (he/she) hits|Del verbo pegar: dar golpes.
+mátalo|kill him (command)|Del verbo matar.
+síguelo|follow him (command)|Del verbo seguir.
+se rinde|(he) gives up|Del verbo rendirse: ya no lucha.
+rinde|gives up (in "se rinde")|Del verbo rendirse.
+llévalo|take it (command)|Del verbo llevar.
+llévame|take me (command)|Del verbo llevar: llévame = lleva a mí.
+hip|hic! (a hiccup)|El ruido de una persona borracha.
+puaj|yuck!|Algo da asco.
+dormir|to sleep|Descansar por la noche con los ojos cerrados.
+cine|cinema|Un lugar para ver películas.
+echar un polvo|to have sex (slang, Spain)|Tener sexo. Es coloquial, entre amigos.
+polvo|dust; (slang) sex|Tierra muy fina. En "echar un polvo": sexo.
+limpiar|to clean|Quitar lo sucio.
+follar|to have sex (vulgar, Spain)|Tener sexo. Es una palabra vulgar.
+bailar|to dance|Mover el cuerpo con la música.
+significar|to mean|Querer decir.
+enfadado|angry|Con enfado, no contento.
+sueño|sleepiness; a dream|"Tener sueño": querer dormir.
+correrse|to come, to orgasm (vulgar, Spain)|Tener un orgasmo. Es vulgar.
+orgasmo|orgasm|El momento de más placer en el sexo.
+ducharse|to have a shower|Lavarse el cuerpo con agua.
+irse|to leave, to go away|Salir de un lugar.
+condón|condom|Una funda de goma para el sexo seguro.
+preservativo|condom|Condón. Para el sexo seguro.
+lavar|to wash|Limpiar con agua.
+pescar|to fish|Coger peces.
+rollo|(slang) fling; roll|"Un rollo": una relación corta, sin compromiso.
+un rollo de una noche|a one-night stand|Sexo con alguien solo una noche.
+película|film|Una historia que ves en el cine o la tele.
+cumpleaños|birthday|El día que naciste, cada año.
+atractivo|attractive|Guapo, que gusta mucho.
+simpático|friendly, nice|Agradable con los demás.
+liarse|(slang) to hook up|Besarse o tener sexo con alguien.
+liarse con alguien|to hook up with someone|Besarse o tener sexo con esa persona.
+besarse|to kiss (each other)|Darse besos.
+pelearse|to fight (each other)|Luchar o discutir.
+chingar|(vulgar, Mexico) to have sex; to annoy|Palabra muy vulgar en México.
+molestar|to bother|Hacer algo que no le gusta a otra persona.
+desnudo|naked|Sin ropa.
+amante|lover|Una pareja, muchas veces secreta.
+pareja|partner, couple|La persona con quien tienes amor.
+secreta|secret (feminine)|Que nadie sabe.
+profesor|teacher|Una persona que enseña.
+vecino|neighbour|Una persona que vive cerca de ti.
+cachondo|horny (slang)|Con ganas de sexo. Es coloquial.
+estar cachondo|to be horny (slang)|Tener ganas de sexo.
+estar caliente|to be horny (slang); to be hot|Tener ganas de sexo (de una persona).
+hacer el amor|to make love|Tener sexo con cariño.
+coger|to take; (Mexico, Argentina) to have sex|En España: tomar. En México y Argentina: tener sexo.
+estar bueno|to be hot, attractive (slang)|Ser muy atractivo.
+estar buena|to be hot, attractive (slang)|Ser muy atractiva.
+` ; raw.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; }); }
+// tests only: a page opened with window.__TEST set can look inside
+if (window.__TEST) window.__TQEV = s => eval(s);
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
