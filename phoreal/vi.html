@@ -327,10 +327,10 @@ const QUICK = [
   { q: 'Ngày mai chúng tôi ___ về quê.', a: 'sẽ', opts: ['sẽ', 'đã', 'vừa', 'đang'], en: 'Tomorrow we will go back to our hometown.' },
   { q: 'Bây giờ bà ___ nấu phở.', a: 'đang', opts: ['đang', 'đã', 'sẽ', 'chưa'], en: 'Grandma is cooking phở right now.' },
   { q: 'Chú Tèo ___ ngủ dậy, chú vẫn còn mệt.', a: 'vừa', opts: ['vừa', 'sẽ', 'đừng', 'hơn'], en: 'Uncle Tèo has just woken up; he is still tired.' },
-  { q: 'Ông Thọ có bốn ___ vịt.', a: 'với', opts: ['với', 'cái', 'chiếc', 'bát'], en: 'Mr. Thọ has four ducks.' },
-  { q: 'Bin lái một ___ xe Cub cũ.', a: 'chiếc', opts: ['chiếc', 'với', 'bát', 'quyển'], en: 'Bin rides an old Cub.' },
-  { q: 'Cho cháu hai ___ phở bò ạ.', a: 'bát', opts: ['bát', 'với', 'chiếc', 'tờ'], en: 'Two bowls of beef phở, please.' },
-  { q: 'Bà viết một ___ thư cho Bin.', a: 'lá', opts: ['lá', 'với', 'bát', 'cái'], en: 'Grandma writes a letter to Bin.' },
+  { q: 'Ông Thọ có bốn ___ vịt.', a: 'con', opts: ['con', 'cái', 'chiếc', 'bát'], en: 'Mr. Thọ has four ducks.' },
+  { q: 'Bin lái một ___ xe Cub cũ.', a: 'chiếc', opts: ['chiếc', 'con', 'bát', 'quyển'], en: 'Bin rides an old Cub.' },
+  { q: 'Cho cháu hai ___ phở bò ạ.', a: 'bát', opts: ['bát', 'con', 'chiếc', 'tờ'], en: 'Two bowls of beef phở, please.' },
+  { q: 'Bà viết một ___ thư cho Bin.', a: 'lá', opts: ['lá', 'con', 'bát', 'cái'], en: 'Grandma writes a letter to Bin.' },
   { q: 'Xe Cub chạy nhanh ___ xích lô.', a: 'hơn', opts: ['hơn', 'nhất', 'rất', 'lắm'], en: 'The Cub goes faster than the cyclo.' },
   { q: 'Phở của bà Hoa ngon ___ thị trấn.', a: 'nhất', opts: ['nhất', 'hơn', 'bằng', 'quá'], en: "Grandma Hoa's phở is the most delicious in town." },
   { q: 'Vì bà hay quên ___ ông viết thư cho bà.', a: 'nên', opts: ['nên', 'nhưng', 'hoặc', 'với'], en: 'Because Grandma often forgets, Grandpa wrote letters to her.' },
@@ -2765,8 +2765,8 @@ const store = {
   set(k, v) { try { localStorage.setItem('phorealVI_' + k, JSON.stringify(v)); } catch (e) { } },
   del(k) { try { localStorage.removeItem('phorealVI_' + k); } catch (e) { } }
 };
-const settings = Object.assign({ voice: true, rate: 0.9, ui: 'ở', trans: true, voiceVol: 1, musicVol: 0.5, sfxVol: 0.8, music: true, prompts: true, busy: true, shadows: true, outline: true, sens: 1, stick: 1 }, store.get('settings', {}));
-settings.ui = 'ở';
+const settings = Object.assign({ voice: true, rate: 0.9, ui: 'en', trans: true, voiceVol: 1, musicVol: 0.5, sfxVol: 0.8, music: true, prompts: true, busy: true, shadows: true, outline: true, sens: 1, stick: 1 }, store.get('settings', {}));
+settings.ui = 'en';
 function saveSettings() { store.set('settings', settings); applyUI(); }
 
 const BASE = { joy: 130, tri: 62, sq: 62, o: 62, x: 62, inv: 50, map: 50, pause: 44, gear: 44, full: 44, compass: 96 };
@@ -7118,7 +7118,7 @@ const JOBS = [
     say: [['Lan', 'Có người cười: "Người như thế mà cũng làm người mẫu à?" Nhưng nhiếp ảnh gia nói: "Đẹp lắm! Đứng thẳng lên!" Và mình đã đứng thẳng.', 'Someone laughed: "Someone like that, a model?" But the photographer said: "Beautiful! Stand up straight!" And I did.']],
     win: ['Lan', 'Cảm ơn Bin. Bây giờ mình phải nói chuyện với bố.', 'Thank you, Bin. Now I have to talk to my dad.'],
     scene: [['Chú Hổ Già', 'Lan! Con đi đâu cả ngày? Lại mặc thế này à?', 'Lan! Where have you been all day? Dressed like that again?'], ['Lan', 'Con đi chụp ảnh ở Hồ Mây. Có người cười con. Nhưng con không xấu hổ nữa.', "I went to a photo shoot at Cloud Lake. Some people laughed at me. But I'm not ashamed any more."], ['Lan', 'Cơ thể con là của con. Con đẹp theo cách của con.', 'My body is mine. I am beautiful in my own way.'], ['Chú Hổ Già', 'Bố chỉ sợ người ta nói xấu con. Nhưng hóa ra bố mới là người làm con buồn nhất.', "I was only afraid people would talk badly about you. But it turns out I'm the one who made you saddest."], ['Chú Hổ Già', 'Bố xin lỗi. Ảnh của con đâu? Cho bố xem với.', "I'm sorry. Where are your photos? Show me."], ['Bin', 'Ảnh đẹp lắm chú ạ. Lan đứng thẳng như cây tre.', "They're lovely photos. Lan stood as straight as bamboo."]],
-    qs: [{ q: 'Cơ thể tôi là ___ tôi.', a: 'của', opts: ['của', 'cho', 'với', 'từ'], en: 'My body is mine.' }, { q: 'Đừng bình luận về cơ thể ___ khác.', a: 'người', opts: ['người', 'cái', 'với', 'nhà'], en: "Don't comment on other people's bodies." }, { q: 'Tôi đẹp ___ cách của tôi.', a: 'theo', opts: ['theo', 'bằng', 'ở', 'cho'], en: 'I am beautiful in my own way.' }] },
+    qs: [{ q: 'Cơ thể tôi là ___ tôi.', a: 'của', opts: ['của', 'cho', 'với', 'từ'], en: 'My body is mine.' }, { q: 'Đừng bình luận về cơ thể ___ khác.', a: 'người', opts: ['người', 'cái', 'con', 'nhà'], en: "Don't comment on other people's bodies." }, { q: 'Tôi đẹp ___ cách của tôi.', a: 'theo', opts: ['theo', 'bằng', 'ở', 'cho'], en: 'I am beautiful in my own way.' }] },
   { id: 'photo', npc: 'jPhoto', t: 'photo', time: 480, pay: 70, title: ['Ảnh cho tạp chí', 'Photos for the magazine'],
     names: [['Hang Luồn', 'the sea arch'], ['Hòn Trống Mái', 'the Rooster and Hen rocks'], ['làng chài nổi', 'the floating village'], ['buổi chụp ảnh trên bãi biển', 'the beach photo shoot']],
     offer: [['Chị Nai', 'Mình là nhiếp ảnh gia. Tạp chí du lịch cần năm tấm ảnh về vịnh, mà máy ảnh của mình vừa rơi xuống biển.', 'I am a photographer. A travel magazine needs five photos of the bay, and my camera has just fallen into the sea.'], ['Chị Nai', 'Bạn cầm máy dự phòng này nhé: Hang Luồn, Hòn Trống Mái, làng chài nổi, buổi chụp ảnh trên bãi biển, và ngọn hải đăng.', 'Take my spare camera: the sea arch, the Rooster and Hen rocks, the floating village, the beach photo shoot, and the lighthouse.'], ['Bin', 'Hòn Trống Mái? Hai con gà bằng đá à? Phải chụp đẹp mới được.', 'The Rooster and Hen rocks? Two stone chickens? I had better take a good one.']],
@@ -8843,7 +8843,7 @@ function star(c, x, y, r, col) { c.beginPath(); for (let i = 0; i < 10; i++) { c
 // Every Vietnamese word in the content can be tapped for its English meaning and a simple Vietnamese definition.
 const L = (en, vi) => settings.ui === 'vi' ? vi : en;
 function applyUI() {
-  document.documentElement.lang = settings.ui === 'vi' ? 'vi' : 'ở';
+  document.documentElement.lang = settings.ui === 'vi' ? 'vi' : 'en';
   document.querySelectorAll('[data-en]').forEach(e => { e.textContent = L(e.dataset.en, e.dataset.vi); });
   document.body.classList.toggle('noen', !settings.trans);
 }
@@ -8985,8 +8985,8 @@ function quickItems(n) {
   return shuffle(pool).slice(0, n).map(q => {
     let m;
     if (q.card) return { type: 'word', prompt: q.w, answer: q.a, options: q.opts, vi: q.w, en: q.a };
-    if ((m = q.q.match(/^"(.+)" ¿qué significa\?$/))) return { type: 'word', prompt: m[1], answer: q.a, options: q.opts, vi: m[1], en: q.a };
-    if ((m = q.q.match(/^"(.+)" ¿cómo se dice\?$/))) return { type: 'rev', prompt: m[1], answer: q.a, options: q.opts, vi: q.a, en: m[1] };
+    if ((m = q.q.match(/^"(.+)" (?:¿qué significa\?|có nghĩa là gì\?)$/))) return { type: 'word', prompt: m[1], answer: q.a, options: q.opts, vi: m[1], en: q.a };
+    if ((m = q.q.match(/^"(.+)" (?:¿cómo se dice\?|tiếng Việt là gì\?)$/))) return { type: 'rev', prompt: m[1], answer: q.a, options: q.opts, vi: q.a, en: m[1] };
     return { type: 'fill', prompt: q.q, answer: q.a, options: q.opts, vi: q.q.replace('___', q.a), en: q.en };
   });
 }
@@ -9011,11 +9011,11 @@ function renderQ() {
   const prompt = q.type === 'word' ? `<span class="bigword">${esc(q.prompt)}</span><button class="say" id="qSayW" aria-label="${L('Read the word aloud', 'Đọc to từ này')}">🔊</button>`
     : q.type === 'rev' ? `<span>“${esc(q.prompt)}”</span>`
       : q.type === 'fill' ? glossHTML(q.prompt).replace('___', '<span class="blank" aria-label="blank"></span>') : glossHTML(q.prompt);
-  openOv(`<div class="card qcard"><div class="qtop"><span class="eyebrow">${esc(o.title)}</span><span class="qprog">${L(`${z.got} of ${z.n} done`, `Xong ${z.got}/${z.n}`)}</span></div><div class="qbar"><i style="width:${100 * z.got / z.n}%"></i></div>${o.sub ? `<p class="small">${esc(o.sub)}</p>` : ''}${o.letter ? `<button class="btn sm" id="qLetter">📜 ${L('Read the letter again', 'Đọc lại lá thư')}</button>` : ''}<p class="instr">${qInstr(q)}</p><div class="prompt ${q.type}" id="qPrompt">${prompt}</div>${q.type === 'fill' ? `<div class="listen"><button class="say listen-btn" id="qListen"><span aria-hidden="true">🔊</span><span>${L('Hear the sentence', 'Nghe câu')}</span></button></div>` : ''}<div class="options">${shuffle(q.options.slice()).map((t, i) => `<button class="opt" data-a="${esc(t)}"><kbd>${i + 1}</kbd><span>${esc(t)}</span></button>`).join('')}</div><div class="fb" id="fb" hidden><p class="fb-head" id="fbHead"></p><div class="pair"><div class="vi"><span class="lab">${L('Spanish', 'Tiếng Việt')}</span><p><button class="say" id="fbSay" aria-label="${L('Read the sentence aloud', 'Đọc to câu này')}">🔊</button><span>${glossHTML(q.vi)}</span></p></div><div class="enb"><span class="lab">${L('English', 'Tiếng Anh')}</span><p>${esc(q.en)}</p></div></div><button class="btn pri" id="fbNext"></button></div></div>`);
+  openOv(`<div class="card qcard"><div class="qtop"><span class="eyebrow">${esc(o.title)}</span><span class="qprog">${L(`${z.got} of ${z.n} done`, `Xong ${z.got}/${z.n}`)}</span></div><div class="qbar"><i style="width:${100 * z.got / z.n}%"></i></div>${o.sub ? `<p class="small">${esc(o.sub)}</p>` : ''}${o.letter ? `<button class="btn sm" id="qLetter">📜 ${L('Read the letter again', 'Đọc lại lá thư')}</button>` : ''}<p class="instr">${qInstr(q)}</p><div class="prompt ${q.type}" id="qPrompt">${prompt}</div>${q.type === 'fill' ? `<div class="listen"><button class="say listen-btn" id="qListen"><span aria-hidden="true">🔊</span><span>${L('Hear the sentence', 'Nghe câu')}</span></button></div>` : ''}<div class="options">${shuffle(q.options.slice()).map((t, i) => `<button class="opt" data-a="${esc(t)}"><kbd>${i + 1}</kbd><span>${esc(t)}</span></button>`).join('')}</div><div class="fb" id="fb" hidden><p class="fb-head" id="fbHead"></p><div class="pair"><div class="vi"><span class="lab">${L('Vietnamese', 'Tiếng Việt')}</span><p><button class="say" id="fbSay" aria-label="${L('Read the sentence aloud', 'Đọc to câu này')}">🔊</button><span>${glossHTML(q.vi)}</span></p></div><div class="enb"><span class="lab">${L('English', 'Tiếng Anh')}</span><p>${esc(q.en)}</p></div></div><button class="btn pri" id="fbNext"></button></div></div>`);
   z.phase = 'ask'; ov.dataset.lock = '1';
   if (q.type === 'word') { setTimeout(() => { if (QZ === z && z.phase === 'ask') Speech.say(q.prompt, 5, 'q'); }, 300); $('#qSayW').onclick = () => Speech.say(q.prompt, 5, 'q'); }
   if (q.type === 'fill') $('#qListen').onclick = () => Speech.say(q.vi, 5, 'q');
-  $('#fbSay').onclick = () => Speech.say(q.vi, 5, 'bằng');
+  $('#fbSay').onclick = () => Speech.say(q.vi, 5, 'a');
   ov.querySelectorAll('.opt').forEach(b => b.onclick = () => answerQ(b));
   $('#fbNext').onclick = nextQ;
   if (o.letter) $('#qLetter').onclick = () => peekLetter(o.letter);
@@ -9043,7 +9043,7 @@ function answerQ(btn) {
     const label = nb.textContent, lock = () => { nb.disabled = true; nb.classList.add('vox-wait'); nb.textContent = '🔊 ' + L('Listen…', 'Đang đọc…'); };
     const unlock = () => { if (QZ !== z) return; nb.disabled = false; nb.classList.remove('vox-wait'); nb.textContent = label; try { nb.focus(); } catch (e) { } };
     if (!settings.voice || !Speech.available()) return;
-    lock(); setTimeout(() => { if (QZ !== z || z.phase !== 'fb') return; Speech.sayList(list, null, 5, unlock, 'bằng'); setTimeout(() => { if (!Speech.busy()) unlock(); }, 2500); }, 350);
+    lock(); setTimeout(() => { if (QZ !== z || z.phase !== 'fb') return; Speech.sayList(list, null, 5, unlock, 'a'); setTimeout(() => { if (!Speech.busy()) unlock(); }, 2500); }, 350);
     setTimeout(unlock, 12000);
   }
 }
@@ -9241,7 +9241,7 @@ const TUT_STEPS = [
   { id: 'drive', info: true, t: ['Bạn lái được mọi chiếc xe trong thị trấn, kể cả xe đang chạy. Bấm ✕ cạnh một chiếc xe để lên xe. Trên xe: giữ ✕ để chạy, □ để phanh hoặc lùi, ○ để bóp còi. Cần trái để lái. Vẽ vòng ngược để bật đèn. Bấm △ để xuống xe.', 'You can drive every vehicle in town, even a moving one. Press ✕ next to a vehicle to get on. On it: hold ✕ to drive, □ to brake or reverse, ○ for the horn. The left stick steers. An anticlockwise circle turns on the lights. Press △ to get off.'], k: ['Bạn lái được mọi chiếc xe trong thị trấn, kể cả xe đang chạy. Bấm J cạnh một chiếc xe để lên xe. Trên xe: giữ J hoặc W để chạy, H hoặc S để phanh hoặc lùi, K để bóp còi. A và D để lái. B để bật đèn. Bấm U để xuống xe.', 'You can drive every vehicle in town, even a moving one. Press J next to a vehicle to get on. On it: hold J or W to drive, H or S to brake or reverse, K for the horn. A and D steer. B turns on the lights. Press U to get off.'], h: ['✕ □ ○ △ ↺', 'U H J K B'] },
   { id: 'heat', info: true, t: ['Nếu bạn làm đau nhiều người trong một lúc (mổ, tát, ném đồ, đâm xe), thanh màu vàng sẽ đầy lên. Khi nó đầy, công an sẽ đuổi theo bạn. Hãy chạy thật xa. Nếu bị bắt, bạn phải trả lời năm câu hỏi từ vựng.', 'If you hurt a lot of people in a short time (pecking, slapping, throwing things, crashing), the yellow bar fills up. When it is full, the police chase you. Get far away. If they catch you, you have to answer five vocabulary questions.'], h: ['La bàn · Compass', 'La bàn · Compass'] },
   { id: 'cards', info: true, t: ['La bàn chỉ đường đến nhiệm vụ. Ai có ngôi sao trên đầu là có việc làm thêm. Thẻ màu xanh dạy bạn từ mới. Xu dùng để mua quần áo trong túi.', 'The compass points to your objective. Anyone with a star over their head has a side job for you. Blue cards teach you new words. Coins buy clothes in your bag.'], h: ['', ''] },
-  { id: 'end', info: true, last: true, t: ['Hết phần hướng dẫn. Chạm vào bất kỳ từ tiếng Việt nào để xem nghĩa. Bây giờ hãy nói chuyện với bà ở quán phở.', 'That is the end of the tutorial. Tap any Spanish word to see what it means. Now talk to Grandma at the phở stall.'], k: ['Hết phần hướng dẫn. Nhấp vào bất kỳ từ tiếng Việt nào để xem nghĩa. Bây giờ hãy nói chuyện với bà ở quán phở.', 'That is the end of the tutorial. Click any Spanish word to see what it means. Now talk to Grandma at the phở stall.'], h: ['', ''] }
+  { id: 'end', info: true, last: true, t: ['Hết phần hướng dẫn. Chạm vào bất kỳ từ tiếng Việt nào để xem nghĩa. Bây giờ hãy nói chuyện với bà ở quán phở.', 'That is the end of the tutorial. Tap any Vietnamese word to see what it means. Now talk to Grandma at the phở stall.'], k: ['Hết phần hướng dẫn. Nhấp vào bất kỳ từ tiếng Việt nào để xem nghĩa. Bây giờ hãy nói chuyện với bà ở quán phở.', 'That is the end of the tutorial. Click any Vietnamese word to see what it means. Now talk to Grandma at the phở stall.'], h: ['', ''] }
 ];
 const TUT = { on: false, i: 0, s: null, doneT: 0, pendingSay: false };
 const tutWords = st => (lastInput === 'key' && st.k) ? st.k : st.t;
@@ -11549,7 +11549,7 @@ updateVehicles = function (dt) { _updateVehiclesH(dt); if (G.mode === 'play') he
 // About four times as many people live outside the city now: three at every farm and shrine, and more along the roads.
 // Every other one has a small job for you (a star over their head): take something to a place nearby, or pick things up.
 const COUNTRY = [];
-const C_NAMES = ['Don Pedro', 'Bà Năm', 'Lucas', 'Hằng', 'Don Felipe', 'Rosa', 'Pablo', 'Elena', 'Ông Năm', 'Mai', 'Javier', 'Cô Lan', 'Dũng', 'Lola', 'Manuel', 'Paula', 'Don Ernesto', 'Nuria', 'Hugo', 'Alba', 'Bà Tư', 'Mateo', 'Clara', 'Don Gregorio'];
+const C_NAMES = ['Ông Phúc', 'Bà Năm', 'Anh Tuấn', 'Hằng', 'Ông Khang', 'Chị Thu', 'Anh Minh', 'Chị Linh', 'Ông Năm', 'Mai', 'Anh Hùng', 'Cô Lan', 'Dũng', 'Chị Yến', 'Chú Bảo', 'Cô Hạnh', 'Ông Tài', 'Chị Nga', 'Anh Long', 'Chị Trang', 'Bà Tư', 'Anh Quân', 'Cô Vân', 'Ông Lộc'];
 const C_KINDS = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p8', 'p9', 'o0', 'o1', 'o3', 'o5'];
 const C_ANIMS = ['idle', 'idle', 'hips', 'squat', 'idle', 'talk'];
 const C_CHAT = [
@@ -17002,6 +17002,197 @@ estar buena|to be hot, attractive (slang)|Ser muy atractiva.
 ` ; raw.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; }); }
 // tests only: a page opened with window.__TEST set can look inside
 if (window.__TEST) window.__TQEV = s => eval(s);
+// ===================== LANGUAGE FIXES (Dec 2026) =====================
+// O's rule: every word shown in the language being learned can be tapped for English + a simple definition,
+// and questions are asked in that language. LF_DICT adds missing words and fills in missing definitions.
+// "Which word means this?" questions no longer show an English word: they show the word's simple definition
+// in the language being learned (or, if there is none, they ask what the word means instead).
+const LF_DICT = `thành công|success|Làm được việc mình muốn.
+nghề nghiệp|occupation, profession|Việc làm để kiếm tiền.
+kỹ năng|skill|Việc mình làm giỏi.
+dự án|project|Một việc lớn, làm trong nhiều ngày.
+chi phí|cost, expense|Số tiền phải trả.
+thu nhập|income|Tiền mình nhận được.
+nợ|debt|Tiền mình còn phải trả cho người khác.
+cân nặng|weight|Mình nặng bao nhiêu ký.
+giấc ngủ|sleep|Lúc mình ngủ.
+triệu chứng|symptom|Dấu hiệu của bệnh.
+dân số|population|Số người sống ở một nơi.
+tội phạm|criminal, crime|Người làm việc xấu, trái luật.
+ô nhiễm|pollution|Nước hoặc không khí bẩn.
+khí hậu|climate|Thời tiết của một nơi trong nhiều năm.
+năng lượng|energy|Sức để làm việc hoặc chạy máy.
+thiên nhiên|nature|Núi, sông, cây, con vật.
+lũ lụt|flood, flooding|Nhiều nước tràn vào nhà và đường.
+mạng xã hội|social media|Nơi trên mạng để nói chuyện với bạn bè.
+phóng viên|reporter, journalist|Người viết tin cho báo.
+sở thích|hobby|Việc mình thích làm.
+kỳ thi|exam|Lúc làm bài để lấy điểm.
+học bổng|scholarship|Tiền giúp đi học.
+đồng ý|agree|Nói "được" và nghĩ giống nhau.
+phản đối|object, oppose|Nói "không" với một việc.
+thảo luận|discuss|Nói chuyện về một việc.
+xảy ra|happen|Có chuyện đến.
+gây ra|cause|Làm cho một việc xảy ra.
+thừa nhận|admit|Nói là đúng, mình đã làm.
+mong đợi|look forward to, expect|Chờ và muốn có.
+cho phép|allow|Nói "được làm".
+khuyên|advise|Nói cho ai nên làm gì.
+nhắc|remind|Làm cho ai nhớ.
+đoán|guess|Nghĩ ra câu trả lời mà không chắc.
+mô tả|describe|Nói một vật trông như thế nào.
+sử dụng|use|Dùng.
+chăm sóc|look after, take care of|Giúp và lo cho ai.
+vay|borrow (money)|Lấy tiền của người khác, rồi trả lại.
+thân thiện|friendly|Vui vẻ và dễ nói chuyện.
+hào phóng|generous|Hay cho người khác.
+tò mò|curious|Muốn biết nhiều.
+hữu ích|useful|Có ích, giúp được.
+chính xác|accurate, exact|Đúng hoàn toàn.
+rõ ràng|clear|Dễ thấy, dễ hiểu.
+ghen tị|jealous|Buồn vì người khác có cái mình muốn.
+lạc quan|optimistic|Luôn nghĩ việc sẽ tốt.
+dũng cảm|brave|Không sợ.
+thất nghiệp|unemployed, out of work|Không có việc làm.
+ngoài ra|besides, in addition|Thêm nữa.
+do đó|therefore|Vì vậy.
+thay vì|instead of|Không làm cái này mà làm cái kia.
+trong khi|while|Cùng lúc với.
+thậm chí|even|Đến cả.
+nhân chứng|witness|Người đã thấy chuyện xảy ra.
+điều tra|investigate|Tìm hiểu xem chuyện gì đã xảy ra.
+đám cưới|wedding|Ngày hai người lấy nhau.
+đám|crowd; (wedding, funeral) gathering|Nhiều người ở cùng một chỗ.
+tách|cup|Cái cốc nhỏ để uống trà.
+tách trà|cup of tea|Một cốc nhỏ có trà.
+tấm thảm|mat, rug|Miếng vải dày trải trên sàn.
+thảm|mat, rug|Miếng vải dày trải trên sàn.
+quản trị kinh doanh|business administration|Môn học về cách làm công ty.
+quản trị|administration|Việc điều khiển một công ty.
+tương lai|future|Thời gian sau này.
+cần thiết|necessary|Phải có.
+môi trường|environment|Đất, nước, không khí quanh ta.
+khá|quite, fairly|Hơi nhiều.
+ho|cough; to cough|Tiếng từ cổ khi mình bị ốm.
+sốt|fever|Người nóng khi bị ốm.
+bệnh|illness, disease|Khi cơ thể không khỏe.
+cúm|flu|Bệnh làm mình ho và sốt.
+bệnh cúm|flu|Bệnh làm mình ho và sốt.
+triệu|million|Một nghìn nghìn.
+vi phạm|break (a rule), violate|Làm trái luật.
+dành|spend (time); save for|Để thời gian hoặc tiền cho một việc.
+phỏng vấn|interview|Hỏi ai nhiều câu.
+cầu thủ|football player|Người chơi bóng đá.
+trận đấu|match, game|Lúc hai đội chơi với nhau.
+đấu|fight; compete|Chơi để thắng người khác.
+tra|look up|Tìm trong sách.
+từ điển|dictionary|Sách giải nghĩa các từ.
+ôn|revise, review|Học lại bài cũ.
+ôn bài|revise lessons|Học lại bài cũ.
+hoàn toàn|completely|Hết, trọn.
+thói quen|habit|Việc mình hay làm mỗi ngày.
+nhà khoa học|scientist|Người làm thí nghiệm để biết thêm.
+khoa học|science|Môn học về thế giới.
+loài|species, kind|Một nhóm con vật giống nhau.
+phát hiện|discover|Tìm thấy cái mới.
+thẻ tín dụng|credit card|Thẻ để trả tiền.
+tín dụng|credit|Mua trước, trả tiền sau.
+kỳ nghỉ|holiday|Những ngày không đi học, không đi làm.
+kỳ nghỉ hè|summer holiday|Những ngày nghỉ vào mùa hè.
+khuya|late at night|Rất muộn, đêm.
+dù|although|Mặc dù.
+khó khăn|difficulty; difficult|Việc không dễ.
+cứu hỏa|firefighting|Dập lửa.
+lính cứu hỏa|firefighter|Người dập lửa.
+hoãn|postpone|Để sang ngày khác.
+đến nỗi|so much that|Nhiều đến mức.
+đỗ|pass (an exam); park|Thi được; để xe lại.
+đen|black|Màu của đêm.
+lấy cắp|steal|Lấy đồ của người khác.
+mất tích|go missing|Không ai biết ở đâu.
+đơn hàng|order|Những món khách muốn mua.
+kẻo|or else, otherwise|Nếu không thì.
+thợ xây|builder|Người xây nhà.
+thợ|worker, craftsman|Người làm nghề bằng tay.
+cô dâu|bride|Người con gái trong ngày cưới.
+thầy giáo|teacher (man)|Người đàn ông dạy học.
+thầy|teacher (man)|Người đàn ông dạy học.
+thủng|punctured, with a hole|Có lỗ.
+tặng|give (as a present)|Cho làm quà.
+bữa tiệc|party|Bữa ăn vui với nhiều người.
+lịch sử|history|Những chuyện đã xảy ra từ xưa.
+thơ ca|poetry|Thơ và bài hát.
+văn hóa|culture|Cách sống của một dân tộc.
+an toàn|safe|Không có nguy hiểm.
+điếu|(a smoke of) pipe or cigarette|Một lần hút thuốc.
+dự trữ|reserve, spare|Để dành phòng khi cần.
+tím|purple|Màu giữa đỏ và xanh.
+laser|laser|Tia sáng rất mạnh.
+súng laser|laser gun|Súng bắn tia sáng.
+ông phúc|Mr. Phúc (a name)|Tên một ông.
+phúc|Phúc (a name)|Tên của một người đàn ông.
+tuấn|Tuấn (a name)|Tên của một người đàn ông.
+khang|Khang (a name)|Tên của một người đàn ông.
+thu|Thu (a name); autumn|Tên của một người phụ nữ; mùa thu.
+minh|Minh (a name)|Tên của một người đàn ông.
+linh|Linh (a name)|Tên của một người phụ nữ.
+hùng|Hùng (a name)|Tên của một người đàn ông.
+yến|Yến (a name)|Tên của một người phụ nữ.
+bảo|Bảo (a name)|Tên của một người đàn ông.
+hạnh|Hạnh (a name)|Tên của một người phụ nữ.
+tài|Tài (a name)|Tên của một người đàn ông.
+nga|Nga (a name)|Tên của một người phụ nữ.
+long|Long (a name)|Tên của một người đàn ông.
+trang|Trang (a name)|Tên của một người phụ nữ.
+quân|Quân (a name)|Tên của một người đàn ông.
+vân|Vân (a name)|Tên của một người phụ nữ.
+lộc|Lộc (a name)|Tên của một người đàn ông.
+hình|picture, shape|Cái mình nhìn thấy trên giấy hoặc màn hình.
+đựng|hold, contain|Có đồ ở bên trong.
+hướng|direction|Phía mình đi tới.
+cứng|hard|Không mềm.
+sinh|give birth; be born|Có em bé mới.
+rộng|wide|Không hẹp.
+miệng|mouth|Dùng để ăn và nói.
+che|cover|Để lên trên cho không thấy hoặc không ướt.
+dày|thick|Không mỏng.
+treo|hang|Để ở trên cao, không chạm đất.
+mặn|salty|Có nhiều muối.
+trượt|slide|Đi nhanh trên mặt phẳng.
+miếng|piece|Một phần nhỏ.
+quý|precious; dear|Có giá trị lớn.
+động|move|Không đứng im.
+buộc|tie|Dùng dây để giữ.
+mọc|grow|Lớn lên từ đất.
+bút|pen|Dùng để viết.
+bột|flour|Gạo hoặc lúa mì xay nhỏ.
+xám|grey|Màu của khói.
+cắp|steal|Lấy đồ của người khác.
+katana|katana (Japanese sword)|Một loại kiếm của Nhật.
+uzi|Uzi (a gun)|Tên một loại súng nhỏ.`;
+for (const l of LF_DICT.trim().split('\n')) {
+  const [w, e, v] = l.split('|'); if (!w || !e) continue; const k = w.normalize('NFC').toLowerCase();
+  if (!DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (!DICT[k].vi && v) DICT[k].vi = v;
+}
+// true when every word of a text can be tapped (so a definition can be shown as a question)
+function lfAllGlossed(t) { const h = glossHTML(t).replace(/<span class="w"[^>]*>[^<]*<\/span>/g, ' '); return !/[\p{L}]{2,}/u.test(h.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')); }
+function lfFixQ(q) {
+  if (!q || q.type !== 'rev') return q;
+  const key = s => String(s).normalize('NFC').toLowerCase(), d = DICT[key(q.answer)], def = (q.v && (q.v.def || q.v.vi)) || (d && d.vi);
+  if (def && key(def).indexOf(key(q.answer)) < 0 && !/^del verbo/i.test(def) && lfAllGlossed(def)) return Object.assign({}, q, { type: 'def', prompt: def, enWord: q.prompt });
+  // no definition: ask what the word means instead (the word is shown, the choices are English)
+  const all = Object.values(DICT), en = q.prompt, opts = [en];
+  for (const o of q.options) { const od = DICT[key(o)]; if (o !== q.answer && od && !opts.includes(od.en)) opts.push(od.en); }
+  for (let g = 0; opts.length < 4 && g < 50; g++) { const r = all[Math.floor(Math.random() * all.length)]; if (r && r.en && !opts.includes(r.en)) opts.push(r.en); }
+  return Object.assign({}, q, { type: 'word', prompt: q.answer, answer: en, options: shuffle(opts) });
+}
+const _lfRunQs = runQs;
+runQs = function (items, o, done) { return _lfRunQs((items || []).map(lfFixQ), o, done); };
+const _lfInstr = qInstr;
+qInstr = function (q) { return q.type === 'def' ? L('Which word has this meaning?', 'Từ nào có nghĩa này?') : _lfInstr(q); };
+const _lfHead = qHead;
+qHead = function (q, right) { return q.type === 'def' ? (right ? L(`Correct! ${q.answer} means "${q.enWord}".`, '✓') : L(`Not quite. The word is ${q.answer} ("${q.enWord}").`, '✗ ' + q.answer)) : _lfHead(q, right); };
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {

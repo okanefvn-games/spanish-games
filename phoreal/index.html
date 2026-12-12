@@ -7628,14 +7628,14 @@ const JOB_CAST = [
 const JOBS = [
   { id: 'onion', npc: 'ba', t: 'collect', time: 70, mesh: 'onion', pay: 30, title: ['Cebollas para la sopa', 'Spring onions for the soup'],
     pts: [[-18, -24], [14, -22], [-8, 4], [24, -4], [-29, -4], [6, -31]],
-    offer: [['Abuela Flor', '¡Bin, no hay cebollas! Esta mañana el camión de las cebollas ha pasado por el mercado y hay cebollas por todas partes.', 'Bin, we are out of spring onions! The onion cart went through the market this morning and dropped them everywhere.'], ['Abuela Flor', 'Recoge seis manojos para mí. Una sopa sin cebolla es como un pollo sin plumas.', 'Pick up six bunches for me. Soup without onions is like a chicken without feathers.'], ['Bin', 'Abuela… yo soy un pollo.', 'Grandma… I am a chicken.']],
+    offer: [['Abuela Flor', '¡Beni, no hay cebollas! Esta mañana el camión de las cebollas ha pasado por el mercado y hay cebollas por todas partes.', 'Bin, we are out of spring onions! The onion cart went through the market this morning and dropped them everywhere.'], ['Abuela Flor', 'Recoge seis manojos para mí. Una sopa sin cebolla es como un pollo sin plumas.', 'Pick up six bunches for me. Soup without onions is like a chicken without feathers.'], ['Bin', 'Abuela… yo soy un pollo.', 'Grandma… I am a chicken.']],
     obj: ['Recoge seis manojos de cebollas cerca del mercado.', 'Pick up six bunches of spring onions around the market.'], win: ['Abuela Flor', '¡Qué bien huelen! Hoy mi sopa va a ser la mejor de la calle.', 'They smell wonderful! Today my soup will be the best on the street.'] },
   { id: 'lap', npc: 'teo', t: 'race', time: 65, pay: 35, title: ['Una vuelta al casco viejo', 'One lap of the old quarter'], need: () => G.flags.cub,
     cps: [[40, -40], [40, -100], [110, -100], [110, -40], [110, 20], [40, 20], [-40, 20], [-40, -40], [0, -40]],
     offer: [['Tío Pepe', 'Antes, tu abuelo y yo dábamos una vuelta al casco viejo en un minuto.', 'In the old days your grandpa and I could do a lap of the old quarter in just one minute.'], ['Tío Pepe', 'Prueba tú. Yo me quedo aquí con el reloj. Si me duermo… tú sigue.', 'You try. I will lie here and time you. If I fall asleep… just keep going.']],
     obj: ['Pasa por todas las puertas antes de que acabe el tiempo.', 'Go through every gate before the time runs out.'], win: ['Tío Pepe', '¡Más rápido que tu abuelo! No se lo digas… bueno, ya no está. Se lo digo yo.', "Faster than your grandpa! Don't tell him… ah, he's gone. Never mind, I'll tell him myself."] },
   { id: 'chooks', npc: 'mai', t: 'catch', time: 75, n: 5, pay: 35, title: ['Las gallinas se escapan', 'Chickens on the loose'], at: [-6, -18],
-    offer: [['Doña Marta', '¡Bin! ¡Mis gallinas se han escapado y corren por todo el mercado!', 'Bin! My chickens got out and they are running all over the market!'], ['Bin', '¿Quiere que yo coja gallinas? Yo también soy un pollo, señora.', 'You want me to catch chickens? I am a chicken too.'], ['Doña Marta', '¡Pues un pollo coge pollos más rápido! Cinco, por favor.', 'Then a chicken catching chickens is faster! Five of them.']],
+    offer: [['Doña Marta', '¡Beni! ¡Mis gallinas se han escapado y corren por todo el mercado!', 'Bin! My chickens got out and they are running all over the market!'], ['Bin', '¿Quiere que yo coja gallinas? Yo también soy un pollo, señora.', 'You want me to catch chickens? I am a chicken too.'], ['Doña Marta', '¡Pues un pollo coge pollos más rápido! Cinco, por favor.', 'Then a chicken catching chickens is faster! Five of them.']],
     obj: ['Coge cinco gallinas en el mercado. ¡Solo a pie!', 'Catch five chickens in the market. On foot!'], win: ['Doña Marta', '¡Ya está! Gracias. No vendo ninguna que se parezca a ti, tranquilo.', "That's all of them! Thank you. Don't worry, I won't sell any that look like you."] },
   { id: 'fly', npc: 'jStunt', t: 'jumps', time: 150, n: 3, pay: 30, title: ['Un pollo que vuela', 'A chicken that can fly'],
     offer: [['Mono', 'Oye, ¿los pollos pueden volar? Apuesto que no.', "Hey, can chickens fly? I bet they can't."], ['Bin', 'Un poco. Luego me caigo.', 'A little. Then they fall.'], ['Mono', '¡Entonces salta tres veces con un vehículo por una rampa! Hay rampas de madera en los arrozales, en el puerto y cerca de la fábrica de robots.', 'Then drive off a ramp and fly three times! There are wooden ramps by the rice fields, the harbour and near the robot factory.']],
@@ -7699,12 +7699,12 @@ const JOBS = [
   // Lan, from the Stone village, wants to model swimwear. The village laughs at her figure and her father is ashamed of her clothes.
   { id: 'lan', npc: 'lan', t: 'deliver', time: 260, pass: 'lan', self: true, seq: true, pay: 60, title: ['Lucía y el lago', 'Lan and Cloud Lake'],
     stops: [[-1252, 192, 0, 'Lago de la Nube', 'Cloud Lake'], [-1406, -48, 0, 'Pueblo de Piedra', 'Stone village']],
-    offer: [['Lan', 'Hola, Bin. Soy Lucía, tengo veinticuatro años. Quiero ser modelo de bañadores.', "Hi Bin. I'm Lan, I'm twenty-four. I want to be a swimwear model."], ['Lan', 'Pero en el pueblo todos se ríen de mí. Dicen que mi cuerpo no es como el de una modelo.', "But everyone in the village laughs at me. They say my chest is too big, that I don't look like a model."], ['Lan', 'Y mi padre me grita: "¡Una chica no se viste así!"', 'And my dad scolds me: "A girl dressed like that is shameful!"'], ['Lan', 'Hoy hay una sesión de fotos en el lago. ¿Me llevas? Tengo un poco de miedo.', "There's a photo shoot at Cloud Lake today. Can you take me? I'm a bit scared."], ['Bin', 'Sube. Voy contigo.', "Get on. I'll come with you."]],
+    offer: [['Lan', 'Hola, Beni. Soy Lucía, tengo veinticuatro años. Quiero ser modelo de bañadores.', "Hi Bin. I'm Lan, I'm twenty-four. I want to be a swimwear model."], ['Lan', 'Pero en el pueblo todos se ríen de mí. Dicen que mi cuerpo no es como el de una modelo.', "But everyone in the village laughs at me. They say my chest is too big, that I don't look like a model."], ['Lan', 'Y mi padre me grita: "¡Una chica no se viste así!"', 'And my dad scolds me: "A girl dressed like that is shameful!"'], ['Lan', 'Hoy hay una sesión de fotos en el lago. ¿Me llevas? Tengo un poco de miedo.', "There's a photo shoot at Cloud Lake today. Can you take me? I'm a bit scared."], ['Bin', 'Sube. Voy contigo.', "Get on. I'll come with you."]],
     obj: ['Lleva a Lucía a la sesión de fotos del lago y luego llévala al Pueblo de Piedra.', 'Take Lan to the photo shoot at Cloud Lake, then bring her home to the Stone village.'],
     say: [['Lan', 'Alguien se ríe: "¿Esa también es modelo?" Pero el fotógrafo dice: "¡Muy bien! ¡Ponte recta!" Y me pongo recta.', 'Someone laughed: "Someone like that, a model?" But the photographer said: "Beautiful! Stand up straight!" And I did.']],
-    win: ['Lan', 'Gracias, Bin. Ahora tengo que hablar con mi padre.', 'Thank you, Bin. Now I have to talk to my dad.'],
+    win: ['Lan', 'Gracias, Beni. Ahora tengo que hablar con mi padre.', 'Thank you, Bin. Now I have to talk to my dad.'],
     scene: [['El viejo Tigre', '¡Lucía! ¿Dónde has estado todo el día? ¿Otra vez con esa ropa?', 'Lan! Where have you been all day? Dressed like that again?'], ['Lan', 'He ido a una sesión de fotos en el lago. Alguien se ha reído de mí. Pero ya no tengo vergüenza.', "I went to a photo shoot at Cloud Lake. Some people laughed at me. But I'm not ashamed any more."], ['Lan', 'Mi cuerpo es mío. Soy guapa a mi manera.', 'My body is mine. I am beautiful in my own way.'], ['El viejo Tigre', 'Tenía miedo de lo que dice la gente. Pero el que más te ha hecho llorar soy yo.', "I was only afraid people would talk badly about you. But it turns out I'm the one who made you saddest."], ['El viejo Tigre', 'Lo siento. ¿Dónde están tus fotos? Quiero verlas.', "I'm sorry. Where are your photos? Show me."], ['Bin', 'Las fotos son muy bonitas, señor. Lucía está recta como un árbol.', "They're lovely photos. Lan stood as straight as bamboo."]],
-    qs: [{ q: 'Mi cuerpo es ___.', a: 'mío', opts: ['mío', 'cho', 'con', 'de'], en: 'My body is mine.' }, { q: 'No hables del cuerpo de ___ personas.', a: 'otras', opts: ['otras', 'cái', 'con', 'casas'], en: "Don't comment on other people's bodies." }, { q: 'Soy guapa ___ mi manera.', a: 'theo', opts: ['theo', 'a', 'en', 'cho'], en: 'I am beautiful in my own way.' }] },
+    qs: [{ q: 'Mi cuerpo es ___.', a: 'mío', opts: ['mío', 'para', 'con', 'de'], en: 'My body is mine.' }, { q: 'No hables del cuerpo de ___ personas.', a: 'otras', opts: ['otras', 'muy', 'con', 'casas'], en: "Don't comment on other people's bodies." }, { q: 'Soy guapa ___ mi manera.', a: 'a', opts: ['a', 'de', 'con', 'para'], en: 'I am beautiful in my own way.' }] },
   { id: 'photo', npc: 'jPhoto', t: 'photo', time: 480, pay: 70, title: ['Fotos para la revista', 'Photos for the magazine'],
     names: [['Cueva del mar', 'the sea arch'], ['Las dos rocas', 'the Rooster and Hen rocks'], ['el pueblo flotante', 'the floating village'], ['la sesión de fotos en la playa', 'the beach photo shoot']],
     offer: [['Nieves', 'Soy fotógrafa. Una revista de viajes quiere cinco fotos de la bahía, pero mi cámara se ha caído al mar.', 'I am a photographer. A travel magazine needs five photos of the bay, and my camera has just fallen into the sea.'], ['Nieves', 'Toma esta cámara: la Cueva del mar, Las dos rocas, el pueblo flotante, la sesión de fotos en la playa y el faro.', 'Take my spare camera: the sea arch, the Rooster and Hen rocks, the floating village, the beach photo shoot, and the lighthouse.'], ['Bin', '¿Las dos rocas? ¿Dos pollos de piedra? Tienes que hacer una foto bonita.', 'The Rooster and Hen rocks? Two stone chickens? I had better take a good one.']],
@@ -9569,8 +9569,8 @@ function quickItems(n) {
   return shuffle(pool).slice(0, n).map(q => {
     let m;
     if (q.card) return { type: 'word', prompt: q.w, answer: q.a, options: q.opts, vi: q.w, en: q.a };
-    if ((m = q.q.match(/^"(.+)" ¿qué significa\?$/))) return { type: 'word', prompt: m[1], answer: q.a, options: q.opts, vi: m[1], en: q.a };
-    if ((m = q.q.match(/^"(.+)" ¿cómo se dice\?$/))) return { type: 'rev', prompt: m[1], answer: q.a, options: q.opts, vi: q.a, en: m[1] };
+    if ((m = q.q.match(/^"(.+)" (?:¿qué significa\?|có nghĩa là gì\?)$/))) return { type: 'word', prompt: m[1], answer: q.a, options: q.opts, vi: m[1], en: q.a };
+    if ((m = q.q.match(/^"(.+)" (?:¿cómo se dice\?|tiếng Việt là gì\?)$/))) return { type: 'rev', prompt: m[1], answer: q.a, options: q.opts, vi: q.a, en: m[1] };
     return { type: 'fill', prompt: q.q, answer: q.a, options: q.opts, vi: q.q.replace('___', q.a), en: q.en };
   });
 }
@@ -10159,7 +10159,7 @@ const CASES = [
     obj: ['Busca cuatro pistas cerca del mercado.', 'Find four clues around the market.'],
     win: ['El detective Lobo', 'Un casco naranja, marcas de una furgoneta y olor a gasolina. ¡El ladrón iba en una furgoneta de Phở-Bot!', "An orange helmet, small van tyre tracks and a smell of petrol. The thief drove a Phở-Bot van!"],
     scene: [['El detective Lobo', '¿Quién crees que se llevó la olla?', 'Who do you think took the soup pot?']],
-    qs: [{ q: 'El ladrón iba en una ___ de Phở-Bot.', a: 'furgoneta', opts: ['furgoneta', 'bicicleta', 'buýt', 'máy'], en: 'The thief drove a Phở-Bot van.' }, { q: 'Necesitamos más ___ para cogerlo.', a: 'pruebas', opts: ['pruebas', 'niveles', 'lái', 'amigos'], en: 'We need more evidence to arrest him.' }] },
+    qs: [{ q: 'El ladrón iba en una ___ de Phở-Bot.', a: 'furgoneta', opts: ['furgoneta', 'bicicleta', 'mesa', 'cama'], en: 'The thief drove a Phở-Bot van.' }, { q: 'Necesitamos más ___ para cogerlo.', a: 'pruebas', opts: ['pruebas', 'niveles', 'lái', 'amigos'], en: 'We need more evidence to arrest him.' }] },
   { id: 'case2', t: 'tail', time: 0, dur: 70, pay: 70, title: ['Caso 2: Seguir la furgoneta', 'Case 2: Tail the van'], after: 'case1',
     offer: [['El detective Lobo', 'La furgoneta naranja da vueltas por la ciudad. No la pares todavía. Síguela para ver adónde va.', "The orange van is driving round town. Don't stop it yet. Follow it and see where it goes."], ['El detective Lobo', 'No te acerques mucho, te va a ver. Pero no la pierdas.', "Don't get too close or he'll notice. And don't lose him."]],
     obj: ['Sigue a la furgoneta naranja. Ni muy cerca, ni muy lejos.', 'Follow the orange van. Not too close, not too far.'], win: ['El detective Lobo', 'Para en la fábrica vieja. Entonces hay una banda allí.', 'He stopped at the old factory. So there is a whole gang there.'] },
@@ -17652,6 +17652,411 @@ estar buena|to be hot, attractive (slang)|Ser muy atractiva.
 ` ; raw.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; }); }
 // tests only: a page opened with window.__TEST set can look inside
 if (window.__TEST) window.__TQEV = s => eval(s);
+// ===================== LANGUAGE FIXES (Dec 2026) =====================
+// O's rule: every word shown in the language being learned can be tapped for English + a simple definition,
+// and questions are asked in that language. LF_DICT adds missing words and fills in missing definitions.
+// "Which word means this?" questions no longer show an English word: they show the word's simple definition
+// in the language being learned (or, if there is none, they ask what the word means instead).
+const LF_DICT = `abren|they open|Del verbo abrir: ellos o ellas abren.
+abres|you open|Del verbo abrir: tú abres.
+abro|I open|Del verbo abrir: yo abro.
+adulta|adult (feminine)|Una mujer que ya no es niña.
+amuletos|charms|Cosas pequeñas que dan buena suerte.
+apuntar|to aim|Mirar bien al blanco antes de disparar.
+automático|automatic|Funciona solo, sin ayuda.
+ayudarlo|to help him|Ayudar a él.
+ayudo|I help|Del verbo ayudar: yo ayudo.
+barra espaciadora|space bar|La tecla larga del teclado.
+bebes|you drink|Del verbo beber: tú bebes.
+botiquín|first-aid kit|Una caja con cosas para curar.
+botones|buttons|Cosas que pulsas con el dedo.
+buscan|they look for|Del verbo buscar: ellos buscan.
+buuu|boo!|Un ruido para asustar.
+búnker|bunker|Un lugar fuerte, a veces bajo la tierra.
+búscalo|look for it|Busca eso.
+cada vez|every time|Siempre que pasa algo.
+calientes|hot (plural)|Con mucho calor.
+camas|beds|Muebles para dormir.
+caminas|you walk|Del verbo caminar: tú caminas.
+cansadas|tired (feminine plural)|Sin fuerza, con sueño.
+cansados|tired (plural)|Sin fuerza, con sueño.
+cargador|magazine (of a gun)|La parte del arma con las balas.
+cargando|reloading, loading|Metiendo balas o cosas.
+cementerio|cemetery, graveyard|Lugar donde están los muertos.
+cerrados|closed (plural)|No abiertos.
+cerrarla|to close it|Cerrar eso (por ejemplo, la puerta).
+cielo|sky|Lo azul que hay arriba.
+cierra|closes; close! (to you)|Del verbo cerrar.
+cierro|I close|Del verbo cerrar: yo cierro.
+ciérrala|close it|Cierra eso (por ejemplo, la puerta).
+clic|click|Pulsar con el ratón o el dedo.
+cofre misterioso|mystery chest|Una caja con algo secreto dentro.
+comedor|dining room|La sala donde comemos.
+comes|you eat|Del verbo comer: tú comes.
+completa|complete, full|Con todo, sin faltar nada.
+comprado|bought|Del verbo comprar.
+comprarlo|to buy it|Comprar eso.
+contentas|happy (feminine plural)|Alegres.
+contrario|opposite|Lo que es al revés.
+lo contrario de|the opposite of|Lo que es al revés de algo.
+corres|you run|Del verbo correr: tú corres.
+corro|I run|Del verbo correr: yo corro.
+crees en|you believe in|Piensas que es verdad.
+cuchillo|knife|Sirve para cortar.
+cúrate|heal yourself|Ponte bien.
+dar un paso|to take a step|Mover un pie hacia delante.
+de noche|at night|Cuando está oscuro.
+dedos|fingers|Tienes cinco en cada mano.
+dejar de|to stop (doing)|No hacer algo más.
+derecha|right (side)|Lo contrario de izquierda.
+derecho|right|Lo contrario de izquierdo.
+dibujes|(don't) draw|Del verbo dibujar.
+dibujo|drawing, picture|Una imagen hecha con lápiz.
+dibújalo|draw it|Haz un dibujo de eso.
+disparas|you shoot|Del verbo disparar: tú disparas.
+disparo|shot|Cuando un arma suelta una bala.
+dobles|double (plural)|Dos veces más.
+duerme|sleeps|Del verbo dormir.
+duermes|you sleep|Del verbo dormir: tú duermes.
+enciende|turn on! (to you)|Pon la luz o la máquina.
+enferma|ill, sick|No está bien de salud.
+enseguida|at once, straight away|Ahora mismo, muy pronto.
+es de noche|it is night-time|Está oscuro.
+escopeta|shotgun|Un arma larga.
+escribes|you write|Del verbo escribir: tú escribes.
+escuchan|they listen|Del verbo escuchar: ellos escuchan.
+espaciadora|space (bar)|La tecla larga del teclado.
+fantasmas|ghosts|Muertos que vuelven.
+favor|favour|Una ayuda.
+fin del juego|game over|El juego termina.
+forja|forge|Lugar para hacer cosas de hierro.
+frías|cold (feminine plural)|Sin calor.
+fríos|cold (plural)|Sin calor.
+funcionan|they work|Del verbo funcionar: van bien.
+fusil|rifle|Un arma larga.
+ganar|to win, to earn|Ser el primero; recibir dinero.
+giras|you turn|Del verbo girar: tú giras.
+guau|woof|El ruido de un perro.
+te gusta|you like|Algo es bueno para ti.
+hablas|you speak|Del verbo hablar: tú hablas.
+hablo|I speak|Del verbo hablar: yo hablo.
+hacia abajo|downwards|Para abajo.
+hasta mañana|see you tomorrow|Adiós por hoy.
+hijos|children|Los niños de una madre o un padre.
+instrucciones|instructions|Palabras que dicen cómo hacer algo.
+izquierda|left (side)|Lo contrario de derecha.
+jardín|garden|Lugar con plantas y flores.
+lavarse|to wash yourself|Ponerse limpio con agua.
+lenta|slow (feminine)|No rápida.
+lentas|slow (feminine plural)|No rápidas.
+lentos|slow (plural)|No rápidos.
+maderas|boards, planks|Trozos largos de árbol.
+mala|bad (feminine)|No buena.
+malas|bad (feminine plural)|No buenas.
+malos|bad (plural)|No buenos.
+mesa|table|Mueble para comer o escribir.
+meter|to put in|Poner algo dentro.
+miau|miaow|El ruido de un gato.
+qué miedo|how scary!|Me da mucho miedo.
+misterioso|mysterious|Raro, secreto.
+morir|to die|Dejar de vivir.
+mueren|they die|Del verbo morir.
+muero|I die|Del verbo morir: yo muero.
+muerta|dead (feminine)|Ya no vive.
+muertas|dead (feminine plural)|Ya no viven.
+mueve|move! (to you)|Cambia de lugar.
+muñeca|doll|Un juguete con forma de niña.
+mágica|magic (feminine)|Con magia.
+máquinas|machines|Cosas que trabajan con motor.
+sala de máquinas|generator room|La sala con las máquinas.
+médico|doctor|Persona que cura.
+negra|black (feminine)|Del color de la noche.
+negras|black (feminine plural)|Del color de la noche.
+orejas|ears|Con ellas oímos.
+oscuras|dark (feminine plural)|Sin luz.
+pausa|pause|Parar un momento.
+pides|you ask for|Del verbo pedir: tú pides.
+pierna|leg|Con ella andamos.
+pies|feet|Están al final de las piernas.
+plantas|plants|Cosas verdes que crecen.
+por aquí|through here, this way|Por este lugar.
+por el día|during the day|Cuando hay sol.
+preparas|you prepare|Del verbo preparar: tú preparas.
+principio|beginning, start|Cuando algo empieza.
+pulgar|thumb|El dedo más gordo.
+páginas|pages|Las hojas de un libro.
+querer|to want|Desear algo.
+ratón|mouse|Animal pequeño; también la cosa del ordenador.
+recto|straight|Sin curvas.
+rojos|red (plural)|Del color de la sangre.
+rumpleforeskin|Rumpleforeskin (your friend's name)|El nombre de tu amigo.
+salen|they go out|Del verbo salir.
+sangre|blood|Líquido rojo del cuerpo.
+tener sed|to be thirsty|Querer beber.
+suficientes|enough|Todo lo que necesitas.
+tristes|sad (plural)|No contentos.
+van a|they are going to|Del verbo ir: lo hacen pronto.
+vengo|I come|Del verbo venir: yo vengo.
+ventana|window|Por ella entra la luz.
+ventanas|windows|Por ellas entra la luz.
+viejos|old (plural)|Con muchos años.
+vivas|alive (feminine plural)|No muertas.
+vivido|lived|Del verbo vivir.
+has vivido|you have survived|Sigues vivo.
+vivos|alive (plural)|No muertos.
+volando|flying|Moviéndose por el aire.
+volver|to go back, to come back|Ir otra vez al mismo lugar.
+ánimo|come on!, good luck!|Una palabra para dar fuerza.
+zombis|zombies|Muertos que andan.
+volvéis|you (all) go back|Del verbo volver: vosotros volvéis.
+contestas|you answer|Del verbo contestar: tú contestas.
+levantarse|to get up|Ponerse de pie.
+juntos|together|Uno con otro.
+dejar|to leave, to let|No llevar; dar permiso.
+llamas|you call|Del verbo llamar: tú llamas.
+cómo te llamas|what's your name?|Pregunta por tu nombre.
+la bala|bullet|Sale del arma cuando disparas.
+las balas|bullets, ammo|Salen del arma cuando disparas.
+las cajas|boxes, crates|Cosas para guardar otras cosas.
+el poder|power|La fuerza para mandar.
+la fuerza|strength|Lo que tienes cuando eres fuerte.
+defender|to defend|Proteger de un ataque.
+entrega|delivers; deliver!|Del verbo entregar: dar algo a alguien.
+ayudar|to help|Hacer algo por otra persona.
+sígueme|follow me|Ven detrás de mí.
+herida|hurt (feminine); wound|Una parte del cuerpo con sangre.
+levántate|get up!|Ponte de pie.
+el vendedor|seller|Persona que vende.
+las misiones|missions|Trabajos importantes.
+el contraataque|counterattack|Un ataque después de otro ataque.
+la retirada|retreat|Cuando un grupo se va de la lucha.
+subirse|to get in, get on|Entrar en un coche o una moto.
+conquistada|taken, conquered|Ganada en una lucha.
+el avión|plane|Va por el cielo.
+la bicicleta|bicycle|Tiene dos ruedas y pedales.
+la amiga|friend (female)|Una chica que quieres y conoces bien.
+la llave|key|Abre la puerta.
+la hermana|sister|Una chica de tu familia, hija de tus padres.
+el hijo|son|El niño de una madre o un padre.
+el pie|foot|Está al final de la pierna.
+el brazo|arm|Está entre el hombro y la mano.
+el médico|doctor|Persona que cura.
+feo|ugly|No bonito.
+negro|black|Del color de la noche.
+blanco|white|Del color de la leche.
+cien|a hundred|El número 100.
+dormir|to sleep|Descansar con los ojos cerrados.
+escuchar|to listen|Oír con atención.
+poder|to be able to|Ser capaz de hacer algo.
+esperar|to wait|Quedarse hasta que algo llega.
+perder|to lose|No ganar; no encontrar algo.
+vivir|to live|Estar vivo; tener casa en un lugar.
+todo recto|straight on|Sin girar.
+la lluvia|rain|Agua que cae del cielo.
+abofetear|to slap|Dar un golpe con la mano abierta.
+acciones|actions|Cosas que haces.
+acción|action|Algo que haces.
+acelerar|to speed up|Ir más rápido.
+acércate|come closer|Ven más cerca.
+agacharte|to crouch down|Bajar el cuerpo.
+albañil|builder|Persona que hace casas.
+aletear|to flap (wings)|Mover las alas.
+amarilla|yellow (feminine)|Del color del sol.
+amiga|friend (female)|Una chica que quieres y conoces bien.
+aparca|park (it)! (to you)|Deja el coche en un lugar.
+aprende|learn! (to you)|Del verbo aprender.
+arreglé|I fixed|Del verbo arreglar: yo lo arreglé.
+aunque|even though|Pero, a pesar de eso.
+avisos|warnings, notices|Mensajes importantes.
+bala|bullet|Sale del arma cuando disparas.
+bicicleta|bicycle|Tiene dos ruedas y pedales.
+bocadillos|sandwiches|Pan con algo dentro.
+buzo|diver|Persona que nada bajo el agua.
+carteles|signs, posters|Papeles o tablas con palabras.
+cesto|basket|Una caja abierta para llevar cosas.
+chancla|flip-flop|Un zapato abierto para la playa.
+chocar|to crash|Golpear contra algo.
+compró|bought|Del verbo comprar: él o ella compró.
+comí|I ate|Del verbo comer: yo comí.
+controles|controls|Botones para jugar.
+copia|copy|Algo igual a otra cosa.
+correcta|correct (feminine)|Buena, sin error.
+crea|creates|Del verbo crear: hacer algo nuevo.
+crear|to create|Hacer algo nuevo.
+cruzamos|we cross|Del verbo cruzar: pasar al otro lado.
+cuadrados|squares|Formas con cuatro lados iguales.
+cómoda|comfortable (feminine)|Agradable para el cuerpo.
+daba|used to give|Del verbo dar.
+daño|harm, damage|Lo que pasa cuando algo se rompe o duele.
+dejo|I leave; I give up|Del verbo dejar: yo dejo.
+desorden|mess, wrong order|Sin orden.
+devolver|to give back|Dar otra vez algo a su dueño.
+déjalo|leave it|No lo toques más.
+efectos|effects|Ruidos y cosas del juego.
+empezar|to start|Hacer la primera parte.
+enfría|gets cold|Del verbo enfriar: pierde el calor.
+enseñan|they teach; they show|Del verbo enseñar.
+entenderle|to understand him|Saber lo que dice él.
+entres|(don't) go in|Del verbo entrar.
+escriben|they write|Del verbo escribir: ellos escriben.
+escríbelo|write it|Escribe eso.
+escucharla|to hear it|Oír eso.
+estas|these (feminine)|Las cosas que están aquí.
+esterilla|mat|Una tela fina para tumbarse.
+estrecho|narrow|No ancho.
+estrellas|stars|Luces pequeñas del cielo de noche.
+esté|is (subjunctive)|Del verbo estar.
+euros|euros|Dinero de España.
+falta|is missing|No está.
+frase|sentence|Unas palabras juntas.
+frases|sentences|Palabras juntas.
+fácil|easy|No difícil.
+gira|turns|Del verbo girar: da la vuelta.
+grupo|group|Varias personas juntas.
+gráficos|graphics|Las imágenes del juego.
+guardarlo|to put it away|Dejarlo en su sitio.
+hamaca|hammock|Una cama de tela que cuelga.
+hueco|gap|Un espacio vacío.
+huye|runs away|Del verbo huir: correr para escapar.
+húmeda|damp (feminine)|Con un poco de agua.
+idioma|language|Español, inglés y otros.
+inglesa|English (feminine)|De Inglaterra.
+instala|install|Pon un programa en el teléfono.
+izquierdo|left|Lo contrario de derecho.
+lanzar|to throw|Tirar algo con fuerza.
+lecciones|lessons|Clases para aprender.
+lectura|reading|Leer un texto.
+letreros|signs|Tablas con palabras en la calle.
+leídas|read (feminine plural)|Del verbo leer.
+leído|read|Del verbo leer.
+llena|fills; full|Sin espacio vacío.
+llenar|to fill|Poner hasta arriba.
+locos|crazy (plural)|Que no piensan bien.
+marrones|brown (plural)|Del color de la tierra.
+mañanas|mornings|La primera parte del día.
+menú|menu|Lista de cosas para elegir.
+menús|menus|Listas de cosas para elegir.
+misma|same (feminine)|Igual, no otra.
+monta|ride, get on|Sube a un animal o una moto.
+morado|purple|Color entre rojo y azul.
+mostrar|to show|Enseñar algo.
+mover|to move|Cambiar de lugar.
+moviendo|moving|Cambiando de lugar.
+mueva|moves (subjunctive)|Del verbo mover.
+ochenta|eighty|El número 80.
+ocultar|to hide|No dejar ver.
+olvidó|forgot|Del verbo olvidar: él o ella olvidó.
+orden|order|Cada cosa en su lugar.
+ordena|put in order|Pon cada cosa en su lugar.
+partidas|games (saved)|Veces que juegas.
+pedido|order (food)|Lo que pide un cliente.
+pesada|heavy (feminine)|Pesa mucho.
+picar|to peck|Dar golpes con el pico.
+pidió|asked for|Del verbo pedir: él o ella pidió.
+pillado|caught|Te han cogido.
+pillan|they catch|Del verbo pillar: cogen.
+pinchada|flat (tyre)|Con un agujero, sin aire.
+ponerte|to put on; to get|Del verbo poner.
+principal|main|El más importante.
+profesor|teacher|Hombre que enseña.
+profesora|teacher (female)|Mujer que enseña.
+pulsado|held down|Del verbo pulsar.
+puntería|aim|Saber dar en el blanco.
+quien|who|La persona que.
+recibe|receives|Del verbo recibir: le dan algo.
+recoger|to pick up|Coger algo del suelo.
+recoges|you pick up|Del verbo recoger: tú recoges.
+recógela|pick it up|Cógela del suelo.
+regala|gives (as a present)|Del verbo regalar: da algo gratis.
+responder|to answer|Decir la respuesta.
+respuesta|answer|Lo que dices a una pregunta.
+sabías|did you know|Del verbo saber.
+sensibilidad|sensitivity|Lo rápido que se mueve la cámara.
+sentarte|to sit down|Ponerte en una silla.
+señala|points to|Del verbo señalar: indica con el dedo.
+significado|meaning|Lo que quiere decir una palabra.
+sombrilla|parasol|Te da sombra en la playa.
+sopas|soups|Comidas con mucha agua caliente.
+taburete|stool|Una silla pequeña sin espalda.
+texto|text|Palabras escritas.
+tocas|you touch|Del verbo tocar: tú tocas.
+tomando|having (a drink)|Del verbo tomar.
+traducción|translation|La misma frase en otro idioma.
+traes|you bring|Del verbo traer: tú traes.
+tutorial|tutorial|Lección para aprender a jugar.
+tócala|touch it|Pon el dedo encima.
+túmbate|lie down|Ponte en horizontal.
+voces|voices|Los sonidos de la gente al hablar.
+volumen|volume|Lo fuerte que suena.
+hip|hic!|El ruido de un borracho.
+cua|quack!|El ruido de un pato.
+aaah|aaah!|Un grito de miedo.
+andes|the Andes|Montañas grandes de Sudamérica.
+beni|Beni (your name)|Tu nombre en el juego.
+nuria|Nuria (a name)|Un nombre de mujer.
+clara|Clara (a name)|Un nombre de mujer.
+hugo|Hugo (a name)|Un nombre de hombre.
+gregorio|Gregorio (a name)|Un nombre de hombre.
+alba|Alba (a name)|Un nombre de mujer.
+pedro|Pedro (a name)|Un nombre de hombre.
+lucas|Lucas (a name)|Un nombre de hombre.
+felipe|Felipe (a name)|Un nombre de hombre.
+rosa|Rosa (a name); pink|Un nombre de mujer; también un color.
+pablo|Pablo (a name)|Un nombre de hombre.
+elena|Elena (a name)|Un nombre de mujer.
+javier|Javier (a name)|Un nombre de hombre.
+lola|Lola (a name)|Un nombre de mujer.
+manuel|Manuel (a name)|Un nombre de hombre.
+mateo|Mateo (a name)|Un nombre de hombre.
+paula|Paula (a name)|Un nombre de mujer.
+ernesto|Ernesto (a name)|Un nombre de hombre.
+don|Mr. (polite, for an older man)|Palabra de respeto antes del nombre de un señor.
+doña|Mrs. (polite, for an older woman)|Palabra de respeto antes del nombre de una señora.
+verbo|verb|Una palabra de acción, como comer o ir.
+cosa|thing|Un objeto, algo.
+aprender|to learn|Saber algo nuevo.
+problema|problem|Algo malo o difícil.
+lugares|places|Sitios.
+llamar|to call|Decir el nombre de alguien; usar el teléfono.
+cantidad|amount|Cuánto hay de algo.
+información|information|Datos, cosas que sabes.
+líquido|liquid|Como el agua.
+igual|the same, equal|No diferente.
+recipiente|container|Una cosa para guardar algo dentro.
+escapar|to escape|Irse rápido de un peligro.
+caer|to fall|Ir hacia el suelo.
+caminos|paths, roads|Por ellos vas de un lugar a otro.
+sonido|sound|Lo que oyes.
+mandar|to order; to send|Decir lo que otros hacen; enviar.
+silla|chair|Un mueble para sentarse.
+valor|value; courage|Lo que vale algo; no tener miedo.
+palo|stick|Un trozo largo de madera.
+olvidar|to forget|No recordar.
+he|I have (done)|Del verbo haber: yo he.
+phở|phở (noodle soup)|Una sopa de Vietnam con fideos.`;
+for (const l of LF_DICT.trim().split('\n')) {
+  const [w, e, v] = l.split('|'); if (!w || !e) continue; const k = w.normalize('NFC').toLowerCase();
+  if (!DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (!DICT[k].vi && v) DICT[k].vi = v;
+}
+// true when every word of a text can be tapped (so a definition can be shown as a question)
+function lfAllGlossed(t) { const h = glossHTML(t).replace(/<span class="w"[^>]*>[^<]*<\/span>/g, ' '); return !/[\p{L}]{2,}/u.test(h.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')); }
+function lfFixQ(q) {
+  if (!q || q.type !== 'rev') return q;
+  const key = s => String(s).normalize('NFC').toLowerCase(), d = DICT[key(q.answer)], def = (q.v && (q.v.def || q.v.vi)) || (d && d.vi);
+  if (def && key(def).indexOf(key(q.answer)) < 0 && !/^del verbo/i.test(def) && lfAllGlossed(def)) return Object.assign({}, q, { type: 'def', prompt: def, enWord: q.prompt });
+  // no definition: ask what the word means instead (the word is shown, the choices are English)
+  const all = Object.values(DICT), en = q.prompt, opts = [en];
+  for (const o of q.options) { const od = DICT[key(o)]; if (o !== q.answer && od && !opts.includes(od.en)) opts.push(od.en); }
+  for (let g = 0; opts.length < 4 && g < 50; g++) { const r = all[Math.floor(Math.random() * all.length)]; if (r && r.en && !opts.includes(r.en)) opts.push(r.en); }
+  return Object.assign({}, q, { type: 'word', prompt: q.answer, answer: en, options: shuffle(opts) });
+}
+const _lfRunQs = runQs;
+runQs = function (items, o, done) { return _lfRunQs((items || []).map(lfFixQ), o, done); };
+const _lfInstr = qInstr;
+qInstr = function (q) { return q.type === 'def' ? L('Which word has this meaning?', '¿Qué palabra tiene este significado?') : _lfInstr(q); };
+const _lfHead = qHead;
+qHead = function (q, right) { return q.type === 'def' ? (right ? L(`Correct! ${q.answer} means "${q.enWord}".`, '✓') : L(`Not quite. The word is ${q.answer} ("${q.enWord}").`, '✗ ' + q.answer)) : _lfHead(q, right); };
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
