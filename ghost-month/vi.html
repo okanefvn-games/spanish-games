@@ -1091,6 +1091,7 @@ vui|happy|Cảm thấy thích, cười nhiều.
 cùng|together; same|Với nhau.
 tiền|money|Thứ dùng để mua đồ.
 sửa|to fix; to edit|Làm cho tốt lại hoặc đổi đi.
+hỏng|broken|Không còn dùng được.
 phóng|to launch|Bắn hoặc ném ra rất mạnh.
 di chuyển|to move|Đi từ chỗ này sang chỗ khác.
 chính|main|Quan trọng nhất.
@@ -2389,7 +2390,7 @@ function drawViewmodel(b, ba) {
 const G = { mode: 'menu', paused: true, over: false, time: 0, flags: {}, ov: 0, power: false, powerT: 9, round: 0, rState: 'idle', rT: 0, toSpawn: 0, spawnT: 0, spawnGap: 2, zHp: 100, drops: 0, insta: 0, dbl: 0, fixN: 0, forgeT: 0, shake: 0, hitT: 0, flowT: 0, pendingDown: false,
   stats: { kills: 0, heads: 0, downs: 0, right: 0, t0: 0 }, zs: [], parts: [], debris: [], proj: [], pups: [], tracers: [], holes: [], pupBag: [],
   box: { spot: 0, state: 'idle', t: 0, lid: 0, uses: 0, moveAt: 5, show: null, final: null, cyc: 0, owner: 0 }, fl: { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, rad: 1, t: 0, dur: 1 } };
-const P = { down: false, x: SPAWN.x, z: SPAWN.z, vx: 0, vz: 0, hp: 100, maxHp: 100, pts: 500, guns: [], cur: 0, nades: 2, perks: {}, fireCd: 0, reloadT: 0, reloadDur: 1, swapT: 0, swapTo: -1, knifeT: 0, knifeHit: false, throwT: 0, kick: 0, aim: false, scope: false, aimK: 0, bob: 0, mvK: 0, runK: 0, stam: 1, stamWait: 0, tired: false, inv: 0, lowK: 0, flashT: 0, pumpT: 9, swayX: 0, swayY: 0, moving: false, mode: null, turn: 0, fixT: 0, emptyT: -9, forging: false };
+const P = { down: false, x: SPAWN.x, z: SPAWN.z, vx: 0, vz: 0, hp: 100, maxHp: 100, pts: 500, guns: [], cur: 0, nades: 2, perks: {}, fireCd: 0, reloadT: 0, reloadDur: 1, swapT: 0, swapTo: -1, knifeT: 0, knifeHit: false, throwT: 0, kick: 0, aim: false, scope: false, aimK: 0, bob: 0, mvK: 0, runK: 0, stam: 1, stamWait: 0, tired: false, inv: 0, lowK: 0, flashT: 0, pumpT: 9, swayX: 0, swayY: 0, moving: false, mode: null, turn: 0, fixT: 0, emptyT: -9, forging: false, fixW: null };
 const cam = { yaw: SPAWN.yaw, ap: 0, lastLook: -9, fov: 68, roll: 0 };
 const IN = { jx: 0, jy: 0, kx: 0, ky: 0, kt: 0, kp: 0, klevel: false, held: { x: false, sq: false, o: false, tri: false }, keys: {}, shift: false };
 const C = { name: 'Rumpleforeskin', x: 0, z: 0, y: 0, heading: 0, skin: 's', lit: [1, 1, 1], litT: 0, hp: 160, maxHp: 160, state: 'follow', ph: 0, mv: 0, armL: 0.2, armR: 0.2, elbow: 0.2, gun: true, fireCd: 1, shots: 0, hurtT: -9, inv: 0, barkT: -9, idleT: 25, fall: 0, sink: 0, swing: true, lean: 0, helpT: 0 };
@@ -2431,7 +2432,8 @@ function updatePlayer(dt) {
   cam.roll += (0 - cam.roll) * Math.min(1, dt * 5);
   updateGun(dt);
   // holding ✕ at a broken window keeps nailing boards back on
-  if (IN.held.x && (P.fixT -= dt) <= 0) { const w = nearWindow(); if (w && w.boards < 6 && G.time > w.busy) fixBoard(w); }
+  if (P.fixW && (P.fixW.boards >= 6 || Math.hypot(P.fixW.inX - P.x, P.fixW.inZ - P.z) > 3)) P.fixW = null;
+  if (IN.held.x && (P.fixT -= dt) <= 0) { const w = nearWindow(); if (w && w.boards < 6 && G.time > w.busy) tryBoard(w); }
   // power-ups are picked up by walking over them
   if (!NET.on || NET.host) for (const p of G.pups) if (p.life > 0 && Math.hypot(p.x - P.x, p.z - P.z) < 1.0) { p.life = -1; takePowerup(p.type); }
 }
@@ -2703,7 +2705,15 @@ function updateRounds(dt) {
 
 // ===================== THINGS TO BUY AND USE =====================
 function nearWindow() { let best = null, bd = 1.5; for (const w of WINDOWS) { const d = Math.hypot(w.inX - P.x, w.inZ - P.z); if (d < bd) { bd = d; best = w; } } return best; }
-function fixBoard(w) { w.boards++; P.fixT = 0.55; SFX.play('knock'); tutEvent('fix'); if (G.fixN++ < 40) addPts(10); if (NET.on && !NET.host) NET.send({ t: 'fix', w: w.i }); }
+// Boarding up a window: answer one question first (wrong = the window stays open). After a right answer you can
+// keep nailing boards on that window until it is full or you walk away; then the next repair needs a new question.
+function tryBoard(w) { if (P.fixW === w) fixBoard(w); else boardQuiz(w); }
+function boardQuiz(w) {
+  if (G.ov || P.down || G.over) return;
+  runQs(quickItems(1), { title: L('Board up the window', 'Sửa cửa sổ'), sub: L('Answer correctly, then hold ✕ to nail the boards on.', 'Trả lời đúng, rồi giữ ✕ để đóng ván.'), once: true, onRight: z => markRight(z.queue[0]) },
+    () => { closeOv(); P.fixW = w; P.fixT = 0.3; toast('Đúng rồi! Giữ ✕ để sửa cửa sổ.', 'Right! Hold ✕ to board up the window.'); });
+}
+function fixBoard(w) { w.boards++; if (w.boards >= 6 && P.fixW === w) P.fixW = null; P.fixT = 0.55; SFX.play('knock'); tutEvent('fix'); if (G.fixN++ < 40) addPts(10); if (NET.on && !NET.host) NET.send({ t: 'fix', w: w.i }); }
 // A power-up helps everybody (online too): the host's game runs it and tells the others.
 function takePowerup(t) {
   SFX.play('power'); NET.all({ t: 'sfx', n: 'power' });
@@ -2839,7 +2849,7 @@ function interactables() {
   else if (B.state === 'idle') add(sp.x, sp.z, 2.0, 'Mở hòm bí ẩn (950 điểm)', 'Open the mystery chest (950 points)', useBox);
   for (const o of WALLBUYS) { const d = WEAP[o.id], have = hasGun(o.id), cost = have ? (have.up ? 2500 : Math.round(d.price / 2)) : d.price; add(o.px, o.pz, 1.5, (have ? 'Mua đạn: ' : 'Compra ') + d.vi + ` (${cost} điểm)`, (have ? 'Buy ammo: ' : 'Buy the ') + d.en.toLowerCase() + ` (${cost} points)`, () => buyWall(o)); }
   for (const d of DOORS) if (!d.open) add(d.x, d.z, 1.9, `Mở cửa (${d.cost} điểm)`, `Open the door (${d.cost} points)`, () => openDoor(d));
-  for (const w of WINDOWS) if (w.boards < 6) add(w.inX, w.inZ, 1.5, 'Sửa cửa sổ (giữ nút)', 'Board up the window (hold the button)', () => { if (G.time > w.busy) fixBoard(w); }, 0.3);
+  for (const w of WINDOWS) if (w.boards < 6) add(w.inX, w.inZ, 1.5, P.fixW === w ? 'Sửa cửa sổ (giữ nút)' : 'Sửa cửa sổ: 1 câu hỏi', P.fixW === w ? 'Board up the window (hold the button)' : 'Board up the window: 1 question', () => { if (G.time > w.busy) tryBoard(w); }, 0.3);
   const n = healNeeded(); if (n) for (const m of MEDS) add(m.px, m.pz, 1.5, n > 1 ? `Hồi máu: ${n} câu hỏi` : 'Hồi máu: 1 câu hỏi', `Heal: ${n} question${n > 1 ? 's' : ''}`, () => quickQuiz('heal', healNeeded()), 1);
   for (const c of CHARMS) if (!P.perks[c.id]) add(c.x, c.z, 1.7, G.power ? `Compra ${c.vi} (${c.cost} điểm)` : 'Tủ bùa: chưa có điện', G.power ? `Buy the ${c.en.toLowerCase()} (${c.cost} points)` : 'Charm cabinet: no power yet', () => buyCharm(c));
   if (!G.power) add(SWITCH.px, SWITCH.pz, 1.6, 'Bật điện', 'Turn on the power', powerOn, 1);
@@ -3280,6 +3290,7 @@ function answerQ(btn) {
 }
 function nextQ() {
   const z = QZ; if (!z || z.phase !== 'fb' || $('#fbNext').disabled) return;
+  if (z.o.once && !z.lastRight) { QZ = null; Speech.stop(); closeOv(); toast('Cửa sổ vẫn còn hỏng. Thử lại nhé.', 'Wrong answer, so the window stays open. Try again.', 'danger'); return; }
   const cur = z.queue.shift(); if (!z.lastRight) z.queue.push(cur);
   if (!z.queue.length) { QZ = null; Speech.stop(); z.done && z.done(); } else renderQ();
 }
@@ -3492,7 +3503,7 @@ const TUT_STEPS = [
     test: s => s.ev.buy || !!hasGun('rifle'), skipIf: () => !!hasGun('rifle') || P.pts < 500 },
   { id: 'swap', t: ['Bấm △ để đổi súng.', 'Press △ to switch guns.'], k: ['Bấm U để đổi súng.', 'Press U (△) to switch guns.'], h: ['△', 'U = △'],
     test: s => s.ev.swap, skipIf: () => P.guns.length < 2 },
-  { id: 'window', info: true, t: ['Xác sống trèo vào qua cửa sổ. Đứng gần cửa sổ và giữ ✕ để đóng ván lại. Mỗi tấm ván cho anh 10 điểm.', 'Zombies climb in through the windows. Stand by a window and hold ✕ to nail the boards back on. Each board earns you 10 points.'], k: ['Xác sống trèo vào qua cửa sổ. Đứng gần cửa sổ và giữ J để đóng ván lại. Mỗi tấm ván cho anh 10 điểm.', 'Zombies climb in through the windows. Stand by a window and hold J (✕) to nail the boards back on. Each board earns you 10 points.'], h: ['✕ ✕ ✕', 'J J J'] },
+  { id: 'window', info: true, t: ['Xác sống trèo vào qua cửa sổ. Đứng gần cửa sổ và bấm ✕. Trả lời đúng một câu hỏi, rồi giữ ✕ để đóng ván lại. Mỗi tấm ván cho anh 10 điểm.', 'Zombies climb in through the windows. Stand by a window and press ✕. Answer one question correctly, then hold ✕ to nail the boards back on. Each board earns you 10 points.'], k: ['Xác sống trèo vào qua cửa sổ. Đứng gần cửa sổ và bấm J. Trả lời đúng một câu hỏi, rồi giữ J để đóng ván lại. Mỗi tấm ván cho anh 10 điểm.', 'Zombies climb in through the windows. Stand by a window and press J (✕). Answer one question correctly, then hold J to nail the boards back on. Each board earns you 10 points.'], h: ['✕ ✕ ✕', 'J J J'] },
   { id: 'heal', info: true, t: ['Khi bị thương, hãy đến tủ thuốc có chữ thập đỏ và bấm ✕. Trả lời đúng các câu hỏi để hồi máu.', 'When you are hurt, go to a medicine cabinet with a red cross and press ✕. Answer the questions correctly to heal.'], k: ['Khi bị thương, hãy đến tủ thuốc có chữ thập đỏ và bấm J. Trả lời đúng các câu hỏi để hồi máu.', 'When you are hurt, go to a medicine cabinet with a red cross and press J (✕). Answer the questions correctly to heal.'], h: ['✕ = hồi máu · heal', 'J = hồi máu · heal'] },
   { id: 'comrade', info: true, t: ['Nếu bị ngã, hãy trả lời ba câu hỏi để đứng dậy. Trò chơi vẫn tiếp tục. Nếu tất cả cùng bị ngã, đêm nay kết thúc.', 'If you go down, answer three questions to get back up. The game goes on meanwhile. If everyone is down at once, the night is over.'], k: ['Nếu bị ngã, hãy trả lời ba câu hỏi để đứng dậy. Trò chơi vẫn tiếp tục. Nếu tất cả cùng bị ngã, đêm nay kết thúc.', 'If you go down, answer three questions to get back up. The game goes on meanwhile. If everyone is down at once, the night is over.'], h: ['3 preguntas · 3 questions', '3 preguntas · 3 questions'] },
   { id: 'shop', info: true, t: ['Giết xác sống để được điểm. Dùng điểm để mở cửa, mua súng, mở hòm bí ẩn và mua bùa. Bật điện ở phòng máy để dùng tủ bùa và lò luyện.', 'Kill zombies to earn points. Spend points to open doors, buy guns, open the mystery chest and buy charms. Turn on the power in the generator room to use the charm cabinets and the forge.'], h: ['Điểm · Points', 'Điểm · Points'] },
