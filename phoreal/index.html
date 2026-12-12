@@ -4630,6 +4630,7 @@ function buildChar(o) {
   if (hat === 'band') { g.color(o.hatC || 0xc8322a); g.cyl(0, cy + 0.108, -0.005, rx * 0.9, rx * 0.84, 0.035, 12, 0); }
   if (hat === 'turban') { const tc = o.hatC || 0xe07a1e, d1 = darker(tc, 0.84), d2 = darker(tc, 0.72); g.color(tc); g.sph(0, cy + 0.17, -0.012, rx * 1.12, ry * 0.98, rz * 1.1, 16, 8, 0, 0.62); for (const [rl, yy, c] of [[0.32, 0.15, d1], [-0.32, 0.2, d2], [0.3, 0.25, d1]]) { g.color(c); g.push(0, cy + yy, -0.012, 0, 0, rl); g.cyl(0, -0.016, 0, rx * 1.1 * (1 - (yy - 0.15) * 1.6), rx * 1.1 * (1 - (yy - 0.15) * 1.6), 0.032, 16, 0); g.pop(); } g.color(d1); g.sph(0, cy + 0.33, 0.06, 0.07, 0.05, 0.08, 8, 5); }
   if (o.tilak !== undefined) { g.color(o.tilak); g.sph(0, cy + 0.098, rz * 0.885, 0.011, 0.02, 0.008, 6, 4); }
+  if (o.beard !== undefined) { g.color(o.beard); g.sph(0, cy - ry * 0.78, rz * 0.5, rx * 0.78, ry * 0.42, rz * 0.5, 12, 6); g.sph(0, cy - ry * 1.0, rz * 0.78, rx * 0.5, ry * 0.36, rz * 0.36, 10, 5); for (const s of [-1, 1]) g.sph(s * rx * 0.8, cy - ry * 0.35, rz * 0.25, rx * 0.22, ry * 0.45, rz * 0.35, 8, 5); }   // a beard (Tom)
   g.pop();
   if (SP.bird) { g.bone(B.JAW).color(hexOf(SP.beak)); g.push(0, 0, 0, 0, Math.PI / 2 + 0.2, 0, 1, 1, 0.45); g.cyl(0, 0, 0, 0.085, 0.01, 0.17, 8, 1); g.pop(); g.bone(B.HEAD); }
   if (o.bow !== undefined) { g.color(o.bow); for (const s of [-1, 1]) { g.sph(s * 0.07, cy + ry * 1.02, 0.02, 0.07, 0.05, 0.035, 6, 4); } g.sph(0, cy + ry * 1.02, 0.03, 0.03, 0.035, 0.035, 5, 3); }
@@ -18616,6 +18617,738 @@ dialog = function (lines, done) {
   return _dialogIdi(lines, done);
 };
 // ===================== END OF IDIOMS =====================
+
+// ===================== PUBLIC TOILETS, AND TOM WHO IS LOOKING FOR CHILDREN =====================
+// Blue-and-white public toilets stand in the middle of every town and village and round the back of the bia hơi stalls.
+// Knock on the one in the old town market: a man in dark glasses and a long coat, Tom, is hiding inside. He is looking
+// for ten children and will not say why. Seven missions (search with hot and cold, ask at a bia hơi, chase a runner,
+// knock on toilet doors), Tom always comes with you, and every child goes back safe to the school by the church.
+// Tom tells you a little more after each one; after the tenth he says who he really is (the head teacher).
+// Each player has their own progress (G.flags.tom); online, other players see your Tom and the children with you.
+const WCS = [];      // {x, z, yaw, y, dx, dz, bia, town}
+const TOM = { st: 0, ph: 'find', kids: [], hintT: 0, lastD: 0, muttT: 40, netT: 0, rem: {}, knocked: {}, asked: false, home: -1, school: null, said: 0 };
+const TOM_DEFS = ST(
+`tom|Tom (a man's name)|un nombre de hombre en inglés
+baño|toilet, bathroom|el lugar donde vas cuando necesitas hacer pis
+baños|toilets|más de un baño
+alguien|someone, anyone|una persona, no sabes quién
+nadie|nobody|ninguna persona
+ocupado|occupied, busy|cuando una persona ya está dentro
+habla|speak!, talk!|de hablar: decir palabras
+bajo|low, quietly|habla bajo = habla sin ruido
+busco|I look for|de buscar: querer encontrar algo
+buscas|you look for|de buscar: querer encontrar algo
+buscar|to look for|querer encontrar algo
+niños|children|personas pequeñas, no adultas
+niño|child, boy|una persona pequeña, no adulta
+secreto|secret|algo que no dices a otras personas
+amigo|friend|una persona que te gusta y te ayuda
+más o menos|more or less|no mucho, no poco; así, así
+llevas|you wear|de llevar: tener ropa o gafas puestas
+gafas de sol|sunglasses|gafas oscuras para el sol
+gafas|glasses|las llevas en los ojos para ver bien
+sol|sun|la luz grande y caliente del cielo
+pregunto|I ask|de preguntar: hacer una pregunta
+preguntas|questions; you ask|cosas que quieres saber
+preguntes|(don't) ask|de preguntar
+pregunta|ask!; question|de preguntar: hacer una pregunta
+tampoco|neither, not either|también no
+lista|list|nombres o cosas escritos uno debajo de otro
+diez|ten|el número 10
+nombres|names|cómo se llaman las personas
+pago|I pay|de pagar: dar dinero por algo
+treinta|thirty|el número 30
+cada|each, every|uno y uno y uno
+llames|(don't) call|de llamar: hablar por teléfono
+policía|police|las personas que cuidan la ciudad
+vale|OK|sí, de acuerdo
+vamos|let's go|de ir: nosotros vamos
+primero|first|el número uno en una lista
+segundo|second|el número dos en una lista
+tercero|third|el número tres en una lista
+último|last|el que va al final
+cerca|near|no lejos
+mercado|market|un lugar donde compras comida y cosas
+esconde|hides|de esconder: poner donde nadie ve
+escondes|you hide|de esconder
+bien|well, good|de buena manera
+caliente|hot (in the game: close)|con mucha temperatura
+frío|cold (in the game: far)|con poca temperatura
+muy|very|mucho
+me has encontrado|you've found me|de encontrar: ver lo que buscas
+encontrado|found|de encontrar
+ay|oh!, ouch!|lo que dices cuando algo pasa de repente
+él|he, him|un hombre o un niño
+corre|run!; he runs|de correr: ir muy rápido con los pies
+corren|they run|de correr
+quiero|I want|de querer
+volver|to go back|ir otra vez al lugar de antes
+voy|I go|de ir
+contigo|with you|con tú
+dile|tell him/her|de decir: di a él o a ella
+algo|something|una cosa
+bonito|nice, pretty|bonito = que gusta mucho
+estoy|I am|de estar
+cansado|tired|cuando necesitas dormir o descansar
+cansada|tired|cuando necesitas dormir o descansar
+sal|come out!|de salir: ir fuera
+veo|I see|de ver
+zapatos|shoes|los llevas en los pies
+perdone|excuse me|lo que dices para hablar con una persona que no conoces
+ha visto|have you seen|de ver
+visto|seen|de ver
+dos|two|el número 2
+detrás|behind|en la parte de atrás
+hace una hora|an hour ago|una hora antes de ahora
+hora|hour|sesenta minutos
+señor|sir, man|un hombre; lo que dices con respeto
+gusta|likes, pleases|me gusta = es bueno para mí
+quiere|wants, loves|de querer
+dentro|inside|en el interior
+digas|(don't) say|de decir
+mires|(don't) look|de mirar
+así|like that|de esta manera
+mejor|better|más bueno
+públicos|public|para todas las personas
+tranquilos|quiet, calm|sin ruido, sin problemas
+tranquilo|quiet, calm|sin ruido, sin problemas
+plan|plan|lo que piensas hacer
+buen|good|bueno, antes de un nombre
+conocen|they know|de conocer: saber quién es una persona
+cuando|when|en el momento que
+ven|they see|de ver
+oficina|office|un lugar con mesas donde trabajas
+grande|big|no pequeño
+campana|bell|hace ding dong
+cosas|things|objetos
+todos los días|every day|cada día
+hablo|I speak|de hablar
+padres|parents|el padre y la madre
+mucho|a lot|en gran cantidad
+especial|special|no normal, muy importante
+autobús|bus|un coche grande para muchas personas
+museo|museum|un lugar con cosas viejas y arte
+solo|alone; only|sin otras personas
+regla|ruler; rule|un objeto largo para hacer líneas
+pizarra|blackboard|la escribes con tiza en clase
+paciencia|patience|esperar sin enfadarte
+todos|all, everyone|cada uno, sin excepción
+ahora|now|en este momento
+digo|I tell, I say|de decir
+verdad|truth|lo que es real
+director|head teacher|la persona que manda en una escuela
+esta|this|la cosa cerca de mí
+escuela|school|el lugar donde aprenden los niños
+fuimos|we went|de ir
+se escaparon|ran away|de escaparse: irse sin permiso
+escaparon|ran away|de escaparse
+ojos|eyes|ves con ellos
+rojos|red|del color de la sangre
+trabajo|work|lo que haces para ganar dinero
+poco|little, not much|no mucho
+dormir|to sleep|descansar por la noche
+único|only, one and only|solo uno
+lugar|place|un sitio
+allí|there|en ese lugar
+pensabas|you thought|de pensar
+hombre|man|una persona adulta, no mujer
+malo|bad|no bueno
+ja|ha!|la risa
+piensan|they think|de pensar
+toma|here you are, take this|de tomar: coger algo
+doscientas|two hundred|el número 200
+monedas|coins|dinero pequeño, de metal
+por fin|at last|después de mucho tiempo
+están|they are|de estar
+aquí|here|en este lugar
+conocía|I knew, recognised|de conocer
+esas|those|las cosas allí
+quién|who|qué persona
+miedo|fear|lo que sientes cuando algo es peligroso
+mí|me|yo, después de "a" o "para"
+también|too, also|igual, lo mismo
+nunca|never|ni una vez
+adiós|goodbye|lo que dices cuando te vas
+más|more|una cantidad mayor
+otro|another|uno más
+gracias|thank you|lo que dices cuando alguien te ayuda
+qué bien|how nice!|muy bueno
+clase|class|el grupo y la sala donde aprenden
+espera|wait!|de esperar
+esperas|you wait|de esperar
+hasta luego|see you later|adiós, nos vemos después
+uno|one|el número 1
+leve|slight|un poco
+alivio|relief|lo que sientes cuando un problema termina
+usas|you use|de usar
+pili|Pili (a girl's name)|un nombre de niña
+pepe|Pepe (a boy's name)|un nombre de niño
+nico|Nico (a boy's name)|un nombre de niño
+bea|Bea (a girl's name)|un nombre de niña
+leo|Leo (a boy's name)|un nombre de niño
+sara|Sara (a girl's name)|un nombre de niña
+iker|Iker (a boy's name)|un nombre de niño
+noa|Noa (a girl's name)|un nombre de niña
+dani|Dani (a boy's name)|un nombre de niño
+vega|Vega (a girl's name)|un nombre de niña
+somos|we are|de ser
+llamo|I call; me llamo = my name is|de llamar
+llama|knock!; call!|de llamar
+puerta|door|por ella entras en una casa
+sigue|follow!|de seguir: ir detrás
+flecha|arrow|una señal que dice por dónde ir
+lleva|take!|de llevar: ir con una persona a un lugar
+llévalos|take them|de llevar
+convence|persuade!|de convencer: hacer que otra persona dice sí
+calle|street|un camino en la ciudad
+cervecería|bar, beer place|un lugar donde bebes cerveza
+deja|leave!|de dejar: no llevar más
+espérame|wait for me|de esperar
+pueblo|village|un lugar pequeño con casas
+puerto|port, harbour|donde llegan los barcos
+mar|sea|mucha agua salada
+otra vez|again|una vez más
+listo|clever|que piensa muy bien
+cinco|five|el número 5
+shh|shh!|lo que dices para pedir silencio
+esconden|they hide|de esconder: poner donde nadie ve
+gustan|(I) like (them)|me gustan = son buenos para mí
+preguntar|to ask|hacer una pregunta
+atrapa|catch!|de atrapar: coger a alguien que corre`,
+`tom|Tom (a man's name)|tên một người đàn ông
+nhà vệ sinh|toilet|phòng nhỏ để đi tiểu hoặc đi ngoài
+ai|who; anyone|người nào
+trong đó|in there|ở bên trong chỗ đó
+suỵt|shh!|tiếng bảo người khác im lặng
+nói nhỏ|speak quietly|nói không to
+tìm|look for, find|muốn thấy cái gì
+trẻ con|children|người nhỏ, chưa lớn
+đứa trẻ|child|một người nhỏ, chưa lớn
+đứa|(word for a child)|từ đi với trẻ con
+bí mật|secret|điều không nói cho người khác
+bạn|friend; you|người mình thích và giúp mình
+kiểu vậy|sort of|gần như thế
+đeo|wear (glasses, a watch)|mang trên người
+kính râm|sunglasses|kính tối màu để che nắng
+kính|glasses|đeo trên mắt để nhìn rõ
+hỏi|ask|nói để muốn biết
+cũng|also, too|giống vậy
+đừng|don't|không nên làm
+danh sách|list|các tên viết thành hàng
+mười|ten|số 10
+tên|name|cái để gọi một người
+trả|pay|đưa tiền
+ba mươi|thirty|số 30
+đồng|coin, (money unit)|tiền
+mỗi|each, every|từng cái một
+gọi|call|nói to tên ai; gọi điện
+công an|police|người giữ trật tự
+được chứ|OK?|có được không?
+đi thôi|let's go|bắt đầu đi
+đầu tiên|first|số một
+thứ hai|second|số hai
+thứ ba|third|số ba
+cuối cùng|last; at last|ở sau hết
+gần|near|không xa
+xa|far|không gần
+chợ|market|nơi mua bán
+trốn|hide|đi đến chỗ không ai thấy
+giỏi|good at, clever|làm rất tốt
+rất|very|nhiều lắm
+á|ah!, oh!|tiếng kêu khi bất ngờ
+chú|uncle; you (to a man)|người đàn ông bằng tuổi bố
+cháu|I (child to adult); child|người nhỏ tuổi nói với người lớn
+tìm thấy|found|tìm và thấy
+là|is, am, are|từ nối, ví dụ: tôi là Tom
+ông ấy|he (older man)|người đàn ông đó
+chạy|run|đi rất nhanh bằng chân
+không muốn|don't want|không thích làm
+về|go back, return|đi lại chỗ cũ
+thôi được|all right then|đồng ý, dù không thích lắm
+với|with|cùng
+nói|say, speak|dùng lời
+dễ nghe|nice to hear|nghe thấy thích
+gì đó|something|một cái gì
+mệt|tired|cần nghỉ
+ra đây|come out here|đi ra chỗ này
+thấy|see|nhìn được
+giày|shoes|đi ở chân
+ơi|(calling word)|dùng khi gọi người
+có thấy|did you see|có nhìn thấy không
+đằng sau|behind|phía sau
+một tiếng|one hour|sáu mươi phút
+tiếng|hour; sound|một giờ đồng hồ
+ông kia|that man|người đàn ông ở đó
+thích|like|thấy hay, thấy vui
+không ai|nobody|không có người nào
+không có ai|there's nobody|không có người nào
+nhìn|look at|đưa mắt xem
+như thế|like that|giống vậy
+thì hơn|it's better to|tốt hơn là
+yên tĩnh|quiet|không ồn
+kế hoạch|plan|việc mình định làm
+hay|good, interesting|tốt, thú vị
+biết|know|hiểu, nhớ
+nhưng|but|từ nối hai ý khác nhau
+văn phòng|office|phòng làm việc
+to|big|lớn
+cái chuông|bell|kêu leng keng
+chuông|bell|kêu leng keng
+làm việc|work|làm công việc
+ngày nào|every day|mỗi ngày
+bố mẹ|parents|bố và mẹ
+lắm|very, a lot|rất
+đặc biệt|special|khác thường
+xe buýt|bus|xe to chở nhiều người
+bảo tàng|museum|nơi có đồ xưa và tranh
+một mình|alone|không có ai đi cùng
+cái thước|ruler|dùng để kẻ đường thẳng
+thước|ruler|dùng để kẻ đường thẳng
+cái bảng|blackboard|viết bằng phấn trong lớp
+bảng|board|viết bằng phấn trong lớp
+kiên nhẫn|patience|chờ mà không bực
+đủ|enough; all|không thiếu
+bây giờ|now|lúc này
+sự thật|truth|điều có thật
+hiệu trưởng|head teacher|người đứng đầu trường học
+trường|school|nơi học sinh học
+cả trường|the whole school|mọi người trong trường
+trốn khỏi|run away from|đi mất, không ai cho phép
+mắt|eye|dùng để nhìn
+đỏ|red|màu của máu
+ngủ|sleep|nghỉ vào ban đêm
+ít|little, few|không nhiều
+chỗ|place|nơi
+duy nhất|only|chỉ có một
+nghĩ|think|dùng đầu để hiểu
+người xấu|bad person|người làm điều không tốt
+ha ha|ha ha|tiếng cười
+ai cũng|everyone|mọi người
+cầm lấy|take this|nhận đi
+hai trăm|two hundred|số 200
+thầy|teacher (male); sir|người dạy học
+em|younger one; pupil|người nhỏ tuổi hơn
+nhận ra|recognise|thấy và biết là ai
+sợ|afraid|thấy nguy hiểm
+tôi cũng vậy|me too|tôi giống thế
+không bao giờ|never|không lần nào
+tạm biệt|goodbye|nói khi đi
+thêm|more|nhiều hơn
+nữa|more, again|thêm
+cảm ơn|thank you|nói khi được giúp
+tốt quá|great!|rất tốt
+vào lớp|go to class|đi vào phòng học
+lớp|class|phòng học; nhóm học sinh
+chờ|wait|đợi
+đợi|wait|chờ
+nhẹ cả người|what a relief|thấy dễ chịu sau khi hết lo
+dùng|use|lấy để làm việc
+mít|Mít (a nickname)|tên ở nhà của trẻ con
+bơ|Bơ (a nickname)|tên ở nhà của trẻ con
+cốm|Cốm (a nickname)|tên ở nhà của trẻ con
+tũn|Tũn (a nickname)|tên ở nhà của trẻ con
+xoài|Xoài (a nickname; mango)|tên ở nhà của trẻ con
+bắp|Bắp (a nickname; corn)|tên ở nhà của trẻ con
+gạo|Gạo (a nickname; rice)|tên ở nhà của trẻ con
+ốc|Ốc (a nickname; snail)|tên ở nhà của trẻ con
+bông|Bông (a nickname; flower)|tên ở nhà của trẻ con
+sóc|Sóc (a nickname; squirrel)|tên ở nhà của trẻ con
+hai đứa|two children|hai người nhỏ
+gõ cửa|knock on the door|đập nhẹ vào cửa
+cửa|door|chỗ để đi vào nhà
+đi theo|follow|đi sau
+mũi tên|arrow|dấu chỉ đường
+đưa|take (someone)|cùng đi đến một nơi
+thuyết phục|persuade|làm cho người khác đồng ý
+quán bia|beer place|nơi bán bia
+để|leave|không mang theo
+ở lại|stay|không đi
+lại|again|thêm một lần
+thông minh|clever|hiểu nhanh
+nắng|sunshine|ánh sáng mặt trời
+năm|five|số 5
+có người|occupied|đã có người bên trong
+xin chào|hello|lời chào
+có công an|are there police?|có người công an ở đây không
+đi vệ sinh|go to the toilet|đi tiểu hoặc đi ngoài
+ông ta|he, that man|người đàn ông đó
+nhỉ|(isn't it?, I wonder)|từ ở cuối câu khi hỏi nhẹ`);
+TOM_DEFS.split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; });
+
+// ---------- the toilets ----------
+function wcCabin(x, z, yaw, extra) {
+  const y = groundY(x, z), T = ATL.t, g = wg('atl', x, z); g.push(x, y, z, yaw);
+  g.tile(T.stone).color(0xc8c0b0); g.box(0, 0.1, 0.2, 2.6, 0.2, 2.8);
+  g.tile(T.white).color(0x3d7fd0); g.box(0, 1.35, 0, 2.0, 2.5, 2.0); g.color(0xf4f4f0); g.box(0, 2.72, 0, 2.4, 0.22, 2.4);
+  g.color(0xf4f4f0); g.box(0, 1.15, 1.01, 0.95, 1.95, 0.06); g.color(0x2a5aa0); g.box(0.32, 1.15, 1.05, 0.08, 0.08, 0.04);
+  g.color(0x20242a); for (const k of [-0.3, 0, 0.3]) g.box(k, 2.25, 1.02, 0.12, 0.25, 0.04);
+  g.tile(T.mqWC).color(0xffffff); g.box(0, 3.25, 0.9, 1.6, 0.8, 0.08, '', { E: T.white, W: T.white, U: T.white, D: T.white, S: T.mqWC });
+  g.pop(); addBox(x, z, 1.0, 1.0, yaw, y + 3, y - 2); AVOID.push({ x0: x - 2, z0: z - 2, x1: x + 2, z1: z + 2 });
+  const w = Object.assign({ x, z, yaw, y, dx: x + Math.sin(yaw) * 1.6, dz: z + Math.cos(yaw) * 1.6, i: WCS.length }, extra || {}); WCS.push(w); return w;
+}
+function wcFree(x, z, door) {
+  if (inWater(x, z) || groundY(x, z) < SEA + 0.4 || !clearAt(x, z, 1.7) || roadEdgeDist(x, z) < 1.6) return false;
+  if (door && (inWater(door[0], door[1]) || !clearAt(door[0], door[1], 0.6))) return false;
+  const y = groundY(x, z); for (const [a, b] of [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]]) if (Math.abs(groundY(x + a, z + b) - y) > 0.5) return false;
+  for (const w of WCS) if (Math.hypot(w.x - x, w.z - z) < 12) return false;
+  return true;
+}
+function placeToilets() {
+  // round the back of every bia hơi, with the door facing the stall
+  BIA.forEach((b, i) => {
+    const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+    for (const [lx, lz] of [[0, -4.4], [2.2, -4.4], [-2.2, -4.4], [0, -5.6], [3.6, -3.2], [-3.6, -3.2]]) {
+      const x = b.x + lx * c + lz * s, z = b.z - lx * s + lz * c, dx = x + s * 1.6, dz = z + c * 1.6;
+      if (wcFree(x, z, [dx, dz])) { b.wc = wcCabin(x, z, b.yaw, { bia: i }); break; }
+    }
+  });
+  // and one in the middle of every town and village, facing the nearest road
+  const rng = RNG(7311), towns = LAND.filter(l => /village|Market|Seaside city|Harbour|Fishing|Island market|The old alleys/i.test(l.en));
+  for (const t of towns) {
+    let ok = null; for (let k = 0; k < 200 && !ok; k++) { const a = k * 2.39996 + rng() * 0.3, d = 4 + Math.sqrt(k) * 3, px = t.x + Math.sin(a) * d, pz = t.z + Math.cos(a) * d; if (roadEdgeDist(px, pz) < 2.4 || roadEdgeDist(px, pz) > 14) continue; if (wcFree(px, pz)) ok = [px, pz]; }
+    if (!ok) continue; const nr = nearestRoad(ok[0], ok[1], 60), yaw = nr ? (() => { const o = edgePos(nr.e, nr.s, 0, { x: 0, z: 0, yaw: 0 }); return Math.atan2(o.x - ok[0], o.z - ok[1]); })() : rng() * TAU;
+    wcCabin(ok[0], ok[1], yaw, { town: t.en });
+  }
+}
+const _placeBiaTOM = placeBia;
+placeBia = function () { _placeBiaTOM.apply(this, arguments); placeToilets(); };
+
+// ---------- the people ----------
+CAST.tom = { f: 7, beard: 0x2a1e16, shirt: 0x5a4a3a, front: 0x8a7a62, tie: 0x8a2a2a, collar: 0x4a3a2a, sleeve: 'long', pants: 0x2a2a30, hat: 'cap', hatC: 0x24262a, fat: 1.06, shoes: 0x1a1612 };
+const TOM_KIDS = [
+  [ST('Pili', 'Mít'), { f: 9, shirt: 0xf4f4f0, skirt: 0x2c3a6a, pants: 0x2c3a6a, collar: 0xd8202a, scale: 0.58, hat: 'cap', hatC: 0xf2c230 }],
+  [ST('Pepe', 'Bơ'), { f: 20, shirt: 0xf4f4f0, pants: 0x2c3a6a, shorts: true, collar: 0xd8202a, scale: 0.56 }],
+  [ST('Nico', 'Cốm'), { f: 10, shirt: 0xf4f4f0, pants: 0x2c3a6a, shorts: true, collar: 0xd8202a, scale: 0.6, hat: 'cap', hatC: 0xf2c230 }],
+  [ST('Bea', 'Tũn'), { f: 16, shirt: 0xf4f4f0, skirt: 0x2c3a6a, pants: 0x2c3a6a, collar: 0xd8202a, scale: 0.57 }],
+  [ST('Leo', 'Xoài'), { f: 12, shirt: 0xf4f4f0, pants: 0x2c3a6a, shorts: true, collar: 0xd8202a, scale: 0.58, hat: 'cap', hatC: 0xf2c230 }],
+  [ST('Sara', 'Bắp'), { f: 13, shirt: 0xf4f4f0, skirt: 0x2c3a6a, pants: 0x2c3a6a, collar: 0xd8202a, scale: 0.57, hat: 'cap', hatC: 0xf2c230 }],
+  [ST('Iker', 'Gạo'), { f: 18, shirt: 0xf4f4f0, pants: 0x2c3a6a, shorts: true, collar: 0xd8202a, scale: 0.6 }],
+  [ST('Noa', 'Ốc'), { f: 6, shirt: 0xf4f4f0, skirt: 0x2c3a6a, pants: 0x2c3a6a, collar: 0xd8202a, scale: 0.56, hat: 'cap', hatC: 0xf2c230 }],
+  [ST('Dani', 'Bông'), { f: 17, shirt: 0xf4f4f0, pants: 0x2c3a6a, shorts: true, collar: 0xd8202a, scale: 0.58 }],
+  [ST('Vega', 'Sóc'), { f: 19, shirt: 0xf4f4f0, skirt: 0x2c3a6a, pants: 0x2c3a6a, collar: 0xd8202a, scale: 0.57, hat: 'cap', hatC: 0xf2c230 }]
+];
+TOM_KIDS.forEach(([n, c], i) => { CAST['tomKid' + i] = c; SPEAKER[n] = 'tomKid' + i; });
+SPEAKER.Tom = 'tom';
+const KIDN = i => TOM_KIDS[i][0];
+// the seven missions: what kind, where, which children
+const TOM_M = [
+  { k: 'hide', at: 'Market', kids: [0] },
+  { k: 'ask', at: 'Harbour', kids: [1] },
+  { k: 'chase', at: 'Noodle village', kids: [2] },
+  { k: 'hide', at: 'Flower village', kids: [3, 4] },
+  { k: 'ask', at: 'Pottery village', kids: [5, 6] },
+  { k: 'chase', at: 'Fishing village', kids: [7, 8] },
+  { k: 'knock', at: 'Market', kids: [9] }
+];
+const tomF = () => G.flags.tom || (G.flags.tom = { m: 0, met: 0, home: -1 });
+const tomPlace = m => { const l = LAND.find(q => q.en === m.at) || { x: 0, z: -10 }; return { x: l.x, z: l.z, vi: l.vi, en: l.en }; };
+const wcNear = (x, z, skip) => WCS.filter(w => !(skip && skip.includes(w.i))).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+const tomSchool = () => TOM.school || (TOM.school = m4School());
+function tomHomeWC() {
+  const f = tomF(); if (f.home >= 0 && WCS[f.home]) return WCS[f.home];
+  if (TOM.home < 0) { const t = WCS.find(w => w.town === 'Market') || wcNear(0, -10)[0]; TOM.home = t ? t.i : 0; }
+  return WCS[TOM.home];
+}
+const _initCastTOM = initCast;
+initCast = function () {
+  _initCastTOM.apply(this, arguments);
+  const n = addNPC('tom', 'tom', 'Tom', { x: 0, z: 0, yaw: 0 }, 'idle', false); n.en = 'Tom'; n.mute = true; n.a.shifty = true;
+  TOM_KIDS.forEach(([nm], i) => { const k = addNPC('tomKid' + i, 'tomKid' + i, nm, { x: 0, z: 0, yaw: 0 }, 'idle', false); k.en = nm; k.mute = true; });
+  TOM.st = 0; TOM.kids = []; TOM.rem = {}; tomIdle();
+};
+// after the tenth child Tom waits at the school, without his secrets
+function tomIdle() {
+  const n = NPCS.tom; if (!n) return; if (tomF().m >= TOM_M.length) { const s = tomSchool(); placeNPC('tom', s.x + 2.2, s.z + 1.2, 0.4 + Math.PI, 'idle'); n.on = true; } else n.on = false;
+}
+// he looks over his shoulder all the time
+const _poseActorTOM = poseActor;
+poseActor = function (a, dt) {
+  _poseActorTOM(a, dt);
+  if (a.shifty && !a.rag) { const T = a.rig.tgt, w = Math.tanh(Math.sin(a.t * 0.8 + Math.sin(a.t * 0.31) * 2) * 5) * 0.6; T[B.HEAD * 3 + 1] += w; T[B.HEAD * 3] += 0.12; }
+};
+
+// ---------- lines ----------
+const TL = (who, es, vi, en) => [who, ST(es, vi), en];
+const TOM_LINES = {
+  knock: () => [TL(ME, '¿Hola? ¿Hay alguien?', 'Xin chào? Có ai trong đó không?', 'Hello? Is anyone there?'), TL('Tom', 'Shh... Habla bajo.', 'Suỵt... Nói nhỏ thôi.', 'Shh... Keep your voice down.'), TL('Tom', 'Me llamo Tom. Busco niños.', 'Tôi tên là Tom. Tôi đang tìm trẻ con.', 'My name is Tom. I am looking for children.')],
+  asks: () => [
+    [ST('¿Niños? ¿Por qué?', 'Trẻ con? Tại sao?'), 'Children? Why?', TL('Tom', 'Eso es un secreto.', 'Đó là bí mật.', 'That is a secret.')],
+    [ST('¿Quién eres?', 'Chú là ai?'), 'Who are you?', TL('Tom', 'Un amigo. Más o menos.', 'Một người bạn. Kiểu vậy.', 'A friend. More or less.')],
+    [ST('¿Por qué llevas gafas de sol en un baño?', 'Sao chú đeo kính râm trong nhà vệ sinh?'), 'Why are you wearing sunglasses in a toilet?', TL('Tom', 'Yo no hago preguntas. Tú tampoco.', 'Tôi không hỏi gì. Bạn cũng đừng hỏi.', "I don't ask questions. Neither do you.")]
+  ],
+  deal: () => [TL('Tom', 'Tengo una lista. Diez niños. Te pago treinta monedas por cada niño.', 'Tôi có một danh sách. Mười đứa trẻ. Tôi trả ba mươi đồng mỗi đứa.', 'I have a list. Ten children. I will pay you thirty coins for each child.'), TL('Tom', 'No llames a la policía. ¿Vale?', 'Đừng gọi công an. Được chứ?', "Don't call the police. OK?")],
+  resume: () => [TL(ME, '¿Hola? ¿Hay alguien?', 'Xin chào? Có ai trong đó không?', 'Hello? Is anyone there?'), TL('Tom', 'Shh... Soy yo. Vamos.', 'Suỵt... Tôi đây. Đi thôi.', "Shh... It's me. Let's go.")],
+  start: [
+    () => [TL('Tom', 'El primero está cerca del mercado. Se esconde muy bien.', 'Đứa đầu tiên ở gần chợ. Nó trốn rất giỏi.', 'The first one is near the market. They hide very well.')],
+    () => [TL('Tom', 'El segundo está cerca del mar. Pregunta en la cervecería. Yo no hablo con nadie.', 'Đứa thứ hai ở gần biển. Hỏi ở quán bia. Tôi không nói chuyện với ai.', "The second one is near the sea. Ask at the beer stall. I don't talk to anyone.")],
+    () => [TL('Tom', 'El tercero está en un pueblo. Cuidado: corre mucho.', 'Đứa thứ ba ở một làng. Cẩn thận: nó chạy nhanh lắm.', 'The third one is in a village. Careful: they run a lot.')],
+    () => [TL('Tom', 'Ahora dos. En un pueblo con muchas flores. Se esconden.', 'Bây giờ là hai đứa. Ở một làng có nhiều hoa. Chúng trốn.', 'Now two. In a village with lots of flowers. They are hiding.')],
+    () => [TL('Tom', 'Dos más. Pregunta en la cervecería. Y no digas mi nombre.', 'Thêm hai đứa nữa. Hỏi ở quán bia. Và đừng nói tên tôi.', "Two more. Ask at the beer stall. And don't say my name.")],
+    () => [TL('Tom', 'Dos niños en un pueblo del mar. Corren mucho. Yo no corro.', 'Hai đứa ở một làng biển. Chúng chạy nhanh lắm. Tôi không chạy.', "Two children in a seaside village. They run a lot. I don't run.")],
+    () => [TL('Tom', 'El último es el más listo. Se esconde en un baño. Llama a cada puerta.', 'Đứa cuối cùng thông minh nhất. Nó trốn trong nhà vệ sinh. Gõ cửa từng cái.', 'The last one is the cleverest. They are hiding in a toilet. Knock on every door.')]
+  ],
+  mutter: [
+    ['No digas mi nombre a nadie.', 'Đừng nói tên tôi với ai.', "Don't tell anyone my name."],
+    ['¿Hay policías aquí? Mejor no.', 'Ở đây có công an không? Thôi.', 'Are there police here? Better not.'],
+    ['No me mires así.', 'Đừng nhìn tôi như thế.', "Don't look at me like that."],
+    ['Yo no estoy aquí. ¿Vale?', 'Tôi không có ở đây. Được chứ?', "I'm not here. OK?"],
+    ['Mejor no preguntes.', 'Đừng hỏi thì hơn.', 'Better not to ask.'],
+    ['Me gustan los baños públicos. Son tranquilos.', 'Tôi thích nhà vệ sinh công cộng. Yên tĩnh.', 'I like public toilets. They are quiet.'],
+    ['Tengo un plan. No es un buen plan.', 'Tôi có một kế hoạch. Không phải kế hoạch hay.', 'I have a plan. It is not a good plan.']
+  ],
+  hot: ['¡Caliente, caliente!', 'Gần rồi, gần lắm!', 'Hot, hot! (very close)'], warm: ['Caliente...', 'Gần rồi...', 'Warm... (closer)'], cold: ['Frío, frío...', 'Xa rồi, xa rồi...', 'Cold, cold... (further away)'],
+  found: i => [TL(KIDN(i), '¡Ay! ¡Me has encontrado!', 'Á! Chú tìm thấy cháu rồi!', "Oh! You've found me!"), TL(KIDN(i), '¡Es él! ¡No quiero volver!', 'Là ông ấy! Cháu không muốn về!', "It's him! I don't want to go back!"), TL('Tom', 'Dile algo bonito.', 'Nói gì đó dễ nghe đi.', 'Say something nice to them.')],
+  runs: i => [TL(KIDN(i), '¡Es él! ¡Corre!', 'Là ông ấy! Chạy đi!', "It's him! Run!")],
+  caught: i => [TL(KIDN(i), '¡Vale, vale! Estoy cansado.', 'Thôi, thôi! Cháu mệt rồi.', "OK, OK! I'm tired."), TL('Tom', 'Dile algo bonito.', 'Nói gì đó dễ nghe đi.', 'Say something nice to them.')],
+  ask: two => [TL(ME, two ? 'Perdone, ¿ha visto a dos niños?' : 'Perdone, ¿ha visto a un niño?', two ? 'Chú ơi, chú có thấy hai đứa trẻ không?' : 'Chú ơi, chú có thấy một đứa trẻ không?', two ? 'Excuse me, have you seen two children?' : 'Excuse me, have you seen a child?'),
+    TL(ST('El señor de la cerveza', 'Chú bán bia'), 'Sí. Está en el baño, detrás. Hace una hora.', 'Có. Ở trong nhà vệ sinh, đằng sau. Một tiếng rồi.', 'Yes. In the toilet, round the back. An hour ago.'),
+    TL(ST('El señor de la cerveza', 'Chú bán bia'), '¿Y ese señor? No me gusta.', 'Còn ông kia? Tôi không thích ông ta.', "And that man? I don't like him."), TL('Tom', 'Nadie me quiere.', 'Không ai thích tôi.', 'Nobody likes me.')],
+  inside: kids => [TL(ME, '¿Hay alguien?', 'Có ai trong đó không?', 'Is anyone there?'), TL(KIDN(kids[0]), '¡No hay nadie!', 'Không có ai cả!', "There's nobody here!"), TL('Tom', 'Sal. Te veo los zapatos.', 'Ra đây. Tôi thấy giày của cháu rồi.', 'Come out. I can see your shoes.'),
+    TL(KIDN(kids[kids.length - 1]), kids.length > 1 ? '¡Somos dos! ¡No queremos volver!' : '¡Es él! ¡No quiero volver!', kids.length > 1 ? 'Hai đứa cháu! Không muốn về đâu!' : 'Là ông ấy! Cháu không muốn về!', kids.length > 1 ? "There are two of us! We don't want to go back!" : "It's him! I don't want to go back!"), TL('Tom', 'Dile algo bonito.', 'Nói gì đó dễ nghe đi.', 'Say something nice to them.')],
+  busy: ['¡Ocupado!', 'Có người!', 'Occupied!'], notHim: ['No es él. Otro baño.', 'Không phải nó. Nhà vệ sinh khác.', "That's not them. Another toilet."],
+  ok: i => [TL(KIDN(i), 'Vale. Voy contigo.', 'Thôi được. Cháu đi với chú.', "OK. I'll come with you.")],
+  school: [
+    () => [TL(TEACHER, '¡Gracias! ¿Y ese hombre? ¿Quién es?', 'Cảm ơn! Còn ông kia? Ông ấy là ai?', 'Thank you! And that man? Who is he?'), TL('Tom', 'Nadie. Yo no estoy aquí.', 'Không ai cả. Tôi không có ở đây.', "Nobody. I'm not here.")],
+    () => [TL(TEACHER, '¡Otro niño! ¿Por qué lleva gafas de sol ese señor?', 'Thêm một em! Sao ông kia đeo kính râm?', 'Another child! Why is that man wearing sunglasses?'), TL('Tom', 'Por el sol.', 'Vì nắng.', 'Because of the sun.')],
+    () => [TL(TEACHER, '¡Gracias! Ese señor me da miedo.', 'Cảm ơn! Ông kia làm tôi sợ.', 'Thank you! That man scares me.'), TL('Tom', 'A mí también.', 'Tôi cũng vậy.', 'Me too.')],
+    () => [TL(TEACHER, '¡Dos más! ¡Qué bien!', 'Thêm hai em nữa! Tốt quá!', 'Two more! How nice!')],
+    () => [TL(TEACHER, '¡Muy bien! Pero ese hombre... ¿lo conozco?', 'Tốt lắm! Nhưng ông kia... tôi có biết không nhỉ?', 'Very good! But that man... do I know him?'), TL('Tom', 'No. Nunca. Adiós.', 'Không. Không bao giờ. Tạm biệt.', 'No. Never. Goodbye.')],
+    () => [TL(TEACHER, '¡Dos más! Gracias.', 'Thêm hai em nữa! Cảm ơn.', 'Two more! Thank you.')]
+  ],
+  reveal: [
+    () => [TL('Tom', 'Uno. Bien. Tengo una lista con diez nombres.', 'Một. Tốt. Tôi có một danh sách mười cái tên.', 'One. Good. I have a list with ten names.'), TL(ME, '¿Una lista? ¿Por qué?', 'Danh sách? Tại sao?', 'A list? Why?'), TL('Tom', 'Mejor no preguntes.', 'Đừng hỏi thì hơn.', 'Better not to ask.')],
+    () => [TL('Tom', 'Los niños me conocen. Pero cuando me ven, corren.', 'Bọn trẻ biết tôi. Nhưng thấy tôi là chúng chạy.', 'The children know me. But when they see me, they run.')],
+    () => [TL('Tom', 'Tengo una oficina grande. Y una campana.', 'Tôi có một văn phòng to. Và một cái chuông.', 'I have a big office. And a bell.'), TL(ME, '¿Una campana?', 'Cái chuông?', 'A bell?'), TL('Tom', 'Para... cosas.', 'Để... làm việc.', 'For... things.')],
+    () => [TL('Tom', 'Todos los días hablo con sus padres. Los padres no me quieren mucho.', 'Ngày nào tôi cũng nói chuyện với bố mẹ chúng. Bố mẹ chúng không thích tôi lắm.', "Every day I talk to their parents. The parents don't like me much.")],
+    () => [TL('Tom', 'Hoy era un día especial. Un autobús, un museo... y yo, solo.', 'Hôm nay là ngày đặc biệt. Một xe buýt, một bảo tàng... và tôi, một mình.', 'Today was a special day. A bus, a museum... and me, alone.')],
+    () => [TL('Tom', 'Tengo una regla. Y una pizarra. Y mucha paciencia.', 'Tôi có một cái thước. Và một cái bảng. Và rất nhiều kiên nhẫn.', 'I have a ruler. And a blackboard. And a lot of patience.')],
+    () => [TL('Tom', 'Diez. ¡Todos! Ahora te digo la verdad.', 'Mười. Đủ rồi! Bây giờ tôi nói sự thật.', 'Ten. All of them! Now I will tell you the truth.'),
+      TL('Tom', 'Soy el director de esta escuela.', 'Tôi là hiệu trưởng trường này.', 'I am the head teacher of this school.'),
+      TL('Tom', 'Hoy fuimos al museo. Diez niños se escaparon del autobús.', 'Hôm nay cả trường đi bảo tàng. Mười đứa trốn khỏi xe buýt.', 'Today we went to the museum. Ten children ran away from the bus.'),
+      TL(ME, '¿Y las gafas de sol?', 'Thế còn kính râm?', 'And the sunglasses?'), TL('Tom', 'Tengo los ojos rojos. Mucho trabajo, poco dormir.', 'Mắt tôi đỏ. Làm nhiều, ngủ ít.', 'My eyes are red. Lots of work, not much sleep.'),
+      TL(ME, '¿Y el baño público?', 'Thế còn nhà vệ sinh công cộng?', 'And the public toilet?'), TL('Tom', 'Es el único lugar tranquilo. Los niños no me buscan allí.', 'Đó là chỗ yên tĩnh duy nhất. Bọn trẻ không tìm tôi ở đó.', "It's the only quiet place. The children don't look for me there."),
+      TL('Tom', '¿Qué pensabas? ¿Que era un hombre malo?', 'Bạn nghĩ gì? Nghĩ tôi là người xấu à?', 'What did you think? That I was a bad man?'), TL('Tom', '¡Ja, ja! Todos piensan eso. Toma: doscientas monedas.', 'Ha ha! Ai cũng nghĩ vậy. Cầm lấy: hai trăm đồng.', 'Ha ha! Everyone thinks that. Here you are: two hundred coins.'),
+      TL(TEACHER, '¡Señor director! No le conocía con esas gafas.', 'Thầy hiệu trưởng! Em không nhận ra thầy với cái kính đó.', "Head teacher! I didn't recognise you in those glasses.")]
+  ],
+  after: [TL('Tom', 'Gracias otra vez, amigo. Ahora, ¡a clase!', 'Cảm ơn bạn lần nữa. Bây giờ, vào lớp!', 'Thanks again, my friend. Now, to class!')],
+  wait: [TL('Tom', 'Vale. Te espero aquí, en el baño.', 'Được. Tôi chờ bạn ở đây, trong nhà vệ sinh.', "OK. I'll wait for you here, in the toilet.")]
+};
+
+// ---------- talking ----------
+function tomAskCard(left, done) {
+  const A = TOM_LINES.asks();
+  openOv(`<div class="card story"><div class="eyebrow">${L('What do you say?', ST('¿Qué dices?', 'Bạn nói gì?'))}</div>
+    <div class="col" style="display:flex;flex-direction:column;gap:8px">${A.map((q, i) => left.includes(i) ? `<button class="btn" data-q="${i}">${glossHTML(q[0])}<br><span class="en" style="font-size:12px">${esc(q[1])}</span></button>` : '').join('')}
+    <button class="btn pri" id="tomOk">${glossHTML(ST('Vale. Vamos.', 'Được. Đi thôi.'))}<br><span class="en" style="font-size:12px">OK. Let's go.</span></button></div></div>`);
+  wireTrans(ov);
+  ov.querySelectorAll('[data-q]').forEach(b => b.onclick = e => { if (e.target.closest('.w')) return; const i = +b.dataset.q, q = A[i]; closeOv(); dialog([[ME, q[0], q[1]], q[2]], () => tomAskCard(left.filter(x => x !== i), done)); });
+  $('#tomOk').onclick = e => { if (e.target.closest('.w')) return; closeOv(); done(); };
+}
+function tomKnockHome() {
+  if (G.ov || TOM.st) return; const f = tomF();
+  SFX.play('tap'); setTimeout(() => SFX.play('tap'), 180);
+  if (!f.met) { dialog(TOM_LINES.knock(), () => tomAskCard([0, 1, 2], () => dialog(TOM_LINES.deal(), () => { f.met = 1; tomGo(); }))); return; }
+  dialog(TOM_LINES.resume(), tomGo);
+}
+// Tom steps out of the toilet and the current mission starts again from the beginning
+function tomGo() {
+  const f = tomF(), w = tomHomeWC(), n = NPCS.tom; n.on = false; const a = n.a; a.x = w.dx; a.z = w.dz; a.y = groundY(a.x, a.z); a.yaw = w.yaw; a.rag = null;
+  TOM.st = 1; f.home = -1; tomMission(true); saveGame();
+}
+function tomMission(talk) {
+  const f = tomF(), m = TOM_M[f.m]; if (!m) return; TOM.ph = 'find'; TOM.asked = false; TOM.knocked = {}; TOM.hintT = 3; TOM.lastD = 0;
+  const pl = tomPlace(m), near = wcNear(pl.x, pl.z, [tomHomeWC().i]);
+  TOM.kids = m.kids.map((ci, j) => ({ ci, st: 'hid', a: NPCS['tomKid' + ci].a, x: 0, z: 0, run: 0 }));
+  if (m.k === 'hide') TOM.kids.forEach((k, j) => { const w = near[j] || near[0]; const c = Math.cos(w.yaw), s = Math.sin(w.yaw); k.x = w.x - s * 1.7 + c * 0.5; k.z = w.z - c * 1.7 - s * 0.5; k.yaw = w.yaw + Math.PI; });
+  if (m.k === 'chase') TOM.kids.forEach((k, j) => { const w = near[j] || near[0]; k.x = w.dx + Math.sin(w.yaw) * 2.5 + j; k.z = w.dz + Math.cos(w.yaw) * 2.5; k.yaw = w.yaw; k.st = 'wait'; });
+  if (m.k === 'ask') { const b = BIA.filter(q => q.wc).sort((p, q) => Math.hypot(p.x - pl.x, p.z - pl.z) - Math.hypot(q.x - pl.x, q.z - pl.z))[0]; TOM.bia = b; TOM.kids.forEach(k => { k.st = 'in'; k.wc = b.wc; }); }
+  if (m.k === 'knock') { const c = wcNear(pl.x, pl.z, [tomHomeWC().i]).slice(0, 4); TOM.cands = c; const w = c[Math.min(2, c.length - 1)]; TOM.kids.forEach(k => { k.st = 'in'; k.wc = w; }); }
+  for (const k of TOM.kids) { const a = k.a; a.x = k.x || (k.wc ? k.wc.x : 0); a.z = k.z || (k.wc ? k.wc.z : 0); a.y = groundY(a.x, a.z); a.yaw = k.yaw || 0; a.rag = null; a.roll = a.pitch = 0; }
+  if (talk) dialog(TOM_LINES.start[f.m](), () => toast(ST('Sigue la flecha. Tom va contigo.', 'Đi theo mũi tên. Tom đi cùng bạn.'), 'Follow the arrow. Tom comes with you.', 'good'));
+}
+// persuade a found child with one question, then they come along
+function tomPersuade(k, lines) {
+  k.st = 'talk';
+  dialog(lines, () => runQs(quickItems(1), { title: L('Talk them round', ST('Convence al niño', 'Thuyết phục bé')), sub: L('Answer one question to persuade them.', ST('Contesta una pregunta.', 'Trả lời một câu hỏi.')) }, () => {
+    closeOv(); k.st = 'follow'; SFX.play('ok'); dialog(TOM_LINES.ok(k.ci), () => tomCheckAll());
+  }));
+}
+function tomCheckAll() {
+  if (TOM.kids.every(k => k.st === 'follow')) { TOM.ph = 'take'; toast(ST('Lleva a los niños a la escuela.', 'Đưa bọn trẻ về trường.'), 'Take the children to the school.', 'good'); }
+}
+function tomFound(k) { if (G.ov || k.st !== 'hid') return; SFX.play('ok'); tomPersuade(k, TOM_LINES.found(k.ci)); }
+function tomKnock(w) {
+  if (G.ov) return; SFX.play('tap'); setTimeout(() => SFX.play('tap'), 180);
+  const inK = TOM.kids.filter(k => k.st === 'in' && k.wc === w);
+  if (!inK.length) { TOM.knocked[w.i] = 1; dialog([TL(ME, '¿Hay alguien?', 'Có ai trong đó không?', 'Is anyone there?'), ['?', ST(...TOM_LINES.busy.slice(0, 2)), TOM_LINES.busy[2]], ['Tom', ST(...TOM_LINES.notHim.slice(0, 2)), TOM_LINES.notHim[2]]]); return; }
+  inK.forEach((k, j) => { const a = k.a; a.x = w.dx + j * 0.7; a.z = w.dz; a.y = groundY(a.x, a.z); a.yaw = w.yaw; k.st = 'talk'; });
+  dialog(TOM_LINES.inside(inK.map(k => k.ci)), () => { inK.forEach(k => k.st = 'follow'); runQs(quickItems(inK.length), { title: L('Talk them round', ST('Convence a los niños', 'Thuyết phục bọn trẻ')), sub: L('Answer the questions to persuade them.', ST('Contesta las preguntas.', 'Trả lời các câu hỏi.')) }, () => { closeOv(); SFX.play('ok'); dialog(TOM_LINES.ok(inK[0].ci), tomCheckAll); }); });
+}
+function tomAsk() { if (G.ov || TOM.asked) return; TOM.asked = true; dialog(TOM_LINES.ask(TOM.kids.length > 1), () => toast(ST('Llama a la puerta del baño.', 'Gõ cửa nhà vệ sinh.'), 'Knock on the toilet door.', 'good')); }
+function tomDeliver() {
+  if (G.ov) return; const f = tomF(), m = f.m, n = TOM.kids.length, pay = 30 * n;
+  for (const k of TOM.kids) k.st = 'gone'; TOM.kids = []; f.n = (f.n || 0) + n; f.m++;
+  addCoins(pay); toast(`+${pay} 🪙`, `+${pay} coins`, 'good');
+  if (NET.on) NET.share({ t: 'tomk', n: f.n, who: NET.name });
+  const last = f.m >= TOM_M.length, lines = (last ? [] : TOM_LINES.school[m]()).concat(TOM_LINES.reveal[m]());
+  dialog(lines, () => {
+    if (last) { addCoins(200); toast('+200 🪙', '+200 coins', 'good'); TOM.st = 0; tomIdle(); saveGame(); return; }
+    saveGame(); tomMission(true);
+  });
+}
+function wcUse() { SFX.play('whoosh'); P.hp = Math.min(hpMax(), P.hp + 10); toast(ST('Usas el baño. ¡Qué alivio!', 'Bạn đi vệ sinh. Nhẹ cả người!'), 'You use the toilet. What a relief!', 'good'); }
+// with Tom along (and no child with you), the toilet door also lets you leave him there to wait
+function wcMenu(w) {
+  if (G.ov) return; if (!(TOM.st && TOM.ph === 'find' && !TOM.kids.some(k => k.st === 'follow' || k.st === 'run' || k.st === 'talk'))) return wcUse();
+  openOv(`<div class="card story"><div class="eyebrow">${L('Public toilet', ST('Baño público', 'Nhà vệ sinh công cộng'))}</div><div class="col" style="display:flex;flex-direction:column;gap:8px">
+    <button class="btn" id="wcU">🚽 ${glossHTML(ST('Usar el baño', 'Dùng nhà vệ sinh'))}<br><span class="en" style="font-size:12px">Use the toilet</span></button>
+    <button class="btn" id="wcL">🕶️ ${glossHTML(ST('Dejar a Tom aquí', 'Để Tom ở lại đây'))}<br><span class="en" style="font-size:12px">Leave Tom here (knock to get him back)</span></button>
+    <button class="btn pri" id="wcX">${L('Back', ST('Volver', 'Quay lại'))}</button></div></div>`);
+  wireTrans(ov); $('#wcU').onclick = e => { if (e.target.closest('.w')) return; closeOv(); wcUse(); }; $('#wcL').onclick = e => { if (e.target.closest('.w')) return; closeOv(); tomLeave(w); }; $('#wcX').onclick = closeOv;
+}
+// leave Tom waiting in any toilet; knock there to pick him up again
+function tomLeave(w) { if (G.ov) return; dialog(TOM_LINES.wait, () => { TOM.st = 0; TOM.kids = []; const f = tomF(); f.home = w.i; saveGame(); }); }
+
+// ---------- what you can do near a toilet, Tom and the children ----------
+EXTRA_IA.push(add => {
+  if (G.mode !== 'play' || !WCS.length) return; const f = tomF(), home = tomHomeWC();
+  for (const w of WCS) {
+    if (Math.abs(w.dx - P.x) > 5 || Math.abs(w.dz - P.z) > 5) continue;
+    if (P.veh) continue;
+    if (!TOM.st && f.m < TOM_M.length && w === home) { add('x', w.dx, w.dz, 2.4, ST('Llamar a la puerta', 'Gõ cửa'), 'Knock on the door', tomKnockHome, true, 3); continue; }
+    if (TOM.st && TOM.ph === 'find') {
+      const m = TOM_M[f.m];
+      if ((m.k === 'ask' && TOM.asked && TOM.kids.some(k => k.st === 'in' && k.wc === w)) || (m.k === 'knock' && TOM.cands.includes(w) && !TOM.knocked[w.i])) { add('x', w.dx, w.dz, 2.4, ST('Llamar a la puerta', 'Gõ cửa'), 'Knock on the door', () => tomKnock(w), true, 3); continue; }
+    }
+    add('x', w.dx, w.dz, 2.0, ST('Usar el baño', 'Dùng nhà vệ sinh'), 'Use the toilet', () => wcMenu(w), true, 0.5);
+  }
+  if (!TOM.st) { const n = NPCS.tom; if (n && n.on && pdist(n.a.x, n.a.z) < 5) add('x', n.a.x, n.a.z, 2.3, ST('Hablar con Tom', 'Nói chuyện với Tom'), 'Talk to Tom', () => dialog(TOM_LINES.after), true, 3); return; }
+  if (TOM.ph === 'find') {
+    const m = TOM_M[f.m];
+    if (m.k === 'hide') for (const k of TOM.kids) if (k.st === 'hid' && pdist(k.a.x, k.a.z) < 4) add('x', k.a.x, k.a.z, 2.5, ST(`Hablar con ${KIDN(k.ci)}`, `Nói chuyện với ${KIDN(k.ci)}`), `Talk to ${TOM_KIDS[k.ci][0]}`, () => tomFound(k), true, 4);
+    if (m.k === 'ask' && !TOM.asked && TOM.bia && !P.veh && pdist(TOM.bia.vx, TOM.bia.vz) < 4) add('x', TOM.bia.vx, TOM.bia.vz, 2.4, ST('Preguntar por el niño', 'Hỏi về đứa trẻ'), 'Ask about the child', tomAsk, true, 4);
+  }
+  if (TOM.ph === 'take') { const s = tomSchool(); if (pdist(s.x, s.z) < 12) add('x', s.x, s.z, 12, ST('Dejar a los niños en la escuela', 'Đưa bọn trẻ vào trường'), 'Leave the children at the school', tomDeliver, true, 5); }
+});
+const _objectiveTOM = objective;
+objective = function () {
+  if (TOM.st === 1) {
+    const f = tomF(), m = TOM_M[f.m], n = f.n || 0, tag = ` (${n}/10)`;
+    if (TOM.ph === 'take') { const s = tomSchool(); return { vi: ST('Lleva a los niños a la escuela.', 'Đưa bọn trẻ về trường.') + tag, en: 'Take the children to the school.' + tag, t: { x: s.x, z: s.z } }; }
+    const pl = tomPlace(m);
+    if (m.k === 'hide') { const k = TOM.kids.find(q => q.st === 'hid'); const near = k && pdist(k.a.x, k.a.z) < 70; return { vi: ST(near ? 'Busca al niño. Tom dice: frío o caliente.' : 'Ve al pueblo y busca al niño.', near ? 'Tìm đứa trẻ. Tom nói: gần hay xa.' : 'Đến làng và tìm đứa trẻ.') + tag, en: (near ? 'Find the child. Tom says hot or cold.' : 'Go to the village and look for the child.') + tag, t: near ? { x: P.x + Math.sin(P.yaw), z: P.z + Math.cos(P.yaw) } : { x: pl.x, z: pl.z } }; }
+    if (m.k === 'ask') { if (!TOM.asked) return { vi: ST('Pregunta en la cervecería.', 'Hỏi ở quán bia.') + tag, en: 'Ask at the bia hơi stall.' + tag, t: { x: TOM.bia.vx, z: TOM.bia.vz } }; const w = TOM.bia.wc; return { vi: ST('Llama a la puerta del baño.', 'Gõ cửa nhà vệ sinh.') + tag, en: 'Knock on the toilet door.' + tag, t: { x: w.dx, z: w.dz } }; }
+    if (m.k === 'chase') { const k = TOM.kids.find(q => q.st !== 'follow' && q.st !== 'talk') || TOM.kids[0]; return { vi: ST(k.st === 'run' ? `¡Atrapa a ${KIDN(k.ci)}!` : `Busca a ${KIDN(k.ci)}.`, k.st === 'run' ? `Bắt ${KIDN(k.ci)}!` : `Tìm ${KIDN(k.ci)}.`) + tag, en: (k.st === 'run' ? `Catch ${TOM_KIDS[k.ci][0]}!` : `Find ${TOM_KIDS[k.ci][0]}.`) + tag, t: { x: k.a.x, z: k.a.z } }; }
+    if (m.k === 'knock') { const left = TOM.cands.filter(w => !TOM.knocked[w.i]).sort((a, b) => pdist(a.dx, a.dz) - pdist(b.dx, b.dz)); const w = left[0] || TOM.cands[0]; return { vi: ST('Llama a la puerta de cada baño.', 'Gõ cửa từng nhà vệ sinh.') + tag, en: 'Knock on every toilet door.' + tag, t: { x: w.dx, z: w.dz } }; }
+  }
+  return _objectiveTOM();
+};
+// a little blue square for every toilet on the map, and a "?" where Tom is hiding
+const _drawWarMapTOM = drawWarMap;
+drawWarMap = function (c, X, Z, k) {
+  _drawWarMapTOM.apply(this, arguments);
+  c.fillStyle = '#3d7fd0'; c.strokeStyle = '#f4f4f0'; c.lineWidth = 1; for (const w of WCS) { c.fillRect(X(w.x) - 2.5, Z(w.z) - 2.5, 5, 5); c.strokeRect(X(w.x) - 2.5, Z(w.z) - 2.5, 5, 5); }
+  const f = tomF(); if (!TOM.st && f.m < TOM_M.length) { const w = tomHomeWC(); if (w) { c.fillStyle = '#8a4ad8'; c.beginPath(); c.arc(X(w.x), Z(w.z), 7, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.font = '700 11px sans-serif'; c.textAlign = 'center'; c.fillText('?', X(w.x), Z(w.z) + 4); } }
+};
+
+// ---------- every frame: hints, runners, mutters ----------
+const _warLocalTOM = warLocal;
+warLocal = function (dt) {
+  _warLocalTOM(dt);
+  if (TOM.st !== 1 || G.mode !== 'play') return; const f = tomF(), m = TOM_M[f.m]; if (!m) { TOM.st = 0; return; }
+  if (G.ov) return;
+  // Tom mumbles now and then
+  if ((TOM.muttT -= dt) <= 0) { TOM.muttT = 35 + Math.random() * 25; const l = TOM.said++ % TOM_LINES.mutter.length, q = TOM_LINES.mutter[l]; toast('Tom: ' + ST(q[0], q[1]), 'Tom: ' + q[2]); NPCS.tom.a.talkT = 3; }
+  if (TOM.ph !== 'find') return;
+  // hot and cold
+  if (m.k === 'hide') { const k = TOM.kids.find(q => q.st === 'hid'); if (k) { const d = pdist(k.a.x, k.a.z); if (d < 70 && (TOM.hintT -= dt) <= 0) { TOM.hintT = 5; const q = d < 15 ? TOM_LINES.hot : !TOM.lastD || d < TOM.lastD - 0.5 ? TOM_LINES.warm : TOM_LINES.cold; TOM.lastD = d; toast('Tom: ' + ST(q[0], q[1]), 'Tom: ' + q[2], d < 15 ? 'good' : ''); NPCS.tom.a.talkT = 2; } } }
+  // runners: they see Tom, shout and run; after a while they get tired
+  if (m.k === 'chase') for (const k of TOM.kids) {
+    const a = k.a, px = P.veh ? P.veh.x : P.x, pz = P.veh ? P.veh.z : P.z, d = Math.hypot(a.x - px, a.z - pz);
+    if (k.st === 'wait') { if (d < 18 && !TOM.kids.some(q => q.st === 'run')) { k.st = 'run'; k.run = 0; dialogLite(TOM_LINES.runs(k.ci)[0]); } continue; }
+    if (k.st !== 'run') continue;
+    if (P.down) { k.st = 'wait'; continue; }
+    if (d < (P.veh ? 3.2 : 1.8)) { k.st = 'talk'; a.anim = 'idle'; a.speed = 0; if (P.veh) P.veh.v *= 0.2; tomPersuade(k, TOM_LINES.caught(k.ci)); return; }
+    k.run += dt; const sp = d > 60 ? 0 : k.run < 9 ? 5.2 : k.run < 20 ? 3.6 : 2.4;
+    let ang = Math.atan2(a.x - px, a.z - pz) + Math.sin(k.run * 0.7) * 0.5;
+    for (const tr of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6]) { const nx = a.x + Math.sin(ang + tr) * 3, nz = a.z + Math.cos(ang + tr) * 3; if (!inWater(nx, nz) && groundY(nx, nz) > SEA + 0.3 && Math.abs(groundY(nx, nz) - a.y) < 1.6) { ang += tr; break; } }
+    const pos = { x: a.x + Math.sin(ang) * sp * dt, z: a.z + Math.cos(ang) * sp * dt }; resolve(pos, 0.3, a.y, 1.2); a.x = pos.x; a.z = pos.z; a.y = groundY(a.x, a.z); a.yaw = ang; a.speed = sp; a.anim = sp > 4 ? 'run' : sp > 0.2 ? 'walk' : 'hips';
+    if (sp < 3 && Math.random() < dt * 0.6) iconPop(a.x, a.y + 1.2, a.z, 'bang');
+  }
+};
+function dialogLite(l) { toast(l[0] + ': ' + l[1], l[2], 'danger'); }
+
+// ---------- drawing Tom and the children ----------
+function tomFollowSpot(i) { const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), back = 1.0 + i * 0.85, side = i === 0 ? 0.6 : (i % 2 ? -0.5 : 0.5); return { x: P.x - sy * back + cy * side, z: P.z - cy * back - sy * side }; }
+function tomWalk(a, tx, tz, dt, sneaky) {
+  const d = Math.hypot(tx - a.x, tz - a.z);
+  if (d > 25) { a.x = tx; a.z = tz; } else if (d > 0.4) { const sp = Math.min(d * 3, 7) * dt; a.x += (tx - a.x) / d * sp; a.z += (tz - a.z) / d * sp; a.yaw = Math.atan2(tx - a.x, tz - a.z); }
+  a.speed = d > 0.4 ? Math.min(d * 3, 7) : 0; a.anim = a.speed > 4.5 ? 'run' : a.speed > 0.2 ? (sneaky && a.speed < 3.5 ? 'sneak' : 'walk') : 'idle';
+  a.y = groundY(a.x, a.z); if (Math.abs(a.y - P.y) > 3) a.y = P.y; a.roll = a.pitch = 0;
+}
+function tomRide(a, v, i, dt) {   // Tom on the pillion, the children squeezed on behind him (a car hides them inside)
+  seatPassenger(a, v, 0); if (i === 0) { poseActor(a, dt); return true; }
+  if (v.def.kind !== 'bike') return false;
+  a.x -= Math.sin(v.yaw) * 0.42 * i; a.z -= Math.cos(v.yaw) * 0.42 * i; a.y += 0.02; poseActor(a, dt); return true;
+}
+const _jobDrawTOM = jobDraw;
+jobDraw = function (dt) {
+  _jobDrawTOM(dt);
+  if (G.mode !== 'play') return;
+  tomNetDraw(dt);
+  if (TOM.st !== 1) return;
+  const pv = P.veh, rideOK = pv && pv.def && pv.def.seat && pv.def.kind !== 'heli';
+  const team = [NPCS.tom.a].concat(TOM.kids.filter(k => k.st === 'follow').map(k => k.a));
+  team.forEach((a, i) => {
+    if (rideOK) { if (tomRide(a, pv, i, dt)) drawActor(a); return; }
+    const s = tomFollowSpot(i); tomWalk(a, s.x, s.z, dt, i === 0); poseActor(a, dt); drawActor(a);
+  });
+  const t = G.time;
+  for (const k of TOM.kids) {
+    const a = k.a; if (k.st === 'follow' || k.st === 'in' || k.st === 'gone') continue;
+    if (pdist(a.x, a.z) > 90) continue;
+    if (k.st === 'hid') { a.anim = 'squat'; a.speed = 0; if (pdist(a.x, a.z) < 25) a.yaw = Math.atan2(P.x - a.x, P.z - a.z); }
+    else if (k.st === 'wait') { a.anim = 'wave'; a.speed = 0; }
+    else if (k.st === 'talk') { a.anim = 'idle'; a.speed = 0; a.yaw = Math.atan2(P.x - a.x, P.z - a.z); }
+    if (k.st === 'run' || k.st === 'wait') sprite(false, 'arrow', a.x, a.y + 1.9 + Math.sin(t * 5) * 0.15, a.z, 0.8, 255, 80, 60, 1);
+    poseActor(a, dt); drawActor(a);
+  }
+  if (TOM.ph === 'find') { const m = TOM_M[tomF().m];
+    if (m.k === 'ask' && TOM.asked && TOM.bia) drawMarker(TOM.bia.wc.dx, TOM.bia.wc.dz, 1.4, [120, 200, 255]);
+    if (m.k === 'ask' && !TOM.asked && TOM.bia) drawMarker(TOM.bia.vx, TOM.bia.vz, 1.6, [255, 210, 60]);
+    if (m.k === 'knock') for (const w of TOM.cands) if (!TOM.knocked[w.i]) drawMarker(w.dx, w.dz, 1.4, [120, 200, 255]); }
+  if (TOM.ph === 'take') { const s = tomSchool(); drawMarker(s.x, s.z, 4, [120, 255, 140]); }
+  tomNetSend(dt, team, rideOK);
+};
+
+// ---------- online: everyone sees the Tom and the children that walk with each player ----------
+const TOM_AN = ['idle', 'walk', 'run', 'sneak', 'ride', 'sit', 'squat', 'wave', 'hips'];
+function tomNetSend(dt, team, rideOK) {
+  if (!NET.on || (TOM.netT -= dt) > 0) return; TOM.netT = 0.25;
+  const pack = (a, ci) => [ci, Math.round(a.x * 10) / 10, Math.round(a.y * 100) / 100, Math.round(a.z * 10) / 10, Math.round(a.yaw * 100) / 100, Math.max(0, TOM_AN.indexOf(a.anim)), Math.round((a.roll || 0) * 100) / 100];
+  const list = [pack(NPCS.tom.a, -1)];
+  for (const k of TOM.kids) if (k.st !== 'in' && k.st !== 'gone' && !(k.st === 'follow' && P.veh && !rideOK)) list.push(pack(k.a, k.ci));
+  NET.share({ t: 'tomv', p: NET.id, l: list });
+}
+function tomNetRx(m) {
+  if (m.t === 'tomk') { toast(ST(`${m.who} ha encontrado a un niño (${m.n}/10).`, `${m.who} đã tìm thấy một đứa trẻ (${m.n}/10).`), `${m.who} found a child (${m.n}/10).`, 'good'); return; }
+  if (m.p === NET.id) return; const r = TOM.rem[m.p] || (TOM.rem[m.p] = { as: {} }); r.t = G.time; r.l = m.l || [];
+}
+function tomNetDraw(dt) {
+  if (!NET.on) return;
+  for (const pid in TOM.rem) {
+    const r = TOM.rem[pid]; if (G.time - r.t > 2.5 || !NET.players[pid]) { delete TOM.rem[pid]; continue; }
+    for (const [ci, x, y, z, yaw, an, roll] of r.l) {
+      const kind = ci < 0 ? 'tom' : 'tomKid' + ci; let a = r.as[ci]; if (!a) { a = r.as[ci] = newActor(kind, x, z, yaw); a.y = y; if (ci < 0) a.shifty = true; }
+      if (pdist(x, z) > 150) continue; const d = Math.hypot(x - a.x, z - a.z);
+      if (d > 8) { a.x = x; a.z = z; a.y = y; } else { const k = Math.min(1, dt * 8); a.x += (x - a.x) * k; a.z += (z - a.z) * k; a.y += (y - a.y) * k; }
+      a.yaw = yaw; a.anim = TOM_AN[an] || 'idle'; a.speed = Math.min(7, d / 0.25); a.roll = roll || 0; poseActor(a, dt); drawActor(a);
+    }
+  }
+}
+{ const _onGuestTOM = NET.onGuest; NET.onGuest = function (pid, m) { if (m && (m.t === 'tomv' || m.t === 'tomk')) { tomNetRx(m); this.all(m, pid); return; } return _onGuestTOM.apply(this, arguments); };
+  const _onHostTOM = NET.onHost; NET.onHost = function (m) { if (m && (m.t === 'tomv' || m.t === 'tomk')) { tomNetRx(m); return; } return _onHostTOM.apply(this, arguments); }; }
+window.__TOM = { TOM, WCS, TOM_M, TOM_LINES, TOM_KIDS, tomF, tomGo, tomMission, tomKnockHome, tomKnock, tomAsk, tomFound, tomDeliver, tomLeave, tomHomeWC, tomSchool, tomPlace, wcNear, tomNetRx };
 
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
