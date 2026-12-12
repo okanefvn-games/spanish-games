@@ -3593,6 +3593,626 @@ document.addEventListener('pointerdown', () => { for (const id in VOX.auds) { co
 { const _onHostV = NET.onHost; NET.onHost = function (m) { if (m && m.t === 'vro') { VOX.ids = Array.isArray(m.ids) ? m.ids.filter(x => typeof x === 'string') : []; return; } return _onHostV.call(this, m); }; }
 setInterval(voxTick, 330);
 
+// ===================== LANGUAGE FIXES (Dec 2026) =====================
+// O's rule: every word shown in the language being learned can be tapped for English + a simple definition,
+// and questions are asked in that language. LF_DICT adds missing words and fills in missing definitions.
+// "Which word means this?" questions no longer show an English word: they show the word's simple definition
+// in the language being learned (or, if there is none, they ask what the word means instead).
+const LF_DICT = `a|to, at|Indica dirección: "Voy a casa."
+a la derecha|on the right|Al lado de la mano derecha.
+a la izquierda|on the left|Al lado de la mano izquierda.
+abajo|down, below|En un lugar bajo.
+abierta|open (feminine)|No cerrada.
+abre|opens; open! (to you)|Del verbo abrir.
+abren|they open|Del verbo abrir: ellos o ellas abren.
+abres|you open|Del verbo abrir: tú abres.
+abro|I open|Del verbo abrir: yo abro.
+adónde|where to|Preguntas por el lugar donde vas.
+adulta|adult (feminine)|Una mujer que ya no es niña.
+agua|water|Un líquido. Lo bebemos.
+ahora|now|En este momento.
+ajustes|settings|Opciones para cambiar el juego.
+al|to the (a + el)|A + el. "Voy al pueblo."
+al lado|next to it, beside|Muy cerca.
+algo|something|Una cosa. No sabes qué es.
+allí|there|En ese lugar, lejos.
+ametralladora|machine gun|Un arma que dispara muy rápido.
+amuleto|charm, amulet|Un objeto que da buena suerte.
+amuletos|charms|Cosas pequeñas que dan buena suerte.
+ana|Ana (a name)|Un nombre de mujer.
+andar|to walk|Caminar.
+andas|you walk|Del verbo andar.
+anfitrión|host (the player who made the game)|La persona que recibe a los invitados.
+animal|animal|Un ser vivo que no es planta.
+apuntar|to aim|Mirar bien al blanco antes de disparar.
+aquí|here|En este lugar, cerca de mí.
+arma|weapon, gun|Algo para luchar: pistola, cuchillo…
+armas|weapons|Pistolas, rifles, cuchillos…
+armería|armoury|Una tienda de armas.
+arriba|up, above|En un lugar alto.
+así|like this, this way|De esta forma.
+atrás|back, backwards|En la parte de detrás.
+automático|automatic|Funciona solo, sin ayuda.
+ayuda|help; helps|Lo que das a alguien con un problema.
+ayudan|they help|Del verbo ayudar.
+ayudarlo|to help him|Ayudar a él.
+ayudo|I help|Del verbo ayudar: yo ayudo.
+ayúdame|help me!|Del verbo ayudar.
+azules|blue (plural)|Del color del cielo.
+balas|bullets|Lo que dispara una pistola.
+barra espaciadora|space bar|La tecla larga del teclado.
+baño|bathroom|Habitación con ducha y váter.
+bebe|drinks|Del verbo beber.
+beben|they drink|Del verbo beber.
+bebes|you drink|Del verbo beber: tú bebes.
+bebo|I drink|Del verbo beber.
+bien|well, fine|Correcto. Sin problemas.
+blanca|white (feminine)|Del color de la leche.
+blancas|white (feminine plural)|Del color de la leche.
+blancos|white (plural)|Del color de la leche.
+bolsa|bag|Sirve para llevar cosas.
+bomba|bomb|Algo que explota.
+botiquín|medicine cabinet, first-aid kit|Una caja con cosas para curar.
+botones|buttons|Cosas que pulsas con el dedo.
+botón|button|Lo tocas para hacer algo.
+brazo|arm|Parte del cuerpo, entre el hombro y la mano.
+brújula|compass|Te dice dónde está el norte.
+buena|good (feminine)|Lo contrario de "mala".
+buenas|good (feminine plural)|Lo contrario de "malas".
+buenos|good (plural)|Lo contrario de "malos".
+busca|looks for|Del verbo buscar: intentar encontrar.
+buscan|they look for|Del verbo buscar: ellos buscan.
+busco|I look for|Del verbo buscar.
+buuu|boo!|Un ruido para asustar.
+búnker|bunker|Un lugar fuerte, a veces bajo la tierra.
+búscalo|look for it|Busca eso.
+cada|each, every|Todos, uno por uno.
+cada vez|every time|Siempre que pasa algo.
+caen|they fall|Del verbo caer.
+caes|you fall|Vas al suelo sin querer.
+café|coffee|Una bebida negra y caliente.
+calientes|hot (plural)|Con mucho calor.
+calles|streets|Caminos en la ciudad.
+camas|beds|Muebles para dormir.
+cambiar|to change, to switch|Hacer diferente.
+camina|walks|Del verbo caminar.
+caminas|you walk|Del verbo caminar: tú caminas.
+cansada|tired (feminine)|Necesita descansar.
+cansadas|tired (feminine plural)|Sin fuerza, con sueño.
+cansados|tired (plural)|Sin fuerza, con sueño.
+cara|face|La parte de delante de la cabeza.
+cargador|magazine (of a gun)|La parte del arma con las balas.
+cargando|reloading, loading|Metiendo balas o cosas.
+cargar|to load, to reload|Poner balas en el arma.
+cargas|you reload|Del verbo cargar.
+casas|houses|Edificios para vivir.
+cementerio|cemetery, graveyard|Lugar donde están los muertos.
+cerca|near, close|A poca distancia. Lo contrario de "lejos".
+cerrados|closed (plural)|No abiertos.
+cerrarla|to close it|Cerrar eso (por ejemplo, la puerta).
+cielo|sky|Lo azul que hay arriba.
+cierra|closes; close! (to you)|Del verbo cerrar.
+cierran|they close|Del verbo cerrar.
+cierro|I close|Del verbo cerrar: yo cierro.
+ciérrala|close it|Cierra eso (por ejemplo, la puerta).
+clic|click|Pulsar con el ratón o el dedo.
+coche|car|Un vehículo con cuatro ruedas.
+cofre|chest, box|Una caja grande para guardar cosas.
+cofre misterioso|mystery chest|Una caja con algo secreto dentro.
+coge|take! (to you)|Del verbo coger: tomar.
+color|colour|Rojo, azul, verde…
+come|eats|Del verbo comer.
+comedor|dining room|La sala donde comemos.
+comen|they eat|Del verbo comer.
+comes|you eat|Del verbo comer: tú comes.
+comida|food|Lo que comes.
+como|like, as; I eat|Igual que. También: del verbo comer.
+completa|complete, full|Con todo, sin faltar nada.
+compra|buy! (to you)|Del verbo comprar.
+comprado|bought|Del verbo comprar.
+comprar|to buy|Dar dinero por una cosa.
+comprarlo|to buy it|Comprar eso.
+compras|you buy|Del verbo comprar.
+con|with|Juntos. "Té con leche."
+contenta|happy (feminine)|Feliz.
+contentas|happy (feminine plural)|Alegres.
+contentos|happy (plural)|Felices.
+contesta|answer! (to you)|Del verbo contestar: responder.
+contrario|opposite|Lo que es al revés.
+lo contrario de|the opposite of|Lo que es al revés de algo.
+corre|runs; run!|Del verbo correr.
+corren|they run|Del verbo correr.
+corres|you run|Del verbo correr: tú corres.
+corro|I run|Del verbo correr: yo corro.
+cosas|things|Objetos o ideas.
+crees|you believe|Del verbo creer.
+crees en|you believe in|Piensas que es verdad.
+cruz|cross|Una forma: +.
+cuando|when|En el momento que.
+cuchillo|knife|Sirve para cortar.
+cuerpo|body|Cabeza, brazos, piernas…
+cuidado|careful!|Atención. Hay un peligro.
+curarte|to heal yourself|Ponerte bien.
+círculo|circle|Una forma redonda.
+cúrate|heal yourself|Ponte bien.
+da|gives|Del verbo dar.
+dame|give me|Del verbo dar: dámelo a mí.
+dar|to give|Poner algo en la mano de otra persona.
+dar un paso|to take a step|Mover un pie hacia delante.
+de|of, from|"La casa de la abuela" = la casa es de ella.
+de noche|at night|Cuando está oscuro.
+de pie|standing up, on your feet|Sin sentarse.
+dedo|finger|Tienes cinco en cada mano.
+dedos|fingers|Tienes cinco en cada mano.
+dejar de|to stop (doing)|No hacer algo más.
+del|of the (de + el)|De + el. "La casa del tío."
+dentro|inside|En el interior.
+derecha|right (side)|Lo contrario de izquierda.
+derecho|right|Lo contrario de izquierdo.
+descansa|rest! (to you)|Del verbo descansar.
+desde|from|Indica el principio: "desde aquí".
+desliza|slide, swipe! (to you)|Del verbo deslizar: mover el dedo.
+despacio|slowly|No rápido.
+dibuja|draw! (to you)|Del verbo dibujar: hacer un dibujo.
+dibujes|(don't) draw|Del verbo dibujar.
+dibujo|drawing, picture|Una imagen hecha con lápiz.
+dibújalo|draw it|Haz un dibujo de eso.
+dice|says|Del verbo decir.
+dices|you say|Del verbo decir.
+disparar|to shoot|Usar un arma.
+disparas|you shoot|Del verbo disparar: tú disparas.
+disparo|shot|Cuando un arma suelta una bala.
+doble|double|Dos veces.
+dobles|double (plural)|Dos veces más.
+doce|twelve|El número 12.
+donde|where|En el lugar que.
+dónde|where?|Preguntas por un lugar.
+duele|hurts|Del verbo doler.
+me duele|it hurts me, my ... hurts|Siento dolor.
+duerme|sleeps|Del verbo dormir.
+duermen|they sleep|Del verbo dormir.
+duermes|you sleep|Del verbo dormir: tú duermes.
+duermo|I sleep|Del verbo dormir.
+día|day|Hay 24 horas en un día.
+el|the (masculine)|Va antes de una palabra: "el perro", "el día".
+él|him, it|Un hombre o un chico. "Él vive aquí."
+ella|her, it|Una mujer o una chica.
+empieza|starts|Del verbo empezar.
+empuja|push! (to you)|Del verbo empujar: mover con fuerza.
+en|in, on, at|Dentro de un lugar. "Estoy en casa."
+en el suelo|on the floor, down|Abajo, tumbado.
+en todas partes|everywhere|En todos los lugares.
+enciende|turn on! (to you)|Pon la luz o la máquina.
+encontrar|to find|Ver lo que buscas.
+enferma|ill, sick|No está bien de salud.
+enseguida|at once, straight away|Ahora mismo, muy pronto.
+entra|comes in, goes in|Del verbo entrar: pasar de fuera a dentro.
+entran|they come in|Del verbo entrar.
+entras|you go in|Del verbo entrar.
+eres|you are|Del verbo ser.
+es|is|Del verbo ser. "Es un día bonito."
+es de noche|it is night-time|Está oscuro.
+escopeta|shotgun|Un arma larga.
+escribes|you write|Del verbo escribir: tú escribes.
+escucha|listens; listen!|Del verbo escuchar: usar las orejas.
+escuchan|they listen|Del verbo escuchar: ellos escuchan.
+escucho|I listen|Del verbo escuchar: yo escucho.
+espaciadora|space (bar)|La tecla larga del teclado.
+español|Spanish|La lengua de España y de América Latina.
+espera|wait! (to you)|Del verbo esperar.
+esta|this (feminine)|"Esta montaña" = la montaña de aquí.
+esta noche|tonight|La noche de hoy.
+estar|to be (somewhere, or how you feel)|Un verbo muy importante: "Estoy en casa."
+este|this (masculine)|"Este sobre" = el sobre de aquí.
+estoy|I am|Del verbo estar.
+está|is (somewhere, or how it is)|Del verbo estar. "¿Dónde está?"
+estáis|you (all) are|Del verbo estar, para vosotros.
+están|they are|Del verbo estar.
+estás|you are|Del verbo estar. "¿Cómo estás?"
+estés|(don't) be|Del verbo estar.
+familia|family|Padres, hijos, abuelos…
+fantasmas|ghosts|Muertos que vuelven.
+favor|favour|Una ayuda.
+fin|end|El final.
+fin del juego|game over|El juego termina.
+final|end|La última parte.
+flores|flowers|Partes bonitas de las plantas.
+forja|forge|Lugar para hacer cosas de hierro.
+francotirador|sniper|Una persona que dispara desde muy lejos.
+fría|cold (feminine)|No está caliente.
+frías|cold (feminine plural)|Sin calor.
+fríos|cold (plural)|Sin calor.
+fuego|fire|Está muy caliente.
+fuera|outside|No dentro.
+funciona|works|Del verbo funcionar: hacer su trabajo bien.
+funcionan|they work|Del verbo funcionar: van bien.
+fusil|rifle|Un arma larga.
+ganar|to win, to earn|Ser el primero; recibir dinero.
+gato|cat|Un animal pequeño que dice "miau".
+gente|people|Personas.
+girar|to turn|Cambiar de dirección.
+giras|you turn|Del verbo girar: tú giras.
+granada|grenade|Una bomba pequeña que tiras con la mano.
+granadas|grenades|Bombas pequeñas.
+grandes|big (plural)|De mucho tamaño.
+guau|woof|El ruido de un perro.
+gusta|likes|Del verbo gustar: "Me gusta" = es agradable para mí.
+te gusta|you like|Algo es bueno para ti.
+ha|has|Del verbo haber.
+habitación|room|Un cuarto de la casa.
+habla|speaks|Del verbo hablar: decir palabras.
+hablan|they speak|Del verbo hablar.
+hablas|you speak|Del verbo hablar: tú hablas.
+hablo|I speak|Del verbo hablar: yo hablo.
+hacer|to do, to make|Un verbo muy importante: "hacer la comida".
+haces|you do|Del verbo hacer: tú haces.
+hacia|towards|En dirección a.
+hacia arriba|upwards|En dirección arriba.
+hacia abajo|downwards|Para abajo.
+hambre|hunger|Cuando quieres comer.
+has|you have (done)|Del verbo haber.
+hasta|until|"Hasta pronto" = te veo pronto.
+hasta mañana|see you tomorrow|Adiós por hoy.
+hay|there is, there are|"Hay un gato" = un gato está aquí.
+haz|do! (to you)|Del verbo hacer.
+herido|hurt, injured|Tiene una herida.
+hijo|son, child|Un niño de su padre y su madre. Las abuelas lo dicen con cariño.
+hijos|children|Los niños de una madre o un padre.
+hombre|man|Una persona adulta, no una mujer.
+hora|time, hour|Sesenta minutos.
+hoy|today|Este día. No es ayer y no es mañana.
+ido|gone|Del verbo ir.
+se ha ido|has left|Ya no está aquí.
+instrucciones|instructions|Palabras que dicen cómo hacer algo.
+ir|to go|Moverse a otro lugar.
+izquierda|left (side)|Lo contrario de derecha.
+jardín|garden|Lugar con plantas y flores.
+joystick|joystick, stick|Un control para mover.
+juego|game|Algo para divertirse.
+la|the (feminine)|Va antes de una palabra: "la casa", "la moto".
+lado|side|Una parte de algo.
+lanzagranadas|grenade launcher|Un arma que dispara granadas.
+larga|long (feminine)|Que tiene mucha distancia o mucho tiempo.
+las|the (feminine plural)|Va antes de palabras femeninas en plural.
+lavarse|to wash yourself|Ponerse limpio con agua.
+leche|milk|Una bebida blanca de la vaca.
+leer|to read|Mirar palabras y entenderlas.
+lejos|far away|No está cerca.
+lenta|slow (feminine)|No rápida.
+lentas|slow (feminine plural)|No rápidas.
+lentos|slow (plural)|No rápidos.
+levantarte|to get up|Ponerte de pie.
+llama|is called|Del verbo llamar. "Me llama" = me habla por teléfono.
+se llama|is called|Su nombre es.
+llamo|I call|Del verbo llamar.
+me llamo|my name is|Lo dices para decir tu nombre. "Me llamo Beni."
+llave|key|Sirve para abrir una puerta.
+lleno|full|No tiene espacio libre.
+llevas|you carry|Del verbo llevar.
+lo|it, him|"Lo abro" = abro esa cosa.
+los|the (masculine plural)|"Los hombres."
+lugar|place|Un sitio.
+madera|wood, board|Viene de los árboles.
+maderas|boards, planks|Trozos largos de árbol.
+madre|mother|La mujer que tiene un hijo.
+madrid|Madrid|La capital de España.
+mala|bad (feminine)|No buena.
+malas|bad (feminine plural)|No buenas.
+malos|bad (plural)|No buenos.
+manos|hands|Las tenemos al final de los brazos.
+mantén|hold! (to you)|Del verbo mantener: no soltar.
+mapa|map|Un dibujo de un sitio, con los caminos.
+mata|kills; kill! (to you)|Del verbo matar.
+mañana|morning; tomorrow|El día después de hoy. También: antes del mediodía.
+me|me, myself|"Me llamo" = mi nombre es.
+mejor|better, best|Más bueno.
+mes|month|Treinta días.
+mesa|table|Mueble para comer o escribir.
+meter|to put in|Poner algo dentro.
+mi|my|Es de mí. "Mi casa."
+miau|miaow|El ruido de un gato.
+miedo|fear|Lo que sientes cuando hay peligro.
+qué miedo|how scary!|Me da mucho miedo.
+mirar|to look|Usar los ojos.
+misterioso|mysterious|Raro, secreto.
+misión|mission|Un trabajo importante.
+mochila|backpack|Una bolsa para la espalda.
+muchas|many, a lot of (feminine)|Una gran cantidad.
+muchas gracias|thank you very much|Lo dices cuando estás muy agradecido.
+muere|dies|Del verbo morir: dejar de vivir.
+mueren|they die|Del verbo morir.
+muero|I die|Del verbo morir: yo muero.
+muerta|dead (feminine)|Ya no vive.
+muertas|dead (feminine plural)|Ya no viven.
+muertos|the dead; dead (plural)|Ya no viven.
+mueve|move! (to you)|Cambia de lugar.
+mujer|woman|Una persona adulta, no un hombre.
+muy|very|Mucho. "Muy grande."
+muy bien|very good, well done|Excelente. Todo está bien.
+muñeca|doll|Un juguete con forma de niña.
+mágica|magic (feminine)|Con magia.
+máquinas|machines|Cosas que trabajan con motor.
+sala de máquinas|generator room|La sala con las máquinas.
+más|more|Una cantidad mayor.
+médico|doctor|Persona que cura.
+médicos|doctors|Personas que curan.
+nada|nothing|Cero cosas.
+nadie|nobody|Ninguna persona.
+necesitas|you need|Del verbo necesitar.
+negra|black (feminine)|Del color de la noche.
+negras|black (feminine plural)|Del color de la noche.
+negros|black (plural)|Del color de la noche.
+niño|boy, child|Una persona pequeña.
+no|no, not|Lo contrario de "sí".
+noche|night|Cuando no hay sol y la gente duerme.
+noviembre|November|El mes once del año.
+nueva|new (feminine)|No vieja.
+nuevas|new (feminine plural)|No viejas.
+nuevos|new (plural)|No viejos.
+número|number|1, 2, 3…
+o|or|Une dos opciones: "té o café".
+ojos|eyes|Vemos con ellos.
+orejas|ears|Con ellas oímos.
+oscura|dark (feminine)|Sin luz.
+oscuras|dark (feminine plural)|Sin luz.
+oscuros|dark (plural)|Sin luz.
+otra|another, other|Una más, diferente.
+otra vez|again|Una vez más.
+padre|father|El hombre que tiene un hijo.
+palabra|word|Un grupo de letras con sentido.
+palabras|words|Grupos de letras con sentido.
+pan|bread|Comida de harina.
+pantalla|screen|La parte del móvil donde ves imágenes.
+pantalla completa|full screen|Toda la pantalla.
+para|for, to, in order to|"Para ti" = es tuyo.
+parar|to stop|No seguir.
+pared|wall|Un lado de la casa.
+parte|part|Un trozo de algo.
+partes|parts|Trozos.
+partida|game, match|Una vez que juegas.
+paso|step|Ir de un lugar a otro.
+patio|yard, courtyard|Espacio abierto dentro de una casa.
+pausa|pause|Parar un momento.
+pequeña|small (feminine)|De poco tamaño.
+pequeñas|small (feminine plural)|No grandes.
+pequeños|small (plural)|De poco tamaño.
+perdido|lost|No sabes dónde está.
+has perdido|you have lost|Ya no ganas.
+pero|but|Une dos ideas diferentes: "Es bonito, pero caro."
+persona|person|Un hombre, una mujer o un niño.
+personas|people|Hombres, mujeres y niños.
+pides|you ask for|Del verbo pedir: tú pides.
+pie|foot|"A pie" = caminando, sin vehículo.
+pierna|leg|Con ella andamos.
+pies|feet|Están al final de las piernas.
+planta|plant|Un ser vivo verde.
+plantas|plants|Cosas verdes que crecen.
+poco|little, a bit|No mucho.
+un poco|a little|Una cantidad pequeña.
+ponte|stand, put yourself|Del verbo ponerse.
+por|through, for, by|"Por teléfono" = usando el teléfono.
+por aquí|through here, this way|Por este lugar.
+por la noche|at night|Cuando no hay sol.
+por el día|during the day|Cuando hay sol.
+porque|because|Explica la razón.
+preguntas|questions|Lo que dices para saber algo.
+pregunta|question|Algo que preguntas.
+rota|broken|No funciona.
+después|after, then|Más tarde. Primero esto, después eso.
+preparas|you prepare|Del verbo preparar: tú preparas.
+principio|beginning, start|Cuando algo empieza.
+pronto|soon|En poco tiempo.
+puedes|you can|Del verbo poder.
+puedo|I can|Del verbo poder.
+puerta|door|Por donde entras en una casa.
+puertas|doors|Por donde entras.
+pulgar|thumb|El dedo más gordo.
+pulsa|press! (to you)|Del verbo pulsar: tocar un botón.
+puntos|points|Lo que ganas en un juego.
+páginas|pages|Las hojas de un libro.
+que|that, which|Une dos partes de una frase.
+querer|to want|Desear algo.
+quieren|they want|Del verbo querer.
+quieres|you want|Del verbo querer.
+quiero|I want|"Te quiero" = te amo, eres importante para mí.
+qué|what?, how!|Preguntas por una cosa. "¿Qué es?"
+ratón|mouse|Animal pequeño; también la cosa del ordenador.
+recto|straight|Sin curvas.
+reloj|clock, watch|Te dice la hora.
+rifle|rifle|Un arma larga.
+roja|red (feminine)|Del color de la sangre.
+rojas|red (feminine plural)|Del color de la sangre.
+rojos|red (plural)|Del color de la sangre.
+ronda|round|Una vez que todos beben o juegan.
+rosa|Rosa (a name); pink|Un color. También una flor.
+ruido|noise|Un sonido fuerte.
+rumpleforeskin|Rumpleforeskin (your friend's name)|El nombre de tu amigo.
+rápida|fast (feminine)|Con mucha velocidad.
+rápidas|fast (feminine plural)|Con mucha velocidad.
+rápidos|fast (plural)|Con mucha velocidad.
+sala|room, hall|Una habitación grande.
+sale|goes out|Del verbo salir.
+salen|they go out|Del verbo salir.
+salgo|I go out|Del verbo salir: yo salgo.
+sangre|blood|Líquido rojo del cuerpo.
+se|himself, herself, itself|Va con verbos: "se llama", "se está bien".
+sed|thirst|Cuando quieres beber.
+tener sed|to be thirsty|Querer beber.
+seguir|to keep going, to continue|Ir detrás. También: continuar.
+segundos|seconds|Partes muy pequeñas de un minuto.
+si|if|Para hablar de una condición: "si llueve…".
+siete|seven|El número 7.
+significa|means|Del verbo significar: querer decir.
+sigue|goes on, carries on|Del verbo seguir: ir detrás.
+sin|without|Lo contrario de "con".
+sobre|on, over|Un papel doblado. Dentro va una carta.
+sois|you (all) are|Del verbo ser: vosotros sois.
+sol|sun|La estrella que da luz de día.
+soldados|soldiers|Hombres o mujeres que luchan en una guerra.
+solo|only, just; alone|Sin otras personas.
+son|are; make (in sums)|Del verbo ser.
+sopa|soup|Comida líquida y caliente.
+subfusil|submachine gun|Un arma pequeña y rápida.
+suelo|floor, ground|Donde pones los pies.
+suficientes|enough|Todo lo que necesitas.
+también|also, too|Además. "Yo también."
+te|you, yourself|"Te doy" = doy a ti.
+teléfono|phone|Con él hablas con personas que están lejos.
+tenemos|we have|Del verbo tener.
+tenemos que|we have to|Es necesario para nosotros.
+tengo|I have|Del verbo tener. Es mío.
+tiene|has|Del verbo tener. "Ella tiene un puesto."
+tienen|they have|Del verbo tener.
+tienes|you have|Del verbo tener. "¿Tienes hambre?"
+tienes que|you have to|Es necesario que lo hagas.
+tirar|to throw|Lanzar algo con la mano.
+toca|touch, tap! (to you)|Del verbo tocar.
+todas|all (feminine)|Cada una.
+todos|all, everyone|Cada persona, sin faltar ninguna.
+tomar|to take, to drink|Coger. También: beber o comer.
+trabaja|works|Hace su trabajo.
+trabajan|they work|Del verbo trabajar, para ellos.
+trabajo|work, job; I work|Lo que haces para ganar dinero.
+tristes|sad (plural)|No contentos.
+tu|your|Es de ti. "Tu teléfono."
+tuyo|yours|Que es de ti.
+tú|you|La persona con quien hablo.
+u|U (the key)|Una letra. También quiere decir "o".
+un|a, one (masculine)|Un número: 1. "Un perro."
+una|a, one (feminine)|Un número: 1. "Una casa."
+uno|one|El número 1.
+usar|to use|Hacer algo con una cosa.
+va|goes|Del verbo ir. "Va en moto."
+van|they go|Del verbo ir.
+van a|they are going to|Del verbo ir: lo hacen pronto.
+vas|you go|Del verbo ir.
+ve|go! (to you); sees|Del verbo ir. "Ve a casa."
+veces|times|"Dos veces" = hacerlo dos.
+ven|they see|Del verbo venir: ir hacia la persona que habla.
+vengo|I come|Del verbo venir: yo vengo.
+ventana|window|Por ella entra la luz.
+ventanas|windows|Por ellas entra la luz.
+veo|I see|Del verbo ver.
+ves|you see|Del verbo ver.
+vez|time (one time)|Una vez = un momento.
+vida|life, health|El tiempo que vives. En el juego: tu salud.
+vieja|old (feminine)|Tiene muchos años. Lo contrario de "joven".
+viejas|old (feminine plural)|Con muchos años.
+viejos|old (plural)|Con muchos años.
+viene|comes|Del verbo venir.
+vienen|they come|Del verbo venir.
+viva|alive (feminine)|Que no está muerta.
+vivas|alive (feminine plural)|No muertas.
+vive|lives|Del verbo vivir: su casa está en un lugar.
+viven|they live|Del verbo vivir.
+vivido|lived|Del verbo vivir.
+has vivido|you have survived|Sigues vivo.
+vivos|alive (plural)|No muertos.
+volando|flying|Moviéndose por el aire.
+volver|to go back, to come back|Ir otra vez al mismo lugar.
+voy|I go, I'm going|Del verbo ir. "Voy a la tienda."
+voy a|I'm going to|Para hablar del futuro: "Voy a ver a un amigo."
+me voy|I'm going (away)|Del verbo irse: yo me voy.
+vuelve|comes back|Del verbo volver.
+y|and|Une dos cosas: "té y pan".
+ya|already, now|Ahora. También: antes de lo esperado.
+ya está|that's it, done|Terminado.
+ya no|no longer|Antes sí, ahora no.
+árbol|tree|Una planta alta.
+ánimo|come on!, good luck!|Una palabra para dar fuerza.
+zombis|zombies|Muertos que andan.
+en línea|online|Por internet, con otras personas.
+volvéis|you (all) go back|Del verbo volver: vosotros volvéis.
+todavía|still, yet|Aún. Sigue igual.
+contestas|you answer|Del verbo contestar: tú contestas.
+contestar|to answer|Responder. Hablar cuando alguien te llama o pregunta.
+levantarse|to get up|Ponerse de pie.
+juntos|together|Uno con otro.
+cómo|how|Preguntas la forma. "¿Cómo va?"
+decir|to say|Hablar.
+dejar|to leave, to let|No llevar; dar permiso.
+llamas|you call|Del verbo llamar: tú llamas.
+te llamas|your name is|Tu nombre es.
+cómo te llamas|what's your name?|Pregunta por tu nombre.
+termina|ends|Del verbo terminar.
+verdes|green (plural)|Del color de la hierba.
+barra|bar|Una línea larga.
+inténtalo|try it|Hazlo otra vez, prueba.
+
+armarios|cabinets, cupboards|Muebles con puertas para guardar cosas.
+pierdes|you lose|Del verbo perder: tú pierdes.
+primero|first|Antes que los otros.
+encender|to switch on|Poner la luz o una máquina.
+cae|falls|Del verbo caer: va hacia el suelo.
+unos|some, a few|Algunos.
+ti|you (after a, para, sin)|Tú, después de "para" o "sin".
+esperando|waiting|Del verbo esperar.
+entendido|understood, got it|Ya lo sé.
+mira|look!; looks|Del verbo mirar.
+código|code|Letras o números secretos.
+jugadores|players|Personas que juegan.
+voz|voice|El sonido de una persona al hablar.
+en voz alta|aloud|Hablando para que todos oigan.
+alta|tall; loud (feminine)|Grande hacia arriba; fuerte.
+aprender|to learn|Saber algo nuevo.
+elige|choose!|Del verbo elegir: coge uno.
+saltar|to jump|Subir del suelo con las piernas.
+continuar|to continue|Seguir.
+nombre|name|Cómo te llamas.
+otros|others|Personas o cosas diferentes.
+amigos|friends|Personas que quieres y conoces bien.
+tus|your (plural)|De ti.
+antes|before|Más pronto.
+estas|these (feminine)|Las cosas que están aquí.
+aprende|learn!|Del verbo aprender.
+carta|letter|Un papel escrito para otra persona.
+mejora|improve!; improvement|Hazlo mejor.
+puede|can|Del verbo poder.
+música|music|Canciones y sonidos bonitos.
+siempre|always|Todo el tiempo.
+traducción|translation|La misma frase en otro idioma.
+conexión|connection|Cuando dos teléfonos hablan por internet.
+perdida|lost (feminine)|Del verbo perder.
+matan|they kill|Del verbo matar.
+disparos|shots|Cuando un arma suelta balas.
+dan|they give|Del verbo dar.
+usas|you use|Del verbo usar.
+necesitan|they need|Del verbo necesitar.
+interruptor|switch|Lo pulsas para encender la luz.
+sola|alone (feminine)|Sin nadie.
+tras|after|Después de.
+ellos|they|Ellos son otras personas.
+respuesta|answer|Lo que dices a una pregunta.
+correcta|correct (feminine)|Buena, sin error.
+falta|is missing|No está.
+frase|sentence|Unas palabras juntas.
+fácil|easy|No difícil.
+menú|menu|Lista de cosas para elegir.
+abierto|open|No cerrado.
+escucharla|to hear it|Oír eso.`;
+for (const l of LF_DICT.trim().split('\n')) {
+  const [w, e, v] = l.split('|'); if (!w || !e) continue; const k = w.normalize('NFC').toLowerCase();
+  if (!DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (!DICT[k].vi && v) DICT[k].vi = v;
+}
+// true when every word of a text can be tapped (so a definition can be shown as a question)
+function lfAllGlossed(t) { const h = glossHTML(t).replace(/<span class="w"[^>]*>[^<]*<\/span>/g, ' '); return !/[\p{L}]{2,}/u.test(h.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')); }
+function lfFixQ(q) {
+  if (!q || q.type !== 'rev') return q;
+  const key = s => String(s).normalize('NFC').toLowerCase(), d = DICT[key(q.answer)], def = (q.v && (q.v.def || q.v.vi)) || (d && d.vi);
+  if (def && key(def).indexOf(key(q.answer)) < 0 && !/^del verbo/i.test(def) && lfAllGlossed(def)) return Object.assign({}, q, { type: 'def', prompt: def, enWord: q.prompt });
+  // no definition: ask what the word means instead (the word is shown, the choices are English)
+  const all = Object.values(DICT), en = q.prompt, opts = [en];
+  for (const o of q.options) { const od = DICT[key(o)]; if (o !== q.answer && od && !opts.includes(od.en)) opts.push(od.en); }
+  for (let g = 0; opts.length < 4 && g < 50; g++) { const r = all[Math.floor(Math.random() * all.length)]; if (r && r.en && !opts.includes(r.en)) opts.push(r.en); }
+  return Object.assign({}, q, { type: 'word', prompt: q.answer, answer: en, options: shuffle(opts) });
+}
+const _lfRunQs = runQs;
+runQs = function (items, o, done) { return _lfRunQs((items || []).map(lfFixQ), o, done); };
+const _lfInstr = qInstr;
+qInstr = function (q) { return q.type === 'def' ? L('Which word has this meaning?', '¿Qué palabra tiene este significado?') : _lfInstr(q); };
+const _lfHead = qHead;
+qHead = function (q, right) { return q.type === 'def' ? (right ? L(`Correct! ${q.answer} means "${q.enWord}".`, '✓') : L(`Not quite. The word is ${q.answer} ("${q.enWord}").`, '✗ ' + q.answer)) : _lfHead(q, right); };
+
 // ===================== MAIN LOOP =====================
 let last = performance.now();
 function frame(t) {

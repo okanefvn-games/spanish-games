@@ -4033,6 +4033,39 @@ document.addEventListener('pointerdown', () => { for (const id in VOX.auds) { co
 { const _onHostV = NET.onHost; NET.onHost = function (m) { if (m && m.t === 'vro') { VOX.ids = Array.isArray(m.ids) ? m.ids.filter(x => typeof x === 'string') : []; return; } return _onHostV.call(this, m); }; }
 setInterval(voxTick, 330);
 
+// ===================== LANGUAGE FIXES (Dec 2026) =====================
+// O's rule: every word shown in the language being learned can be tapped for English + a simple definition,
+// and questions are asked in that language. LF_DICT adds missing words and fills in missing definitions.
+// "Which word means this?" questions no longer show an English word: they show the word's simple definition
+// in the language being learned (or, if there is none, they ask what the word means instead).
+const LF_DICT = `cứ|keep (doing)|Làm mãi không dừng.
+mãi|forever, on and on|Không bao giờ hết.
+chủ phòng|host (of the game)|Người tạo ván chơi.
+trước tiên|first of all|Đầu tiên.
+nhạc|music|Bài hát và tiếng đàn.`;
+for (const l of LF_DICT.trim().split('\n')) {
+  const [w, e, v] = l.split('|'); if (!w || !e) continue; const k = w.normalize('NFC').toLowerCase();
+  if (!DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (!DICT[k].vi && v) DICT[k].vi = v;
+}
+// true when every word of a text can be tapped (so a definition can be shown as a question)
+function lfAllGlossed(t) { const h = glossHTML(t).replace(/<span class="w"[^>]*>[^<]*<\/span>/g, ' '); return !/[\p{L}]{2,}/u.test(h.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')); }
+function lfFixQ(q) {
+  if (!q || q.type !== 'rev') return q;
+  const key = s => String(s).normalize('NFC').toLowerCase(), d = DICT[key(q.answer)], def = (q.v && (q.v.def || q.v.vi)) || (d && d.vi);
+  if (def && key(def).indexOf(key(q.answer)) < 0 && !/^del verbo/i.test(def) && lfAllGlossed(def)) return Object.assign({}, q, { type: 'def', prompt: def, enWord: q.prompt });
+  // no definition: ask what the word means instead (the word is shown, the choices are English)
+  const all = Object.values(DICT), en = q.prompt, opts = [en];
+  for (const o of q.options) { const od = DICT[key(o)]; if (o !== q.answer && od && !opts.includes(od.en)) opts.push(od.en); }
+  for (let g = 0; opts.length < 4 && g < 50; g++) { const r = all[Math.floor(Math.random() * all.length)]; if (r && r.en && !opts.includes(r.en)) opts.push(r.en); }
+  return Object.assign({}, q, { type: 'word', prompt: q.answer, answer: en, options: shuffle(opts) });
+}
+const _lfRunQs = runQs;
+runQs = function (items, o, done) { return _lfRunQs((items || []).map(lfFixQ), o, done); };
+const _lfInstr = qInstr;
+qInstr = function (q) { return q.type === 'def' ? L('Which word has this meaning?', 'Từ nào có nghĩa này?') : _lfInstr(q); };
+const _lfHead = qHead;
+qHead = function (q, right) { return q.type === 'def' ? (right ? L(`Correct! ${q.answer} means "${q.enWord}".`, '✓') : L(`Not quite. The word is ${q.answer} ("${q.enWord}").`, '✗ ' + q.answer)) : _lfHead(q, right); };
+
 // ===================== MAIN LOOP =====================
 let last = performance.now();
 function frame(t) {
