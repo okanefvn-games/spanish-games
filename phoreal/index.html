@@ -9405,7 +9405,7 @@ function drawMap() {
   for (const e of EDGES) { c.strokeStyle = e.kind === 'dirt' ? '#b08a5c' : e.kind === 'bridge' ? '#c8322a' : '#f1e6cc'; c.lineWidth = Math.max(2.5, e.w * k); c.beginPath(); e.pts.forEach((p, i) => i ? c.lineTo(X(p[0]), Z(p[1])) : c.moveTo(X(p[0]), Z(p[1]))); c.stroke(); }
   c.font = V ? '700 12px sans-serif' : all ? '700 11px sans-serif' : '700 13px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3;
   for (const l of LAND) { if (V ? (k < 0.55 && l.x > -400 && l.vi !== 'Mercado') : mapAll && l.x > -400 && l.vi !== 'Mercado') continue; if (!V && !mapAll && l.x < -440) continue; if (V) { const tw = c.measureText(l.vi).width / 2 + 2, lx = X(l.x), ly = Z(l.z) - 6; if (lx < -tw || ly < -10 || lx > V.w + tw || ly > V.h + 14) continue; if ((V.lab = V.lab || []).some(r => Math.abs(r[0] - lx) < r[2] + tw && Math.abs(r[1] - ly) < 14)) continue; V.lab.push([lx, ly, tw]); } c.strokeStyle = 'rgba(14,22,24,.75)'; c.strokeText(l.vi, X(l.x), Z(l.z) - 6); c.fillStyle = '#fff6d8'; c.fillText(l.vi, X(l.x), Z(l.z) - 6); }
-  for (const t of TEA) { c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(X(t.x), Z(t.z), 4.5, 0, Math.PI); c.fill(); c.fillRect(X(t.x) - 4.5, Z(t.z) - 2.5, 9, 2.5); }
+  for (const t of TEA) { c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(X(t.x), Z(t.z), 4.5, 0, Math.PI); c.fill(); c.fillRect(X(t.x) - 4.5, Z(t.z) - 2.5, 9, 2.5); } if (typeof BIA !== 'undefined') for (const b of BIA) { c.fillStyle = '#e8a828'; c.fillRect(X(b.x) - 3, Z(b.z) - 4, 6, 7); c.fillStyle = '#faf6ea'; c.fillRect(X(b.x) - 3, Z(b.z) - 5.5, 6, 2); }
   const got = G.flags.cards || {}; for (const cd of PK.cards) if (!got[cd.i]) { c.fillStyle = '#5ad8ff'; c.beginPath(); c.arc(X(cd.x), Z(cd.z), 3, 0, TAU); c.fill(); }
   if (G.cub && G.flags.cub && P.veh !== G.cub) { c.fillStyle = '#4a9a8a'; c.strokeStyle = '#0e1618'; c.lineWidth = 1.5; c.beginPath(); c.arc(X(G.cub.x), Z(G.cub.z), 5, 0, TAU); c.fill(); c.stroke(); }
   if (G.chase && COP) { c.fillStyle = '#e5483b'; c.beginPath(); c.arc(X(COP.x), Z(COP.z), 6, 0, TAU); c.fill(); }
@@ -16642,6 +16642,286 @@ roomUpdate = function (dt) {
   }
   return _roomUpdateKO.apply(this, arguments);
 };
+
+// ===================== BIA HƠI: FRESH-BEER CORNERS IN TOWNS, VILLAGES AND BY THE ROADSIDE =====================
+// A steel keg on a stand, a blue tarp on poles, low plastic tables with glasses of beer and red and blue stools, and a few
+// locals already sitting and drinking. Sit on a free stool (✕) and press △ for the menu, or talk to the man at the keg.
+// The world is built the same on every device (seeded RNG), so the stalls are in the same places online.
+const BIA = [];   // {x, z, yaw, seats:[{x,z,y,yaw,bia}], vx, vz, vyaw, rp:[crowd ids]}
+const BIA_DEFS = ST(
+`cerveza|beer|una bebida amarilla con alcohol y espuma
+vaso|glass (for drinking)|un recipiente para beber agua, cerveza o zumo
+calamar|squid|un animal del mar con muchos brazos
+plancha|griddle (a la plancha = grilled)|un metal caliente para cocinar
+cacahuetes|peanuts|frutos secos pequeños, muy baratos
+salud|cheers! (to your health)|lo que dices cuando bebes con amigos
+fría|cold|con poca temperatura, como el hielo
+fresca|fresh / cool|nueva o un poco fría
+barata|cheap|que cuesta poco dinero
+conduzcas|(don't) drive|de conducir: llevar un coche o una moto
+vueltas|turns, spins|da vueltas = gira y gira
+bastante|enough|lo que necesitas, no menos
+siéntate|sit down!|de sentarse: ponerte en una silla
+nosotros|we / us|yo y otras personas
+bebo|I drink|de beber: tomar agua, café o cerveza
+bebe|he/she drinks|de beber: tomar agua, café o cerveza
+beber|to drink|tomar agua, café o cerveza
+bebido|drunk (has bebido = you have drunk)|de beber
+trabajo|work / I work|lo que haces para ganar dinero
+después|after|más tarde
+vengo|I come|de venir: ir a un lugar donde estás
+solo|only|nada más
+birra|beer (slang)|en la calle: la cerveza
+birras|beers (slang)|en la calle: cervezas
+peña|group of friends (slang)|tu grupo de amigos
+grupo|group|varias personas o cosas juntas
+pedo|drunk (slang: ir pedo)|en la calle: muy borracho
+resaca|hangover|dolor de cabeza el día después de beber mucho
+enfermo|ill, sick|que no está bien de salud
+pelado|broke (slang)|en la calle: sin dinero
+pastón|a fortune (slang)|mucho dinero
+medias|halves (a medias = half each)|pagar a medias: cada uno paga la mitad
+gorrón|freeloader (slang)|una persona que nunca paga
+paga|pays|de pagar: dar dinero por algo
+pastel|cake|un dulce grande para un cumpleaños
+chela|beer (Mexico, Peru)|en México: una cerveza
+cruda|hangover (Mexico)|en México: la resaca
+chupar|to drink alcohol (slang)|en Latinoamérica: beber alcohol
+chupamos|we drank (slang)|de chupar: beber alcohol
+alcohol|alcohol|lo que tienen la cerveza y el vino
+colombia|Colombia|un país de Sudamérica
+venezuela|Venezuela|un país de Sudamérica
+chévere|cool, great (Colombia, Venezuela)|bueno, bonito
+bacán|cool, great (Chile, Peru)|bueno, bonito
+parce|mate (Colombia)|en Colombia: amigo
+pana|mate (Venezuela)|en Venezuela: amigo
+colega|mate (slang)|amigo
+chungo|dodgy, bad (slang)|malo o peligroso
+sorprendente|surprising|que no esperas
+profesor|teacher|la persona que enseña en la escuela
+pesado|heavy; annoying|que pesa mucho; que molesta`,
+`bia|beer|đồ uống màu vàng, có cồn
+bia hơi|fresh draught beer|bia tươi, rẻ, bán ở vỉa hè
+cốc|glass, cup|đồ dùng để uống nước hay bia
+mực|squid|con vật ở biển, có nhiều chân
+mực nướng|grilled squid|mực làm chín trên lửa
+nướng|grilled|làm chín trên lửa
+lạc|peanuts|hạt nhỏ, ăn bùi, rẻ
+lạc rang|roasted peanuts|lạc làm chín trong chảo
+giòn|crunchy|khi ăn kêu rộp rộp
+dô|cheers! (drinking shout)|tiếng hô khi cụng ly
+tươi|fresh|mới, không cũ
+rẻ|cheap|không đắt, ít tiền
+tan làm|finish work|hết giờ làm việc
+đừng|don't|không nên làm
+say|drunk|uống nhiều quá, đầu quay quay
+đủ|enough|không thiếu
+tiền|money|cái để mua đồ
+bọn anh|us guys|chúng tôi (người nói là anh)
+cứ|just (go ahead)|cứ làm = làm đi, không lo
+chỉ|only|không có gì khác
+thôi|that's all|chỉ vậy, hết
+nhậu|go drinking (with food)|uống bia rượu với bạn, ăn mồi
+lai rai|drink slowly, casually|uống từ từ, vừa uống vừa nói
+xỉn|drunk (south)|say (miền Nam)
+ổng|he (south)|ông ấy (miền Nam)
+bí tỉ|dead (drunk)|say bí tỉ: say rất nặng
+lè nhè|slurring|nói chậm, không rõ, nói mãi
+khao|treat (pay for others)|trả tiền cho bạn bè
+bụng|belly, stomach|phần giữa người, nơi có đồ ăn
+cưa|saw|cưa đôi: chia làm hai
+cưa đôi|split in half|mỗi người trả một nửa
+viêm|inflammation|bệnh, chỗ đau và sưng
+màng|membrane, lining|lớp mỏng
+ki bo|stingy|không thích tiêu tiền
+chém|slash, chop|cắt mạnh
+chém gió|shoot the breeze, talk big|nói chuyện cho vui, nói hơi quá
+thầy|teacher (male)|người dạy học`);
+BIA_DEFS.split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; });
+const BIA_LINES = [
+  [ST('Aquí la cerveza es barata y muy fresca.', 'Bia ở đây rẻ và tươi lắm.'), 'The beer here is cheap and really fresh.'],
+  [ST('Después del trabajo siempre vengo aquí.', 'Tan làm là tôi ra đây.'), 'After work I always come here.'],
+  [ST('Mi amigo no bebe, solo come cacahuetes.', 'Bạn tôi không uống, chỉ ăn lạc thôi.'), "My friend doesn't drink, he only eats peanuts."],
+  [ST('No conduzcas la moto después de beber.', 'Uống rồi thì đừng đi xe máy nhé.'), "Don't ride your motorbike after drinking."],
+  [ST('¡Siéntate con nosotros!', 'Ngồi đây với bọn anh!'), 'Sit with us!'],
+  [ST('Mañana trabajo, pero hoy bebo.', 'Mai đi làm, nhưng hôm nay cứ uống.'), 'Tomorrow I work, but today I drink.']
+];
+const BIA_DRINKERS = ['p1', 'p3', 'p8', 's0', 's2', 's3', 's6', 's8', 'p9', 's9', 'p0', 'p4'];
+function biaClear(x, z) { if (inWater(x, z) || !clearAt(x, z, 3.0)) return false; if (roadEdgeDist(x, z) < 3.4) return false; const y = groundY(x, z); for (const [a, b] of [[2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]]) if (Math.abs(groundY(x + a, z + b) - y) > 0.6 || roadEdgeDist(x + a, z + b) < 1.2) return false; for (const t of TEA) if (Math.hypot(t.x - x, t.z - z) < 8) return false; for (const b of BIA) if (Math.hypot(b.x - x, b.z - z) < 30) return false; return true; }
+function biaStall(x, z, yaw, rng) {
+  const y = groundY(x, z), g = wg('det', x, z), T = ATL.t, c = Math.cos(yaw), s = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+  g.push(x, y, z, yaw);
+  // the tarp on four poles
+  g.tile(T.metal).color(0x8a9096); for (const [a, b] of [[-2.2, -1.9], [2.2, -1.9], [-2.2, 1.9], [2.2, 1.9]]) g.cyl(a, 0, b, 0.04, 0.04, b < 0 ? 2.6 : 2.25, 4, 0);
+  g.tile(rng() < 0.5 ? T.tarpBlue : T.tarpOrange).color(0xffffff); quad2(g, [-2.4, 2.25, 2.1], [2.4, 2.25, 2.1], [2.4, 2.6, -2.1], [-2.4, 2.6, -2.1]);
+  // the keg on a wooden stand, with a tap and a crate of empty glasses
+  g.tile(T.planks).color(0xc8a070); g.box(0, 0.32, -1.5, 1.2, 0.06, 0.6); for (const [a, b] of [[-0.55, -1.75], [0.55, -1.75], [-0.55, -1.25], [0.55, -1.25]]) g.box(a, 0.15, b, 0.05, 0.3, 0.05);
+  g.tile(T.metal).color(0xdce0e4); g.cyl(-0.2, 0.35, -1.5, 0.27, 0.27, 0.62, 12, 2); g.color(0xa8acb0); g.cyl(-0.2, 0.52, -1.5, 0.285, 0.285, 0.04, 12, 0); g.cyl(-0.2, 0.84, -1.5, 0.285, 0.285, 0.04, 12, 0);
+  g.color(0x30343a); g.box(-0.2, 0.75, -1.2, 0.05, 0.12, 0.12); g.tile(T.crate).color(0xffffff); g.box(0.4, 0.5, -1.5, 0.45, 0.3, 0.4);
+  // the sign: yellow letters on red, like a street-corner board
+  g.tile(T.white).color(0xc8281e); g.box(-1.5, 0.55, -1.75, 1.1, 0.5, 0.05); g.color(0xf2c230); g.box(-1.5, 0.62, -1.72, 0.85, 0.12, 0.02); g.box(-1.5, 0.45, -1.72, 0.6, 0.08, 0.02); g.color(0x6a6a6a); for (const a of [-1.95, -1.05]) g.box(a, 0.15, -1.75, 0.04, 0.3, 0.04);
+  // two low tables with glasses of beer and a plate of peanuts
+  const tables = [[-1.1, 0.5], [1.2, 0.3]];
+  for (const [tx, tz] of tables) {
+    g.tile(T.white).color(0x3d7fd0); g.box(tx, 0.4, tz, 0.62, 0.03, 0.62); for (const [a, b] of [[-0.27, -0.27], [0.27, -0.27], [-0.27, 0.27], [0.27, 0.27]]) g.box(tx + a, 0.2, tz + b, 0.035, 0.4, 0.035);
+    for (let k = 0; k < 3 + Math.floor(rng() * 2); k++) { const gx = tx + (rng() - 0.5) * 0.4, gz = tz + (rng() - 0.5) * 0.4; g.color(0xe8a828); g.cyl(gx, 0.415, gz, 0.045, 0.05, 0.12, 6, 1); g.color(0xfaf6ea); g.cyl(gx, 0.535, gz, 0.05, 0.05, 0.025, 6, 2); }
+    g.color(0xf4f4f0); g.cyl(tx + 0.15, 0.415, tz - 0.15, 0.1, 0.1, 0.015, 8, 2); g.color(0xb07840); g.cyl(tx + 0.15, 0.43, tz - 0.15, 0.07, 0.04, 0.025, 8, 2);
+  }
+  g.pop();
+  { const [a, b] = W(-0.2, -1.5); addCircle(a, b, 0.65, y + 0.9); } for (const [tx, tz] of tables) { const [a, b] = W(tx, tz); addCircle(a, b, 0.35, y + 0.45); }
+  const vp = W(0.9, -1.8), st = { x, z, yaw, seats: [], vx: vp[0], vz: vp[1], vyaw: yaw, rp: [] };
+  // stools round each table: one or two locals on them, and one or two left free for you
+  const around = [[0, 0.62], [0.62, 0], [0, -0.62], [-0.62, 0]];
+  tables.forEach(([tx, tz], ti) => {
+    const free = new Set([(ti * 2 + Math.floor(rng() * 4)) % 4]); if (rng() < 0.5) free.add((Math.floor(rng() * 4) + 1) % 4);
+    around.forEach(([a, b], k) => {
+      const [sx, sz] = W(tx + a, tz + b), [cx, cz] = W(tx, tz), face = Math.atan2(cx - sx, cz - sz); prop(rng() < 0.5 ? 'stoolR' : 'stoolB', sx, sz, face);
+      if (free.has(k)) st.seats.push({ x: sx, z: sz, y, yaw: face, bia: st });
+      else if (rng() < 0.8) { st.rp.push('rp' + REGION_PEOPLE.length); CROWD(BIA_DRINKERS[Math.floor(rng() * BIA_DRINKERS.length)], sx, sz, face, 'sit'); }
+    });
+  });
+  BIA.push(st); AVOID.push({ x0: x - 5, z0: z - 5, x1: x + 5, z1: z + 5 }); return st;
+}
+function placeBia() {
+  const rng = RNG(5150);
+  // one in the middle of every town and village (and two in the old town), on the verge, off the tarmac
+  const towns = LAND.filter(l => /village|Market|Seaside city|Harbour|Fishing|Island market|The old alleys|School/i.test(l.en));
+  towns.push({ x: 60, z: 20 }, { x: -130, z: 30 });
+  for (const t of towns) {
+    let ok = null; for (let k = 0; k < 160 && !ok; k++) { const a = k * 2.39996 + rng() * 0.3, d = 6 + Math.sqrt(k) * 3, px = t.x + Math.sin(a) * d, pz = t.z + Math.cos(a) * d; if (biaClear(px, pz)) ok = [px, pz]; }
+    if (!ok) continue; const nr = nearestRoad(ok[0], ok[1], 60), yaw = nr ? (() => { const o = edgePos(nr.e, nr.s, 0, { x: 0, z: 0, yaw: 0 }); return Math.atan2(o.x - ok[0], o.z - ok[1]); })() : rng() * TAU;
+    biaStall(ok[0], ok[1], yaw, rng);
+  }
+  // and here and there along the roads, set back on the verge, facing the traffic
+  const roads = EDGES.filter(e => e.kind !== 'bridge' && e.len > 80), o = { x: 0, z: 0, yaw: 0 };
+  for (const e of roads) for (let s0 = 60 + rng() * 200; s0 < e.len - 40; s0 += 380 + rng() * 420) {
+    if (rng() < 0.3) continue; const side = rng() < 0.5 ? -1 : 1;
+    for (const extra of [4.6, 6, 7.5]) { edgePos(e, s0, side * (e.w / 2 + extra), o); if (biaClear(o.x, o.z)) { edgePos(e, s0, 0, o); const rx = o.x, rz = o.z; edgePos(e, s0, side * (e.w / 2 + extra), o); biaStall(o.x, o.z, Math.atan2(rx - o.x, rz - o.z), rng); break; } }
+  }
+}
+const _scatterJumpsBH = scatterJumps;
+scatterJumps = function () { placeBia(); return _scatterJumpsBH.apply(this, arguments); };
+// the man at the keg
+const _initCastBH = initCast;
+initCast = function () { _initCastBH.apply(this, arguments); BIA.forEach((b, i) => { const n = addNPC('bia' + i, 'vendor', ST('El señor de la cerveza', 'Chú bán bia'), { x: b.vx, z: b.vz, yaw: b.vyaw }, 'squat'); n.en = 'the beer seller'; n.mute = true; }); };
+EXTRA_IA.push(add => {
+  if (P.veh) return;
+  for (const b of BIA) { if (Math.abs(b.x - P.x) > 6 || Math.abs(b.z - P.z) > 6) continue;
+    for (const t of b.seats) add('x', t.x, t.z, 1.3, ST('Sentarse a tomar una cerveza', 'Ngồi uống bia hơi'), 'Sit down for a bia hơi', () => sitDown(t), true, 0.35);
+    const n = NPCS['bia' + BIA.indexOf(b)]; if (n && n.on && !n.a.rag) add('x', b.vx, b.vz, 2.2, ST('Comprar una cerveza', 'Mua bia hơi'), 'Buy a bia hơi', () => biaMenu(b), true, 0.6);
+    add('x', b.x, b.z, 4.5, ST(`Aprender: jerga de la calle (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`, `Học: tiếng lóng vỉa hè (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`), `Learn: street slang (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`, () => openLessons('biahoi'), !G.ov, -3); }
+});
+const _teaMenuBH = teaMenu;
+teaMenu = function () { if (P.tea && P.tea.bia) return biaMenu(P.tea.bia); return _teaMenuBH.apply(this, arguments); };
+// ---------- the menu: a glass, food, a cheers with the locals ----------
+const BIAS = { n: 0, drunkT: 0, last: -1e9 };
+function biaPay(c) { if (inv.has('cocbia')) { SFX.play('pick'); return true; } if (G.coins < c) { toast(ST('No tienes bastante dinero.', 'Không đủ tiền rồi.'), "You don't have enough money."); return false; } G.coins -= c; SFX.play('coin'); return true; }
+function biaDrink() {
+  if (G.time - BIAS.last > 600) BIAS.n = 0; BIAS.last = G.time; BIAS.n++; SFX.play('slurp'); G.stats.bia = (G.stats.bia || 0) + 1;
+  if (BIAS.n >= 3) { BIAS.drunkT = Math.min(90, BIAS.drunkT + 30); toast(ST('Has bebido mucho. ¡Todo da vueltas!', 'Uống nhiều quá. Say rồi!'), ST("You've drunk a lot. Everything is spinning!", "You've had too much. You're drunk!")); }
+  else toast(ST('¡Qué fresca está la cerveza!', 'Bia tươi ngon quá!'), 'The fresh beer is so good!');
+}
+function biaMenu(b) {
+  if (G.ov) return; const n = P.tea && P.tea.bia ? healNeeded() : 0, cheer = ST('¡Salud!', 'Một, hai, ba, dô!');
+  openOv(`<div class="card story"><div class="eyebrow">${L('Bia hơi (fresh beer)', ST('La cervecería de la calle', 'Quán bia hơi'))}</div><p>${glossHTML(ST('¡Hola! ¿Quieres una cerveza fría? Un vaso cuesta cinco monedas.', 'Chào cháu! Uống bia hơi không? Một cốc năm đồng.'))}</p><p class="en">Hi! Fancy a cold beer? A glass is five coins.</p>
+    <div class="col" style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn" id="bmBeer">🍺 ${L(n ? `Drink a glass and rest (5 coins, ${n} questions)` : 'Drink a glass (5 coins)', ST(n ? `Tomar un vaso y descansar (5 monedas, ${n} preguntas)` : 'Tomar un vaso (5 monedas)', n ? `Uống một cốc và nghỉ (5 đồng, ${n} câu hỏi)` : 'Uống một cốc (5 đồng)'))}</button>
+      <button class="btn" id="bmSquid">🦑 ${L('Grilled squid (8 coins)', ST('Calamar a la plancha (8 monedas)', 'Mực nướng (8 đồng)'))}</button>
+      <button class="btn" id="bmNuts">🥜 ${L('Roasted peanuts (2 coins)', ST('Cacahuetes (2 monedas)', 'Lạc rang (2 đồng)'))}</button>
+      ${b.rp.some(id => NPCS[id] && NPCS[id].on) ? `<button class="btn" id="bmCheers">🥂 ${L('Say cheers with the locals', ST('Brindar con la mesa', 'Cụng ly với bàn bên'))}</button>` : ''}
+      <button class="btn" id="bmLearn">📚 ${L(`Learn street slang (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`, ST(`Aprender jerga de la calle (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`, `Học tiếng lóng (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`))}</button>
+      <button class="btn pri" id="bmClose">${L('Back', ST('Volver', 'Quay lại'))}</button></div></div>`);
+  $('#bmClose').onclick = closeOv; $('#bmLearn').onclick = () => openLessons('biahoi');
+  $('#bmBeer').onclick = () => { closeOv(); if (!biaPay(5)) return; biaDrink(); if (n) quickQuiz('heal', n); };
+  $('#bmSquid').onclick = () => { closeOv(); if (biaPay(8)) { SFX.play('pick'); toast(ST('¡El calamar está muy rico!', 'Mực nướng ngon quá!'), 'The grilled squid is delicious!'); } };
+  $('#bmNuts').onclick = () => { closeOv(); if (biaPay(2)) { SFX.play('pick'); toast(ST('¡Los cacahuetes están muy buenos!', 'Lạc rang giòn quá!'), ST('The peanuts are really good!', 'The roasted peanuts are so crunchy!')); } };
+  const ch = $('#bmCheers'); if (ch) ch.onclick = () => { const ln = BIA_LINES[Math.floor(Math.random() * BIA_LINES.length)];
+    openOv(`<div class="card story"><div class="eyebrow">${L('A man at the table says', ST('Un hombre en la mesa dice', 'Một người ở bàn nói'))}</div><p>${glossHTML(ln[0])}</p><p class="en">${esc(ln[1])}</p>
+      <button class="btn pri" id="bmSalud">🍻 ${glossHTML(cheer)}</button></div>`);
+    $('#bmSalud').onclick = () => { closeOv(); Speech.say(cheer, 1.5); biaDrink(); }; Speech.say(ln[0], 2); };
+}
+// a few glasses and the world starts to sway; the locals sway a little too
+function biaUpdate(dt) {
+  if (BIAS.drunkT > 0) { BIAS.drunkT = Math.max(0, BIAS.drunkT - dt); const k = Math.min(1, BIAS.drunkT / 20); cam.yaw += Math.sin(G.time * 0.9) * dt * 0.35 * k; if (!P.veh && !P.tea) P.actor.roll = Math.sin(G.time * 1.7) * 0.1 * k; if (!BIAS.drunkT) BIAS.n = 0; }
+  for (const b of BIA) { if (pdist(b.x, b.z) > 50) continue; for (const id of b.rp) { const nn = NPCS[id]; if (nn && nn.on && !nn.a.rag) nn.a.roll = Math.sin(G.time * 1.1 + nn.a.x) * 0.06; } }
+}
+const _smokeUpdateBH = smokeUpdate;
+smokeUpdate = function (dt) { _smokeUpdateBH(dt); biaUpdate(dt); };
+
+// ---------- street slang lessons at every bia hơi (O, 2026-12-12: "at the bia hơi you should learn slang") ----------
+// The same lesson cards as the bar's slang, but new words: drinking, being broke, friends. Finishing all four gives a lucky glass (free beer).
+LESSONS_ES.biahoi = ST([
+  ["De fiesta: la birra", "Going out: la birra", [
+    ["En la calle, la cerveza se llama \"la birra\". \"¿Vamos a por unas birras?\" es \"¿Vamos a beber cerveza?\"", "On the street, beer is called \"la birra\". \"¿Vamos a por unas birras?\" is \"Shall we go for some beers?\""],
+    ["\"La peña\" es tu grupo de amigos: \"Hoy sale toda la peña.\"", "\"La peña\" is your group of friends: \"The whole gang is going out today.\""],
+    ["Si bebes mucho, \"vas pedo\" o \"vas ciego\". Significa que estás borracho.", "If you drink a lot, \"vas pedo\" or \"vas ciego\". It means you are drunk."],
+    ["Al día siguiente tienes \"resaca\": te duele la cabeza y no quieres comer.", "The next day you have a \"resaca\" (hangover): your head hurts and you don't want to eat."]],
+    [["\"La birra\" es...", "\"La birra\" is...", "la cerveza", "el vino", "el agua", "la comida"],
+     ["\"La peña\" es...", "\"La peña\" is...", "tu grupo de amigos", "una piedra", "tu familia", "un bar"],
+     ["Si \"vas pedo\", estás...", "If \"vas pedo\", you are...", "borracho", "cansado", "contento", "enfermo"]]],
+  ["Sin blanca", "Broke", [
+    ["\"Estar sin blanca\" o \"estar pelado\" significa no tener dinero.", "\"Estar sin blanca\" or \"estar pelado\" means having no money."],
+    ["\"Un pastón\" es mucho dinero: \"Esta moto cuesta un pastón.\"", "\"Un pastón\" is a lot of money: \"This motorbike costs a fortune.\""],
+    ["\"Pagar a medias\" es pagar la mitad cada uno.", "\"Pagar a medias\" is paying half each."],
+    ["Un \"gorrón\" es una persona que nunca paga y siempre bebe gratis.", "A \"gorrón\" is a person who never pays and always drinks for free."]],
+    [["\"Estoy sin blanca\" significa...", "\"Estoy sin blanca\" means...", "no tengo dinero", "estoy cansado", "tengo frío", "estoy solo"],
+     ["\"Un pastón\" es...", "\"Un pastón\" is...", "mucho dinero", "un plato de pasta", "un pastel", "un amigo"],
+     ["Un \"gorrón\" nunca...", "A \"gorrón\" never...", "paga", "bebe", "come", "habla"]]],
+  ["Latinoamérica: una chela", "Latin America: una chela", [
+    ["En México y en Perú, la cerveza es \"una chela\". En México, la resaca es \"la cruda\".", "In Mexico and Peru, a beer is \"una chela\". In Mexico, a hangover is \"la cruda\"."],
+    ["En muchos países, \"chupar\" es beber alcohol: \"Anoche chupamos mucho.\"", "In many countries, \"chupar\" is drinking alcohol: \"We drank a lot last night.\""],
+    ["En Colombia y en Venezuela, algo bueno es \"chévere\". En Chile y en Perú es \"bacán\".", "In Colombia and Venezuela, something good is \"chévere\". In Chile and Peru it is \"bacán\"."],
+    ["Un amigo es \"un parce\" en Colombia y \"un pana\" en Venezuela.", "A friend is \"un parce\" in Colombia and \"un pana\" in Venezuela."]],
+    [["En México, \"una chela\" es...", "In Mexico, \"una chela\" is...", "una cerveza", "una chica", "una casa", "una canción"],
+     ["\"Chévere\" significa...", "\"Chévere\" means...", "bueno", "caro", "feo", "triste"],
+     ["En Colombia, un amigo es...", "In Colombia, a friend is...", "un parce", "un güey", "un che", "un tío"]]],
+  ["Con los colegas", "With your mates", [
+    ["\"Colega\" es amigo: \"¿Qué pasa, colega?\"", "\"Colega\" means mate: \"What's up, mate?\""],
+    ["\"Chungo\" es malo o peligroso: \"Este barrio es un poco chungo.\"", "\"Chungo\" is bad or dodgy: \"This neighbourhood is a bit dodgy.\""],
+    ["\"¡Qué fuerte!\" se dice cuando algo es increíble o muy sorprendente.", "\"¡Qué fuerte!\" is said when something is unbelievable or very surprising."],
+    ["\"Te has pasado\" significa que has hecho o dicho algo demasiado fuerte.", "\"Te has pasado\" means you have done or said something too much (you went too far)."]],
+    [["\"Colega\" significa...", "\"Colega\" means...", "amigo", "jefe", "policía", "profesor"],
+     ["Un barrio \"chungo\" es...", "A \"chungo\" neighbourhood is...", "peligroso", "bonito", "nuevo", "grande"],
+     ["\"¡Qué fuerte!\" se dice cuando algo es...", "\"¡Qué fuerte!\" is said when something is...", "increíble", "pesado", "aburrido", "barato"]]]
+], [
+  ["Đi nhậu", "Going drinking", [
+    ["\"Nhậu\" là uống bia hay rượu với bạn bè, và ăn mồi. \"Đi nhậu không?\" là câu mời rất hay nghe.", "\"Nhậu\" is drinking beer or rice wine with friends and eating snacks. \"Đi nhậu không?\" (going drinking?) is an invitation you hear a lot."],
+    ["\"Lai rai\" là uống chậm, uống từ từ, vừa uống vừa nói chuyện.", "\"Lai rai\" is drinking slowly, little by little, chatting while you drink."],
+    ["Uống xong ở quán này, đi quán khác là \"đi tăng hai\".", "Finishing at one place and moving to another is \"đi tăng hai\" (going to round two)."],
+    ["\"Quẩy\" là chơi rất vui, rất mạnh: \"Tối nay quẩy lên!\"", "\"Quẩy\" is partying hard: \"Tonight we party!\""]],
+    [["\"Lai rai\" là uống thế nào?", "How do you drink \"lai rai\"?", "chậm, từ từ", "rất nhanh", "một mình", "không uống"],
+     ["\"Đi tăng hai\" là gì?", "What is \"đi tăng hai\"?", "đi quán khác", "đi về nhà", "đi ngủ", "đi làm"],
+     ["\"Quẩy lên!\" nghĩa là gì?", "What does \"Quẩy lên!\" mean?", "chơi thật vui", "đi ngủ đi", "im lặng", "trả tiền"]]],
+  ["Say rồi!", "Drunk already!", [
+    ["Ở miền Nam, người ta nói \"xỉn\" thay cho \"say\": \"Ổng xỉn rồi!\"", "In the south, people say \"xỉn\" instead of \"say\" (drunk): \"He's drunk!\""],
+    ["\"Say bí tỉ\" là say rất nặng, không đi được nữa.", "\"Say bí tỉ\" is very drunk, can't walk any more."],
+    ["Người say hay nói \"lè nhè\": nói chậm, nói không rõ, nói mãi.", "Drunk people often talk \"lè nhè\": slowly, unclearly, on and on."],
+    ["Có câu: \"Rượu vào lời ra\". Uống nhiều thì nói nhiều, nói cả bí mật.", "There is a saying: \"Wine goes in, words come out\". Drink a lot and you talk a lot, even secrets."]],
+    [["Ở miền Nam, \"say\" là gì?", "In the south, what is \"say\"?", "xỉn", "nhậu", "quẩy", "khao"],
+     ["\"Say bí tỉ\" là thế nào?", "What is \"say bí tỉ\"?", "say rất nặng", "hơi say", "không say", "đói bụng"],
+     ["\"Rượu vào lời ra\" nghĩa là gì?", "What does \"rượu vào lời ra\" mean?", "uống nhiều thì nói nhiều", "uống ít thì ngủ", "rượu rất đắt", "đừng uống rượu"]]],
+  ["Tiền và trả tiền", "Money and paying", [
+    ["\"Khao\" hay \"bao\" là trả tiền cho bạn: \"Hôm nay anh bao!\"", "\"Khao\" or \"bao\" is paying for your friends: \"Today it's on me!\""],
+    ["\"Cưa đôi\" là mỗi người trả một nửa. Nhiều người thì \"chia đều\".", "\"Cưa đôi\" (saw in two) is each paying half. With more people you \"chia đều\" (split evenly)."],
+    ["\"Cháy túi\" hay \"viêm màng túi\" là hết tiền.", "\"Cháy túi\" (pocket on fire) or \"viêm màng túi\" (pocket infection) means being broke."],
+    ["Người không bao giờ trả tiền là người \"ki bo\".", "A person who never pays is \"ki bo\" (stingy)."]],
+    [["\"Hôm nay anh bao!\" nghĩa là gì?", "What does \"Hôm nay anh bao!\" mean?", "hôm nay anh trả tiền", "hôm nay anh say", "hôm nay anh bận", "hôm nay anh buồn"],
+     ["\"Cháy túi\" là gì?", "What is \"cháy túi\"?", "hết tiền", "áo bị cháy", "nhiều tiền", "mất xe"],
+     ["Người \"ki bo\" là người thế nào?", "What is a \"ki bo\" person like?", "không thích trả tiền", "rất vui", "rất cao", "hay hát"]]],
+  ["Chém gió", "Shooting the breeze", [
+    ["\"Chém gió\" là nói chuyện cho vui, hay nói to, nói hơi quá.", "\"Chém gió\" (slashing the wind) is chatting for fun, talking big, exaggerating a bit."],
+    ["\"Nổ\" là khoe, nói mình giỏi hơn thật: \"Ông ấy nổ quá!\"", "\"Nổ\" (explode) is showing off, saying you are better than you are: \"He brags so much!\""],
+    ["Người chơi kém là \"gà\": \"Mày gà quá!\" Bạn thân hay nói \"tao\" và \"mày\".", "Someone who plays badly is a \"gà\" (chicken): \"You're so bad!\" Close friends often say \"tao\" (I) and \"mày\" (you)."],
+    ["\"Cạn lời\" là không biết nói gì nữa, vì quá buồn cười hay quá lạ.", "\"Cạn lời\" (out of words) is not knowing what to say, because it's too funny or too strange."]],
+    [["\"Chém gió\" là gì?", "What is \"chém gió\"?", "nói chuyện cho vui", "cắt cây", "đi xe nhanh", "ngủ trưa"],
+     ["Người hay \"nổ\" là người thế nào?", "What is someone who \"nổ\" a lot like?", "hay khoe", "hay ngủ", "hay khóc", "hay chạy"],
+     ["Bạn thân gọi nhau thế nào?", "What do close friends call each other?", "tao và mày", "ông và bà", "cô và cháu", "thầy và em"]]]
+]);
+LTOPIC.biahoi = { vi: ST('Jerga de la calle', 'Tiếng lóng vỉa hè'), en: 'Street slang', where: [ST('La cervecería', 'Quán bia hơi'), 'the bia hơi'], prize: 'cocbia' };
+ITEMS.cocbia = { vi: ST('El vaso de la suerte', 'Cốc bia may mắn'), en: 'Lucky beer glass: free drinks at every bia hơi', cat: 'o' };
+PRIZE_TXT.cocbia = [ST('el vaso de la suerte', 'cốc bia may mắn'), 'a lucky beer glass: free drinks at every bia hơi'];
+window.__BIAT = BIA_LINES.map(l => l[0]).concat([ST('¡Hola! ¿Quieres una cerveza fría? Un vaso cuesta cinco monedas.', 'Chào cháu! Uống bia hơi không? Một cốc năm đồng.'), ST('No tienes bastante dinero.', 'Không đủ tiền rồi.'), ST('Has bebido mucho. ¡Todo da vueltas!', 'Uống nhiều quá. Say rồi!'), ST('¡Qué fresca está la cerveza!', 'Bia tươi ngon quá!'), ST('¡El calamar está muy rico!', 'Mực nướng ngon quá!'), ST('¡Los cacahuetes están muy buenos!', 'Lạc rang giòn quá!'), ST('¡Salud!', 'Một, hai, ba, dô!'), ST('Sentarse a tomar una cerveza', 'Ngồi uống bia hơi'), ST('Comprar una cerveza', 'Mua bia hơi'), ST('Jerga de la calle', 'Tiếng lóng vỉa hè'), ST('El vaso de la suerte', 'Cốc bia may mắn')]);
+window.__BIA = { BIA, openLessons: t => openLessons(t), BIAS, biaMenu, sitDown: t => sitDown(t), standUp: () => standUp(), roadEdgeDist: (x, z) => roadEdgeDist(x, z) };
 
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
