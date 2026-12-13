@@ -6851,9 +6851,11 @@ function vehStep(v, thr, brk, st, dt) {
   const gy = groundY(v.x, v.z);
   // off the end of a ramp (or any sudden drop) at speed, a vehicle flies; it keeps the upward speed it had on the way up
   const gv = (gy - (v.gy0 === undefined ? gy : v.gy0)) / Math.max(dt, 1e-3); v.gy0 = gy;
-  if (v.air) { v.vy -= 12 * dt; v.y += v.vy * dt; v.airT += dt; v.pitch += dt * 0.3 * Math.sign(v.v); if (v.y <= gy) { const hit = -v.vy; v.y = gy; v.air = false; v.vy = 0; v.gv = 0; landed(v, v.airT, hit); } }
+  if (v.air) { v.vy -= (d.kind === 'bike' ? BIKE_G : 12) * dt; v.y += v.vy * dt; v.airT += dt; if (d.kind === 'bike') v.pitch += (-Math.atan2(v.vy, Math.abs(v.v) + 2) * 0.7 - v.pitch) * Math.min(1, dt * 2.5); else v.pitch += dt * 0.3 * Math.sign(v.v); if (v.y <= gy) { const hit = -v.vy; v.y = gy; v.air = false; v.vy = 0; v.gv = d.kind === 'bike' ? clamp(gv, -14, 14) : 0; v.lift = 0; landed(v, v.airT, hit); } }
+  // motorbikes fly: they keep their upward (or downward) speed when the ground drops away under them
+  else if (d.kind === 'bike' && bikeLift(v, gy, gv, dt)) {}
   // doing a wheelie, the smallest bump throws you in the air
-  else if (d.kind !== 'bot' && Math.abs(v.v) > (v.wh > 0.2 ? 4 : 6) && gv < (v.gv || 0) - (v.wh > 0.2 ? 2.5 : 6) && gy < v.y - (v.wh > 0.2 ? 0.03 : 0.1)) { v.air = true; v.airT = 0; v.vy = clamp(v.gv || 0, 0, 12) * 1.5 + (v.wh > 0.2 ? 3.2 : 1.4); v.y += v.vy * dt; }
+  else if (d.kind !== 'bot' && d.kind !== 'bike' && Math.abs(v.v) > (v.wh > 0.2 ? 4 : 6) && gv < (v.gv || 0) - (v.wh > 0.2 ? 2.5 : 6) && gy < v.y - (v.wh > 0.2 ? 0.03 : 0.1)) { v.air = true; v.airT = 0; v.vy = clamp(v.gv || 0, 0, 12) * 1.5 + (v.wh > 0.2 ? 3.2 : 1.4); v.y += v.vy * dt; }
   else { v.gv = clamp(gv, -14, 14); v.y += (gy - v.y) * Math.min(1, dt * 14); }
   paddyRide(v, dt);
   const wb = d.len * 0.4, slope = Math.atan2(groundY(v.x + fx * wb, v.z + fz * wb) - groundY(v.x - fx * wb, v.z - fz * wb), wb * 2); if (!v.air) v.pitch += (-slope - v.pitch) * Math.min(1, dt * 8);
@@ -6872,10 +6874,26 @@ function boatStep(v, thr, brk, st, dt) {
   if (Math.abs(v.v) > 4 && pdist(v.x, v.z) < 80 && Math.random() < dt * 20) fxEmit({ x: v.x - Math.sin(v.yaw) * 2.6, y: SEA, z: v.z - Math.cos(v.yaw) * 2.6, vx: rand(-1, 1), vy: rand(0.5, 2), vz: rand(-1, 1), life: 0.8, s0: 0.6, s1: 1.6, r: 240, g: 250, b: 255, a: 0.6 });
   return crash;
 }
-// coming down from a jump: a reward for a long one, a jolt for a hard one
+// A motorbike is a little ballistic body riding on the ground. Each frame it falls under BIKE_G; when the ground
+// drops away faster than that (the top of a bump, the lip of a ramp, the edge of a mountainside) a gap opens under
+// the wheels, and once it is a few centimetres the bike leaves the ground carrying the speed it had. Going up a
+// bump the suspension adds a kick, so even a small bump gives a hop and a big one real air.
+const BIKE_G = 9.5;
+function bikeLift(v, gy, gv, dt) {
+  if (v.gv === undefined) v.gv = clamp(gv, -14, 14);
+  if (v.vb === undefined || !(v.lift > 0)) v.vb = v.gv;
+  v.vb -= BIKE_G * dt; v.lift = (v.lift || 0) + (v.vb - gv) * dt;
+  if (v.lift <= 0 || Math.abs(v.v) < 4) { v.lift = 0; return false; }
+  if (v.lift < (v.wh > 0.2 ? 0.03 : 0.06)) return false;
+  const up = v.gv > 0.3 ? v.gv * 0.15 + 0.8 + Math.abs(v.v) * 0.03 : 0 + (v.wh > 0.2 ? 1.6 : 0);
+  v.air = true; v.airT = 0; v.vy = v.vb + up; v.y = gy + v.lift; v.lift = 0; v.gv = 0;
+  return true;
+}
+// coming down from a jump: a reward for a long one, a jolt for a hard one (a motorbike lands on its suspension and is never hurt)
 function landed(v, airT, hit) {
+  if (airT < 0.12 && hit < 3) return;
   if (pdist(v.x, v.z) < 60) { SFX.play('thud'); puff(v.x, v.y + 0.1, v.z, 6, [190, 180, 160]); }
-  if (v !== P.veh) return; G.shake = Math.min(0.4, hit * 0.03); if (hit > 11 && !(v.wh > 0.2)) hurtVehicle(v, (hit - 11) * 3);
+  if (v !== P.veh) return; G.shake = Math.min(0.4, hit * 0.03); if (hit > 11 && !(v.wh > 0.2) && v.def.kind !== 'bike') hurtVehicle(v, (hit - 11) * 3);
   if (airT > 0.85) { const n = Math.round(airT * 6); addCoins(n); confetti(v.x, v.y + 1.5, v.z, 16); toast('¡Buen salto! +' + n + ' monedas', 'Nice jump! +' + n + ' coins'); jobEvent('jump', airT);
     const r = SECRET.ramps.find(q => !q.used && Math.hypot(q.x - v.x, q.z - v.z) < 40); if (r) { r.used = true; G.flags.ramps = G.flags.ramps || {}; G.flags.ramps[SECRET.ramps.indexOf(r)] = 1; } }
 }
