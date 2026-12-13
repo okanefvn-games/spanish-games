@@ -19763,6 +19763,354 @@ hơi|(in "bia hơi") draught|Una palabra de "bia hơi".
 sienta|(he/she) sits down|Del verbo sentarse: pone el cuerpo en una silla o en el suelo.
 `; raw.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (w && v && DICT[k] && !DICT[k].vi) DICT[k].vi = v; }); }
 if (window.__TEST) window.__ABEV = s => eval(s);
+// ===================== EVERYONE HAS SOMETHING TO SAY =====================
+// About 85% of the people standing around (the crowds in villages, beaches and markets) and of the people walking
+// in the streets now answer when you talk to them (✕). Each one teaches a little: a useful word or a short phrase,
+// with the English underneath and every word tappable. Purely local, so online play is unchanged.
+const TK_LINES = [
+  ['Hola. Una palabra útil: «gracias». La dices cuando alguien te ayuda.', 'Chào bạn. Một từ hay: «cảm ơn». Bạn nói khi có người giúp bạn.', 'Hello. A useful word: "thank you". You say it when someone helps you.'],
+  ['Cuando llegas a un sitio, dices «buenos días». Por la tarde, «buenas tardes».', 'Khi gặp ai, bạn nói «xin chào». Khi đi, bạn nói «tạm biệt».', 'When you arrive somewhere you say "good morning". In the afternoon, "good afternoon".'],
+  ['¿Cómo estás? Yo estoy bien. Tú también puedes decir: «estoy cansado».', 'Bạn khỏe không? Tôi khỏe. Bạn cũng có thể nói: «tôi mệt».', 'How are you? I am fine. You can also say: "I am tired".'],
+  ['Me llamo Rosa. ¿Y tú? Di: «me llamo» y tu nombre.', 'Tôi tên là Hoa. Còn bạn? Hãy nói: «tôi tên là» và tên của bạn.', 'My name is Rosa. And you? Say: "my name is" and your name.'],
+  ['Si no entiendes, di: «no entiendo, más despacio, por favor».', 'Nếu không hiểu, bạn nói: «tôi không hiểu, nói chậm lại nhé».', 'If you do not understand, say: "I don\'t understand, more slowly, please".'],
+  ['Para comprar, pregunta: «¿cuánto cuesta?». Así sabes el precio.', 'Khi mua đồ, bạn hỏi: «bao nhiêu tiền?». Như vậy bạn biết giá.', 'To buy something, ask: "how much is it?". Then you know the price.'],
+  ['Uno, dos, tres, cuatro, cinco. Cuenta conmigo los barcos.', 'Một, hai, ba, bốn, năm. Đếm thuyền với tôi nào.', 'One, two, three, four, five. Count the boats with me.'],
+  ['Seis, siete, ocho, nueve, diez. Ya sabes contar hasta diez.', 'Sáu, bảy, tám, chín, mười. Bạn biết đếm đến mười rồi.', 'Six, seven, eight, nine, ten. Now you can count to ten.'],
+  ['Hoy hace calor. En verano siempre hace calor aquí.', 'Hôm nay trời nóng. Mùa hè ở đây lúc nào cũng nóng.', 'It is hot today. In summer it is always hot here.'],
+  ['Mira el cielo. Va a llover. Cuando llueve, no salgo de casa.', 'Nhìn trời kìa. Sắp mưa rồi. Khi trời mưa, tôi không ra ngoài.', 'Look at the sky. It is going to rain. When it rains I do not go out.'],
+  ['Tengo hambre. Cuando tienes hambre, dices: «tengo hambre».', 'Tôi đói. Khi bạn đói, bạn nói: «tôi đói».', 'I am hungry. When you are hungry you say: "I am hungry".'],
+  ['Tengo sed. Quiero un vaso de agua fría.', 'Tôi khát. Tôi muốn một cốc nước lạnh.', 'I am thirsty. I want a glass of cold water.'],
+  ['Me gusta el café con leche. ¿Qué te gusta beber a ti?', 'Tôi thích cà phê sữa. Bạn thích uống gì?', 'I like coffee with milk. What do you like to drink?'],
+  ['El arroz, el pescado, la fruta. Son palabras de comida. ¡Qué rico!', 'Cơm, cá, hoa quả. Đó là những từ về đồ ăn. Ngon quá!', 'Rice, fish, fruit. They are food words. Delicious!'],
+  ['Para ir a un sitio, pregunta: «¿dónde está el mercado?».', 'Để tìm đường, bạn hỏi: «chợ ở đâu?».', 'To find a place, ask: "where is the market?".'],
+  ['A la derecha, a la izquierda, todo recto. Así das direcciones.', 'Rẽ phải, rẽ trái, đi thẳng. Đó là cách chỉ đường.', 'To the right, to the left, straight on. That is how you give directions.'],
+  ['Mi familia es grande: mi madre, mi padre, dos hermanos y mi abuela.', 'Gia đình tôi đông người: mẹ, bố, hai anh em và bà tôi.', 'My family is big: my mother, my father, two brothers and my grandma.'],
+  ['Mi hija tiene cinco años. Para la edad dices: «tengo cinco años».', 'Con gái tôi năm tuổi. Để nói tuổi, bạn nói: «tôi năm tuổi».', 'My daughter is five. For your age you say: "I am five years old".'],
+  ['Lunes, martes, miércoles. Hoy es martes, mañana es miércoles.', 'Thứ hai, thứ ba, thứ tư. Hôm nay là thứ ba, ngày mai là thứ tư.', 'Monday, Tuesday, Wednesday. Today is Tuesday, tomorrow is Wednesday.'],
+  ['¿Qué hora es? Son las tres. Por la noche, son las nueve.', 'Mấy giờ rồi? Ba giờ. Buổi tối thì chín giờ.', 'What time is it? It is three o\'clock. At night, it is nine.'],
+  ['El perro es mi amigo. El gato duerme todo el día.', 'Con chó là bạn của tôi. Con mèo ngủ cả ngày.', 'The dog is my friend. The cat sleeps all day.'],
+  ['Rojo, azul, verde, amarillo. ¿Cuál es tu color favorito?', 'Đỏ, xanh dương, xanh lá, vàng. Bạn thích màu gì nhất?', 'Red, blue, green, yellow. What is your favourite colour?'],
+  ['Estoy contento porque hoy es fiesta. Tú pareces contento también.', 'Tôi vui vì hôm nay là ngày lễ. Trông bạn cũng vui.', 'I am happy because today is a holiday. You look happy too.'],
+  ['Cuando algo no está bien, dices: «lo siento».', 'Khi bạn làm sai, bạn nói: «xin lỗi».', 'When something is not right, you say: "I am sorry".'],
+  ['Para pedir algo, di «por favor». Un café, por favor.', 'Để xin cái gì, bạn nói «cho tôi». Cho tôi một cà phê.', 'To ask for something, say "please". A coffee, please.'],
+  ['Mi casa está cerca de aquí. Es pequeña pero bonita.', 'Nhà tôi ở gần đây. Nhà nhỏ nhưng đẹp.', 'My house is near here. It is small but pretty.'],
+  ['Trabajo en el campo. Me levanto muy temprano, a las cinco.', 'Tôi làm ruộng. Tôi dậy rất sớm, lúc năm giờ.', 'I work in the fields. I get up very early, at five.'],
+  ['Los domingos voy a la playa con mis amigos.', 'Chủ nhật tôi đi biển với bạn bè.', 'On Sundays I go to the beach with my friends.'],
+  ['Me duele la cabeza. Cuando algo te duele, dices: «me duele».', 'Tôi đau đầu. Khi bị đau, bạn nói: «tôi đau».', 'I have a headache. When something hurts you say: "it hurts".'],
+  ['Grande y pequeño. Este pollo es pequeño, ¡pero tiene un corazón grande!', 'To và nhỏ. Con gà này nhỏ, nhưng có trái tim to!', 'Big and small. This chicken is small, but it has a big heart!'],
+  ['Hasta luego. Así dices adiós a un amigo que vas a ver pronto.', 'Hẹn gặp lại. Bạn nói vậy với người bạn sẽ gặp lại sớm.', 'See you later. That is how you say goodbye to a friend you will see soon.'],
+  ['Me gusta mucho bailar. ¿A ti te gusta bailar?', 'Tôi rất thích nhảy. Bạn có thích nhảy không?', 'I really like dancing. Do you like dancing?'],
+  ['Mañana voy al mercado a comprar tomates y huevos.', 'Ngày mai tôi đi chợ mua cà chua và trứng.', 'Tomorrow I am going to the market to buy tomatoes and eggs.'],
+  ['El agua del mar está fría por la mañana y caliente por la tarde.', 'Nước biển buổi sáng lạnh, buổi chiều ấm.', 'The sea water is cold in the morning and warm in the afternoon.'],
+  ['Mi hijo estudia en la escuela. Le gusta leer libros.', 'Con trai tôi học ở trường. Nó thích đọc sách.', 'My son studies at school. He likes reading books.'],
+  ['Para decir que sí, dices «sí». Para decir que no, dices «no».', 'Để nói đồng ý, bạn nói «vâng». Để nói không, bạn nói «không».', 'To say yes you say "yes". To say no you say "no".'],
+  ['Hace mucho viento hoy. ¡Cuidado con tu sombrero!', 'Hôm nay gió to quá. Cẩn thận cái mũ của bạn!', 'It is very windy today. Careful with your hat!'],
+  ['Estoy esperando a mi amiga. Siempre llega tarde.', 'Tôi đang chờ bạn tôi. Bạn ấy luôn đến muộn.', 'I am waiting for my friend. She always arrives late.'],
+  ['¡Qué bonito día! El sol, el mar, la música. Me gusta vivir aquí.', 'Ngày đẹp quá! Nắng, biển, âm nhạc. Tôi thích sống ở đây.', 'What a lovely day! The sun, the sea, the music. I like living here.'],
+  ['¿Hablas español? Un poco. Poco a poco aprendes mucho.', 'Bạn nói được tiếng Việt không? Một chút. Từ từ bạn sẽ học được nhiều.', 'Do you speak the language? A little. Little by little you learn a lot.']
+];
+const TK_NAMES = ST(['Rosa', 'Pablo', 'Lucía', 'Andrés', 'Marta', 'Jorge', 'Inés', 'Carlos', 'Pilar', 'Raúl', 'Sara', 'Tomás', 'Celia', 'Luis', 'Ana', 'Iván', 'Eva', 'Óscar', 'Nora', 'Pepe'],
+  ['Hoa', 'Nam', 'Lan', 'Hùng', 'Mai', 'Tuấn', 'Hương', 'Minh', 'Thảo', 'Dũng', 'Linh', 'Quang', 'Ngọc', 'Sơn', 'Trang', 'Long', 'Yến', 'Phúc', 'Vy', 'Bình']);
+const TK_DICT = ST(`gracias|thank you|Lo dices cuando alguien te ayuda.
+una palabra útil|a useful word|Una palabra que te ayuda mucho.
+útil|useful|Que ayuda.
+alguien|someone|Una persona.
+la dices|you say it|Dices esa palabra.
+buenos días|good morning|Lo dices por la mañana.
+buenas tardes|good afternoon|Lo dices por la tarde.
+estás|you are|Forma de «estar» para «tú».
+estoy|I am|Forma de «estar» para «yo».
+cansado|tired|Necesitas dormir o descansar.
+también|also; too|Además; igual.
+puedes|you can|Forma de «poder» para «tú».
+di|say (an order)|Una orden: ¡decir!
+me llamo|my name is|Lo dices para dar tu nombre.
+nombre|name|Cómo te llamas.
+entiendes|you understand|Forma de «entender» para «tú».
+no entiendo|I don't understand|No sé qué dices.
+despacio|slowly|No rápido.
+más despacio|more slowly|Menos rápido.
+por favor|please|Lo dices para pedir algo con educación.
+comprar|to buy|Dar dinero por algo.
+pregunta|ask (an order); question|Una orden: ¡preguntar!
+cuánto cuesta|how much is it|Preguntas el precio.
+así|like this; so|De esta manera.
+sabes|you know|Forma de «saber» para «tú».
+precio|price|El dinero que cuesta algo.
+el precio|the price|El dinero que cuesta algo.
+cuenta|count (an order)|Una orden: ¡contar!
+conmigo|with me|Con yo.
+contar|to count|Decir los números en orden.
+hasta|until; up to|Hasta ese punto.
+hace calor|it is hot|El tiempo está caliente.
+verano|summer|La época del año con más calor.
+mira|look (an order)|Una orden: ¡mirar!
+cielo|sky|Arriba, donde están el sol y las nubes.
+va a llover|it is going to rain|Pronto cae agua del cielo.
+llueve|it rains|Cae agua del cielo.
+salgo|I go out|Forma de «salir» para «yo».
+tienes hambre|you are hungry|Quieres comer.
+tengo hambre|I am hungry|Quiero comer.
+tengo sed|I am thirsty|Quiero beber.
+vaso|glass (for drinking)|Lo usas para beber agua.
+fría|cold|No caliente.
+café con leche|coffee with milk|Café con un poco de leche.
+te gusta|you like|Algo es bueno para ti.
+beber|to drink|Tomar agua u otra cosa.
+comida|food|Lo que comes.
+qué rico|how tasty|¡Está muy bueno!
+ir|to go|Moverse a otro sitio.
+dónde está|where is|Preguntas por un sitio.
+a la derecha|to the right|Al lado de la mano derecha.
+a la izquierda|to the left|Al lado de la mano izquierda.
+todo recto|straight on|Sin girar.
+das|you give|Forma de «dar» para «tú».
+direcciones|directions|Cómo ir a un sitio.
+familia|family|Tu madre, tu padre, tus hermanos…
+hermanos|brothers; siblings|Los hijos de tus padres.
+abuela|grandmother|La madre de tu madre o de tu padre.
+hija|daughter|Tu niña.
+tiene cinco años|is five years old|Su edad es cinco.
+tengo cinco años|I am five years old|Mi edad es cinco.
+edad|age|Los años que tienes.
+lunes|Monday|El primer día de la semana.
+martes|Tuesday|El segundo día de la semana.
+miércoles|Wednesday|El tercer día de la semana.
+qué hora es|what time is it|Preguntas la hora.
+son las tres|it is three o'clock|La hora es tres.
+son las nueve|it is nine o'clock|La hora es nueve.
+duerme|sleeps|Forma de «dormir» para «él» o «ella».
+todo el día|all day|Desde la mañana hasta la noche.
+rojo|red|El color de la sangre.
+azul|blue|El color del cielo.
+verde|green|El color de las plantas.
+amarillo|yellow|El color del sol.
+cuál|which|Para elegir uno.
+color favorito|favourite colour|El color que más te gusta.
+contento|happy|Feliz.
+porque|because|Por esta razón.
+fiesta|party; holiday|Un día para estar alegre.
+pareces|you seem|Forma de «parecer» para «tú».
+lo siento|I'm sorry|Lo dices cuando haces algo mal.
+pedir|to ask for|Decir que quieres algo.
+cerca de|near|No lejos de.
+pequeña|small|No grande.
+bonita|pretty|Que es bonito.
+trabajo|I work; job|Forma de «trabajar» para «yo».
+campo|countryside; field|Fuera de la ciudad, con plantas y animales.
+me levanto|I get up|Salgo de la cama.
+temprano|early|Antes de lo normal.
+domingos|Sundays|El último día de la semana.
+me duele la cabeza|I have a headache|Tengo dolor en la cabeza.
+me duele|it hurts me|Tengo dolor.
+te duele|it hurts you|Tienes dolor.
+grande|big|No pequeño.
+pequeño|small|No grande.
+corazón|heart|Está en el pecho y late.
+hasta luego|see you later|Adiós, nos vemos pronto.
+adiós|goodbye|Lo dices cuando te vas.
+pronto|soon|Dentro de poco tiempo.
+bailar|to dance|Mover el cuerpo con la música.
+tomates|tomatoes|Fruta roja para la ensalada.
+huevos|eggs|Los ponen las gallinas.
+caliente|hot; warm|Con calor.
+estudia|studies|Forma de «estudiar» para «él» o «ella».
+leer|to read|Mirar palabras y entenderlas.
+hace mucho viento|it is very windy|El aire se mueve mucho.
+cuidado|careful|¡Atención!
+esperando|waiting|Quedarse hasta que alguien llega.
+siempre|always|Todas las veces.
+llega tarde|arrives late|No llega a la hora.
+qué bonito día|what a lovely day|¡El día está muy bonito!
+música|music|Sonidos bonitos, canciones.
+vivir|to live|Estar en un sitio, tener casa allí.
+hablas|you speak|Forma de «hablar» para «tú».
+español|Spanish|La lengua de España y de muchos países.
+un poco|a little|No mucho.
+poco a poco|little by little|Despacio, paso a paso.
+aprendes|you learn|Forma de «aprender» para «tú».
+hablar con|to talk to|Decir cosas a otra persona.
+persona|person|Un hombre, una mujer o un niño.`, `cảm ơn|thank you|Nói khi có người giúp mình.
+một từ hay|a useful word|Một từ có ích.
+từ|word|Một phần của câu.
+có người|someone|Một người nào đó.
+xin chào|hello|Nói khi gặp ai.
+khi|when|Lúc.
+gặp|to meet|Thấy và nói chuyện với ai.
+tạm biệt|goodbye|Nói khi đi.
+bạn khỏe không|how are you|Hỏi người khác có khỏe không.
+tôi khỏe|I am fine|Tôi không ốm.
+cũng|also|Giống vậy.
+có thể|can|Làm được.
+tôi mệt|I am tired|Tôi cần nghỉ.
+tôi tên là|my name is|Nói tên mình.
+còn bạn|and you|Hỏi lại người khác.
+hãy nói|say (please)|Bạn nói đi.
+tên|name|Người ta gọi bạn bằng tên.
+của bạn|your|Là của bạn.
+nếu|if|Khi có chuyện đó.
+không hiểu|don't understand|Không biết người ta nói gì.
+nói chậm lại|speak more slowly|Nói không nhanh.
+mua đồ|to go shopping|Mua các thứ.
+hỏi|to ask|Nói để biết điều gì.
+bao nhiêu tiền|how much is it|Hỏi giá.
+như vậy|that way; so|Theo cách đó.
+biết|to know|Có trong đầu.
+giá|price|Số tiền phải trả.
+một|one|Số 1.
+hai|two|Số 2.
+ba|three|Số 3.
+bốn|four|Số 4.
+năm|five; year|Số 5.
+sáu|six|Số 6.
+bảy|seven|Số 7.
+tám|eight|Số 8.
+chín|nine|Số 9.
+mười|ten|Số 10.
+đếm|to count|Nói số theo thứ tự.
+thuyền|boat|Đi trên nước.
+nào|come on|Nói cuối câu để rủ.
+đến mười|up to ten|Tới số 10.
+rồi|already|Xong.
+trời nóng|it is hot|Thời tiết nóng.
+mùa hè|summer|Mùa nóng nhất.
+lúc nào cũng|always|Mọi lúc.
+nhìn|to look|Dùng mắt.
+trời|sky; weather|Ở trên cao.
+kìa|look there|Chỉ cho người khác thấy.
+sắp mưa|about to rain|Mưa đến ngay.
+trời mưa|it rains|Nước rơi từ trời.
+ra ngoài|to go out|Đi khỏi nhà.
+tôi đói|I am hungry|Tôi muốn ăn.
+tôi khát|I am thirsty|Tôi muốn uống.
+cốc|glass; cup|Dùng để uống nước.
+nước lạnh|cold water|Nước không nóng.
+cà phê sữa|coffee with milk|Cà phê có sữa.
+uống gì|drink what|Muốn uống cái gì.
+cơm|cooked rice|Gạo nấu chín.
+những từ|words|Nhiều từ.
+về|about|Nói tới điều gì.
+đồ ăn|food|Những thứ để ăn.
+ngon quá|so tasty|Rất ngon.
+tìm đường|to find the way|Hỏi đi đâu.
+chợ ở đâu|where is the market|Hỏi chỗ chợ.
+ở đâu|where|Hỏi chỗ.
+rẽ phải|turn right|Đi sang bên phải.
+rẽ trái|turn left|Đi sang bên trái.
+đi thẳng|go straight|Không rẽ.
+cách|way; how|Làm thế nào.
+chỉ đường|to give directions|Nói cho người khác đường đi.
+gia đình|family|Bố, mẹ, anh, chị, em…
+đông người|many people|Có nhiều người.
+anh em|brothers|Con trai cùng bố mẹ.
+con gái|daughter|Con là con gái.
+năm tuổi|five years old|Có 5 tuổi.
+tuổi|age; years old|Số năm sống.
+để nói|to say|Muốn nói.
+thứ hai|Monday|Ngày đầu tuần.
+thứ ba|Tuesday|Ngày thứ hai trong tuần.
+thứ tư|Wednesday|Ngày thứ ba trong tuần.
+hôm nay|today|Ngày này.
+ngày mai|tomorrow|Ngày sau hôm nay.
+mấy giờ rồi|what time is it|Hỏi giờ.
+ba giờ|three o'clock|Giờ thứ ba.
+buổi tối|evening|Lúc trời tối.
+chín giờ|nine o'clock|Giờ thứ chín.
+con chó|dog|Con vật giữ nhà.
+con mèo|cat|Con vật bắt chuột.
+ngủ|to sleep|Nhắm mắt nghỉ.
+cả ngày|all day|Từ sáng đến tối.
+đỏ|red|Màu của máu.
+xanh dương|blue|Màu của trời.
+xanh lá|green|Màu của lá cây.
+vàng|yellow|Màu của nắng.
+màu|colour|Đỏ, xanh, vàng…
+nhất|most|Hơn tất cả.
+vui|happy|Thấy thích.
+vì|because|Lý do.
+ngày lễ|holiday|Ngày nghỉ để vui.
+trông|to look; seem|Nhìn thấy như vậy.
+làm sai|to do wrong|Làm không đúng.
+xin lỗi|sorry|Nói khi làm sai.
+xin|to ask for|Muốn có cái gì.
+cho tôi|give me; please|Nói khi xin cái gì.
+gần đây|near here|Không xa.
+nhỏ|small|Không to.
+nhưng|but|Mà.
+đẹp|pretty|Nhìn thích.
+làm ruộng|to farm|Làm việc ở đồng.
+dậy|to get up|Ra khỏi giường.
+rất sớm|very early|Sớm lắm.
+lúc|at (time)|Vào giờ đó.
+năm giờ|five o'clock|Giờ thứ năm.
+chủ nhật|Sunday|Ngày cuối tuần.
+đi biển|to go to the beach|Đi ra bãi biển.
+bạn bè|friends|Những người bạn.
+đau đầu|headache|Đầu bị đau.
+bị đau|to be hurt|Thấy đau.
+tôi đau|it hurts|Tôi thấy đau.
+to|big|Không nhỏ.
+con gà|chicken|Con vật có cánh, gáy ò ó o.
+trái tim|heart|Ở trong ngực.
+hẹn gặp lại|see you later|Nói khi sẽ gặp lại.
+vậy|so; like that|Như thế.
+sẽ|will|Sau này.
+sớm|soon; early|Không lâu.
+rất thích|really like|Thích lắm.
+nhảy|to dance|Chuyển động theo nhạc.
+đi chợ|to go to the market|Đến chợ mua đồ.
+cà chua|tomato|Quả đỏ để nấu ăn.
+trứng|egg|Gà đẻ ra.
+nước biển|sea water|Nước ở biển.
+buổi sáng|morning|Lúc mới có nắng.
+buổi chiều|afternoon|Sau buổi trưa.
+ấm|warm|Hơi nóng.
+con trai|son|Con là con trai.
+học|to study|Đi học, đọc sách.
+trường|school|Chỗ học.
+nó|he; it|Người đó.
+đọc sách|to read books|Nhìn và hiểu chữ.
+đồng ý|to agree|Nói có.
+vâng|yes|Nói khi đồng ý, lịch sự.
+gió to|strong wind|Gió mạnh.
+cẩn thận|careful|Chú ý.
+cái mũ|the hat|Đội trên đầu.
+đang chờ|is waiting|Bây giờ chờ.
+luôn|always|Lúc nào cũng.
+đến muộn|to arrive late|Đến sau giờ.
+ngày đẹp quá|what a lovely day|Ngày rất đẹp.
+nắng|sunshine|Ánh mặt trời.
+âm nhạc|music|Bài hát, tiếng đàn.
+sống|to live|Ở một chỗ.
+nói được|can speak|Biết nói.
+tiếng Việt|Vietnamese|Ngôn ngữ của Việt Nam.
+một chút|a little|Không nhiều.
+từ từ|slowly; little by little|Chậm thôi.
+học được|to learn|Biết thêm.
+nhiều|a lot|Không ít.
+nói chuyện với|to talk to|Nói với ai.
+người này|this person|Người ở đây.`);
+for (const l of TK_DICT.trim().split('\n')) { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; }
+const tkLine = i => { const t = TK_LINES[i % TK_LINES.length]; return [ST(t[0], t[1]), t[2]]; };
+// 6 in 7 of the silent crowd start talking (the rest stay busy: cheering, swimming laps…)
+function tkCast() {
+  let k = 0;
+  for (const id in NPCS) { const n = NPCS[id]; if (!n.crowd || !n.mute || !/^rp\d+$/.test(id)) continue; const i = +id.slice(2); if (i % 7 === 6) continue;
+    const name = TK_NAMES[(i * 3) % TK_NAMES.length]; n.name = name; n.en = name; n.mute = false; n.chat = id;
+    if (!CHAT[id]) CHAT[id] = [tkLine(i * 7), tkLine(i * 7 + 3), tkLine(i * 7 + 5)].map(l => [name, l[0], l[1]]); k++; }
+  return k;
+}
+const _initCastTK = initCast;
+initCast = function () { _initCastTK.apply(this, arguments); tkCast(); };
+// people walking in the street: stop, turn to you and say something
+EXTRA_IA.push(add => {
+  if (P.veh) return;
+  for (const p of PEDS) { if (p.gang || p.soldier || p.cop || p.a.rag || !(p.state === 'walk' || p.state === 'idle')) continue; const a = p.a; if (Math.abs(a.x - P.x) > 2.6 || Math.abs(a.z - P.z) > 2.6) continue;
+    if (p.tk === undefined) { p.tk = Math.floor(Math.random() * 1000); p.name = TK_NAMES[p.tk % TK_NAMES.length]; }
+    add('x', a.x, a.z, 2.3, ST('Hablar con ', 'Nói chuyện với ') + p.name, 'Talk to ' + p.name, () => { p.state = 'idle'; p.st = 8; a.anim = 'talk'; a.talkT = 6; a.yaw = Math.atan2(P.x - a.x, P.z - a.z); const l = tkLine(p.tk++); dialog([[p.name, l[0], l[1]]]); }, true, 0.4);
+  }
+});
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
