@@ -20564,6 +20564,393 @@ function rplMini(el) {
   ['#sub', '#toast'].forEach(s => { const el = $(s); if (el) mo.observe(el, { childList: true, attributes: true, attributeFilter: ['hidden'] }); });
 })();
 
+// ===================== THE CLOUD DAM: A HYDROELECTRIC DAM, A SPILLWAY YOU RIDE ON A RUBBER RING, AND A CHAIRLIFT =====================
+// (Dec 13, O: "Build in a hydro electric dam. You should be able to slide down the spillway on a rubber ring. There should be
+// jumps you can do.") A gorge is cut into the high mountains east of High Town, above Cloud Falls. A reservoir fills the top
+// of the gorge and a concrete dam closes it (crest at x -1593). The spillway leaves through a notch in the middle of the crest,
+// runs down the dam face and then about 270 m down the gorge in S bends, over three jumps; a last jump throws you into a
+// plunge pool at sea level. Press ✕ on the crest to slide down on a rubber ring; steer with the stick (A D on a keyboard),
+// △ hops, and in the air steering spins the ring. A chairlift by the pool takes you back up to the crest.
+// The land is only ever lowered here (like the plateau): the gorge, the reservoir and the pool are cut into the mountains.
+// Online: everyone sees you sit in your ring (or on a chair of the lift); the ride itself runs on your own phone.
+const DAM = { hw: 3.6, bowl: 1.3, wall: 0.9, FLAT: 18, K: 1.0, box: [-2000, 150, -1150, 690], cs: 4, cap: null, k: 0.16,
+  res: { x: -1719, z: 400, rx: 124, rz: 92 }, pool: { x: -1291, z: 421, r: 23 }, crest: [-1598, -1589], dz: [364, 436], toeX: -1543, lift: 13 };
+// the spillway's centre line (smoothed, then cut into 1 m steps)
+const DAM_CTRL = [[-1589, 400], [-1575, 400], [-1558, 400], [-1538, 403], [-1515, 414], [-1492, 424], [-1468, 423], [-1447, 410], [-1427, 398], [-1404, 396], [-1382, 404], [-1360, 414], [-1338, 419], [-1316, 421]];
+// the jumps: a curved kicker of len metres up to slope ku, then a step down of drop metres and a steep landing (slope -st)
+const DAM_J = [{ lip: 96, len: 8, ku: 0.14, drop: 1.4, land: 16, st: 0.45 }, { lip: 156, len: 10, ku: 0.24, drop: 2.4, land: 20, st: 0.52 }, { lip: 214, len: 12, ku: 0.36, drop: 3.4, land: 26, st: 0.58 }];
+const DS = { X: [], Z: [], TX: [], TZ: [], KN: [], Y: [], ENV: [], N: 0, grid: new Map(), bb: null };
+(function damPath() {
+  const sm = smoothPath(DAM_CTRL, 2), cum = [0]; for (let i = 1; i < sm.length; i++) cum.push(cum[i - 1] + Math.hypot(sm[i][0] - sm[i - 1][0], sm[i][1] - sm[i - 1][1]));
+  const L = Math.floor(cum[cum.length - 1]); let j = 0;
+  for (let s = 0; s <= L; s++) { while (j < sm.length - 2 && cum[j + 1] < s) j++; const t = (s - cum[j]) / (cum[j + 1] - cum[j]); DS.X.push(lerp(sm[j][0], sm[j + 1][0], t)); DS.Z.push(lerp(sm[j][1], sm[j + 1][1], t)); }
+  const N = DS.N = DS.X.length;
+  for (let i = 0; i < N; i++) { const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), dx = DS.X[b] - DS.X[a], dz = DS.Z[b] - DS.Z[a], l = Math.hypot(dx, dz); DS.TX.push(dx / l); DS.TZ.push(dz / l); }
+  // curvature across the chute: how fast the direction swings towards the right-hand side (u > 0) per metre
+  for (let i = 0; i < N; i++) { const a = Math.max(0, i - 2), b = Math.min(N - 1, i + 2), dtx = (DS.TX[b] - DS.TX[a]) / (b - a), dtz = (DS.TZ[b] - DS.TZ[a]) / (b - a); DS.KN.push(dtx * -DS.TZ[i] + dtz * DS.TX[i]); }
+  DAM_J.push({ lip: N - 1, len: 12, ku: 0.26, drop: 0, land: 0, st: 0, last: true });
+  const slope = s => { const k = -DAM.k; if (s < 4) return -0.02; if (s < 10) return lerp(-0.02, -0.85, sstep(4, 10, s)); if (s < 32) return -0.85; if (s < 44) return lerp(-0.85, k, sstep(32, 44, s));
+    for (const q of DAM_J) { if (s > q.lip - q.len && s <= q.lip) return lerp(k, q.ku, (s - q.lip + q.len) / q.len); if (q.land && s > q.lip && s < q.lip + q.land) return lerp(-q.st, k, (s - q.lip) / q.land); } return k; };
+  const Y = DS.Y; Y[0] = 0; for (let i = 1; i < N; i++) { Y[i] = Y[i - 1] + slope(i - 0.5); for (const q of DAM_J) if (q.drop && i === q.lip + 1) Y[i] -= q.drop; }
+  const sh = SEA + 3.2 - Y[N - 1]; for (let i = 0; i < N; i++) Y[i] += sh;
+  DAM.W = Y[0] + 0.15; DAM.Yc = DAM.W + 2; DAM.L = N - 1;
+  for (let i = 0; i < N; i++) { let m = 1e9; for (let k = Math.max(0, i - 18); k <= Math.min(N - 1, i + 18); k++) m = Math.min(m, Y[k]); DS.ENV.push(m - 1.5); }
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let i = 0; i < N; i++) { x0 = Math.min(x0, DS.X[i]); x1 = Math.max(x1, DS.X[i]); z0 = Math.min(z0, DS.Z[i]); z1 = Math.max(z1, DS.Z[i]); const k = Math.floor(DS.X[i] / 8) * 4096 + Math.floor(DS.Z[i] / 8); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const kk = k + a * 4096 + b; let l = DS.grid.get(kk); if (!l) DS.grid.set(kk, l = []); l.push(i); } }
+  DS.bb = [x0 - 6, z0 - 6, x1 + 6, z1 + 6];
+})();
+// where (x, z) is along the chute: s (metres from the top) and u (metres to the right of the centre line)
+function damLocate(x, z) {
+  const l = DS.grid.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)); if (!l) return null; let bi = -1, bd = 1e9;
+  for (const i of l) { const d = (x - DS.X[i]) ** 2 + (z - DS.Z[i]) ** 2; if (d < bd) { bd = d; bi = i; } }
+  if (bi < 0 || bd > 64) return null; const dx = x - DS.X[bi], dz = z - DS.Z[bi];
+  return { s: clamp(bi + dx * DS.TX[bi] + dz * DS.TZ[bi], 0, DAM.L), u: -dx * DS.TZ[bi] + dz * DS.TX[bi] };
+}
+const damY = s => { const i = clamp(Math.floor(s), 0, DAM.L - 1), t = clamp(s - i, 0, 1); return DS.Y[i] + (DS.Y[i + 1] - DS.Y[i]) * t; };
+const damFloor = (s, u) => damY(s) + DAM.bowl * Math.min(1, (u / DAM.hw) ** 2);
+// a point at s along the line, u to its right
+function damPt(s, u, o) { const i = clamp(Math.floor(s), 0, DAM.L - 1), t = clamp(s - i, 0, 1), tx = lerp(DS.TX[i], DS.TX[i + 1], t), tz = lerp(DS.TZ[i], DS.TZ[i + 1], t), l = Math.hypot(tx, tz) || 1;
+  o.x = lerp(DS.X[i], DS.X[i + 1], t) - tz / l * u; o.z = lerp(DS.Z[i], DS.Z[i + 1], t) + tx / l * u; o.tx = tx / l; o.tz = tz / l; o.kn = lerp(DS.KN[i], DS.KN[i + 1], t); return o; }
+// the dam face: a straight slope from the crest down to the toe, either side of the spillway
+const damFaceY = x => lerp(DAM.Yc, DS.ENV[44], clamp((x - DAM.crest[1]) / (DAM.toeX - DAM.crest[1]), 0, 1));
+// ---------- the land: a gorge, the reservoir and the pool, cut into the mountains ----------
+function damBuildCap(T0) {
+  const [x0, z0, x1, z1] = DAM.box, cs = DAM.cs, nx = Math.ceil((x1 - x0) / cs) + 1, nz = Math.ceil((z1 - z0) / cs) + 1, C = new Float32Array(nx * nz).fill(1e4), K = DAM.K, F = DAM.FLAT, TOP = 460;
+  const put = (px, pz, h, flat, k) => { const R = (TOP - h) / k + flat, i0 = Math.max(0, Math.floor((px - R - x0) / cs)), i1 = Math.min(nx - 1, Math.ceil((px + R - x0) / cs)), j0 = Math.max(0, Math.floor((pz - R - z0) / cs)), j1 = Math.min(nz - 1, Math.ceil((pz + R - z0) / cs));
+    for (let jj = j0; jj <= j1; jj++) { const dz = z0 + jj * cs - pz; for (let ii = i0; ii <= i1; ii++) { const dx = x0 + ii * cs - px, d = Math.sqrt(dx * dx + dz * dz); if (d > R) continue; const v = h + k * Math.max(0, d - flat), q = jj * nx + ii; if (v < C[q]) C[q] = v; } } };
+  for (let i = 0; i < DS.N; i += 2) put(DS.X[i], DS.Z[i], DS.ENV[i], F, K);
+  const r = DAM.res, p = DAM.pool;
+  for (let jj = 0; jj < nz; jj++) for (let ii = 0; ii < nx; ii++) {
+    const x = x0 + ii * cs, z = z0 + jj * cs, q = Math.hypot((x - r.x) / r.rx, (z - r.z) / r.rz), k = jj * nx + ii;
+    const vr = q < 1 ? DAM.W - 0.7 : DAM.W + 0.4 + 1.25 * (q - 1) * 92; if (vr < C[k]) C[k] = vr;
+    const d = Math.hypot(x - p.x, z - p.z), vp = SEA - 2.4 + Math.max(0, d - p.r) * 0.3; if (vp < C[k]) C[k] = vp;
+  }
+  DAM.cap = { C, nx, nz };
+}
+function damCap(x, z) {
+  const [x0, z0, x1, z1] = DAM.box, { C, nx, nz } = DAM.cap, fx = (x - x0) / DAM.cs, fz = (z - z0) / DAM.cs, i = Math.min(nx - 2, Math.floor(fx)), j = Math.min(nz - 2, Math.floor(fz)), tx = fx - i, tz = fz - j, k = j * nx + i;
+  const c = (C[k] * (1 - tx) + C[k + 1] * tx) * (1 - tz) + (C[k + nx] * (1 - tx) + C[k + nx + 1] * tx) * tz, e = Math.min(x - x0, x1 - x, z - z0, z1 - z);
+  return c + (1 - sstep(0, 90, e)) * 900;
+}
+{ const T0 = terrainH0;
+  terrainH0 = function (x, z) {
+    const h = T0(x, z); if (x < DAM.box[0] || x > DAM.box[2] || z < DAM.box[1] || z > DAM.box[3]) return h;
+    if (!DAM.cap) damBuildCap(T0); const c = damCap(x, z); return c < h ? c : h;
+  }; }
+// standing on the chute, the dam crest or the dam face
+{ const G0 = groundY;
+  groundY = function (x, z) {
+    const g = G0(x, z); if (x < DS.bb[0] - 12 || x > DS.bb[2] || z < DAM.dz[0] || z > DAM.dz[1]) return g;
+    if (x >= DAM.crest[0] && x <= DAM.crest[1]) return Math.max(g, DAM.Yc);
+    if (x > DAM.crest[1] && x < DAM.toeX && Math.abs(z - 400) > DAM.hw + 0.45) return Math.max(g, damFaceY(x));
+    if (x < DS.bb[0] || z < DS.bb[1] || z > DS.bb[3]) return g;
+    const c = damLocate(x, z); if (!c) return g; const au = Math.abs(c.u);
+    if (au < DAM.hw) return Math.max(g, damFloor(c.s, c.u)); if (au < DAM.hw + 0.45) return Math.max(g, damY(c.s) + DAM.bowl + DAM.wall);
+    return g;
+  }; }
+for (let i = 0; i < DS.N; i += 10) AVOID.push({ x0: DS.X[i] - 24, z0: DS.Z[i] - 24, x1: DS.X[i] + 24, z1: DS.Z[i] + 24 });
+AVOID.push({ x0: DAM.res.x - DAM.res.rx - 4, z0: DAM.res.z - DAM.res.rz - 4, x1: DAM.res.x + DAM.res.rx + 4, z1: DAM.res.z + DAM.res.rz + 4 });
+AVOID.push({ x0: DAM.pool.x - DAM.pool.r - 6, z0: DAM.pool.z - DAM.pool.r - 6, x1: DAM.pool.x + DAM.pool.r + 6, z1: DAM.pool.z + DAM.pool.r + 6 });
+// ---------- words ----------
+const DAM_DICT = ST(`presa|dam|Un muro muy grande que guarda el agua de un río.
+aliviadero|spillway|Un canal por donde sale el agua que sobra de la presa.
+flotador|rubber ring|Un aro de goma con aire. Flota en el agua.
+telesilla|chairlift|Unas sillas que suben la montaña colgadas de un cable.
+hidroeléctrica|hydroelectric|Que hace electricidad con el agua.
+central|power station; central|Un edificio donde se hace electricidad.
+embalse|reservoir|Un lago grande detrás de una presa.
+salto|jump|Cuando subes al aire y vuelves a bajar.
+agárrate|hold on|Del verbo agarrarse.
+tirarse|to throw yourself, to jump in|Del verbo tirarse.
+rema|paddle|Del verbo remar.
+orilla|shore, bank|El borde del agua.
+vuelta|turn, spin|Cuando giras una vez entera.
+bajada|ride down, descent|Cuando vas de arriba abajo.
+nubes|clouds|Del nombre nube.
+gira|turn, spin|Del verbo girar.
+completa|complete, whole|Toda, entera.
+segundos|seconds|Del nombre segundo.
+récord|record|El mejor tiempo o el mejor número.`,
+`thủy điện|hydroelectric power|Làm ra điện bằng nước.
+đập|dam|Bức tường rất lớn giữ nước của sông.
+đập tràn|spillway|Đường cho nước thừa chảy ra khỏi đập.
+phao|rubber ring|Vòng cao su có hơi, nổi trên nước.
+cáp treo|chairlift, cable car|Ghế treo trên dây cáp, đi lên núi.
+hồ chứa|reservoir|Hồ lớn sau con đập.
+cú nhảy|jump|Khi bay lên không rồi rơi xuống.
+bám chắc|hold on tight|Giữ thật chặt.
+trượt|to slide|Đi nhanh trên mặt trơn.
+chèo|to paddle|Đẩy nước để đi trên mặt nước.
+bờ|shore, bank|Mép nước.
+vòng|turn, circle|Khi quay hết một lần.
+lượt|turn, go, ride|Một lần làm.
+giây|second|Một phần nhỏ của phút.
+kỷ lục|record|Thời gian hay con số tốt nhất.
+lái|to steer|Làm cho xe hay thuyền đi trái phải.`);
+DAM_DICT.split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = (w || '').normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; });
+// ---------- signs ----------
+SIGNS.DAM = { vi: ST('PRESA DE LAS NUBES', 'THỦY ĐIỆN NÚI MÂY'), sub: ST('Central hidroeléctrica · Aliviadero en flotador', 'Nhà máy thủy điện · Trượt đập tràn bằng phao'), en: 'Cloud Mountain Dam · Hydroelectric power station · Spillway ring ride' };
+SIGNS.LIFT = { vi: ST('TELESILLA', 'CÁP TREO'), sub: ST('Sube a la presa', 'Lên đập'), en: 'Chairlift · Up to the dam' };
+{ const _pa = paintAtlas;
+  paintAtlas = function () {
+    _pa.apply(this, arguments);
+    // row 30: columns 0-7 (two rows tall) and 8-11 are free
+    ATL.tile('signDam', 0, 30, 8, 2, (c, w, h) => { c.fillStyle = '#1f4f7a'; c.fillRect(0, 0, w, h); c.fillStyle = grad(c, 0, 0, 0, h, ['rgba(255,255,255,.18)', 'rgba(0,0,0,.2)']); c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#f2f2f2'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#ffd23a'; c.beginPath(); c.moveTo(40, 30); c.lineTo(24, 70); c.lineTo(38, 70); c.lineTo(30, 100); c.lineTo(54, 58); c.lineTo(40, 58); c.lineTo(50, 30); c.fill();
+      fitText(c, SIGNS.DAM.vi, w / 2 + 16, 60, w - 120, 58, '#ffffff', 'rgba(0,0,0,.4)'); fitText(c, SIGNS.DAM.sub, w / 2 + 16, 102, w - 120, 22, '#cfe6ff', null, '800'); });
+    ATL.tile('signLift', 8, 30, 4, 1, (c, w, h) => { c.fillStyle = '#c8281e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeRect(5, 5, w - 10, h - 10);
+      fitText(c, SIGNS.LIFT.vi, w / 2, 30, w - 30, 30, '#ffffff', 'rgba(0,0,0,.4)'); fitText(c, SIGNS.LIFT.sub, w / 2, 52, w - 30, 14, '#ffe0d0', null, '800'); });
+  }; }
+// ---------- building it ----------
+function damBoard(x, y, z, yaw, w, tile) { const g = wg('det', x, z), T = ATL.t; g.push(x, y, z, yaw); g.tile(T.metal).color(0x6a7076); for (const s of [-1, 1]) g.box(s * w * 0.4, -0.6, 0, 0.14, 1.4, 0.14);
+  g.tile(T[tile]).color(0xffffff); g.box(0, w / 8, 0, w, w / 4, 0.16, '', { N: T[tile], E: T.dark, W: T.dark, U: T.dark, D: T.dark }); g.pop(); }
+function damBuild() {
+  const T = ATL.t, Yc = DAM.Yc, W = DAM.W, hw = DAM.hw, bw = DAM.bowl, wl = DAM.wall, [cx0, cx1] = DAM.crest, [dz0, dz1] = DAM.dz, o = {}, o2 = {};
+  LAND.push({ x: -1600, z: 380, vi: ST('Presa de las Nubes', 'Thủy điện Núi Mây'), en: 'Cloud Mountain Dam' });
+  LAND.push({ x: DAM.pool.x, z: DAM.pool.z + 30, vi: ST('Aliviadero', 'Đập tràn'), en: 'Spillway ride' });
+  SPOT.dam = { x: -1593, z: 400 };
+  // the reservoir
+  waterDisc(DAM.res.x, DAM.res.z, W, DAM.res.rx * 1.03, DAM.res.rz * 1.03);
+  // the crest: a concrete wall across the gorge, with a notch for the spillway and a footbridge over it
+  { const g = wg('atl', -1593, 400); g.tile(T.concrete).color(0xd2cfc6); const nz0 = 400 - hw - 0.5, nz1 = 400 + hw + 0.5, cxm = (cx0 + cx1) / 2, cw = cx1 - cx0, bot = W - 12;
+    for (const [a, b] of [[dz0 - 6, nz0], [nz1, dz1 + 6]]) for (let z = a; z < b - 0.01; z += 6) { const e = Math.min(b, z + 6); g.box(cxm, (Yc + bot) / 2, (z + e) / 2, cw, Yc - bot, e - z); }
+    g.box(cxm, (DS.Y[0] + bot) / 2, 400, cw, DS.Y[0] - bot, nz1 - nz0, 'U'); g.color(0xb8b4aa); g.quad([cx0, DS.Y[0], nz1], [cx1, DS.Y[0], nz1], [cx1, DS.Y[0], nz0], [cx0, DS.Y[0], nz0]);
+    // the footbridge and the railings
+    g.tile(T.metal).color(0x8a9096); g.box(cxm, Yc - 0.2, 400, cw - 1.6, 0.4, nz1 - nz0 + 0.4);
+    g.tile(T.rail).color(0xe8e4dc); for (const x of [cx0 + 0.15, cx1 - 0.15]) for (let z = dz0 - 4; z < dz1 + 4; z += 4) if (z + 4 < nz0 - 1.2 || z > nz1 + 1.2) g.box(x, Yc + 0.55, z + 2, 0.08, 1.1, 4);
+    // gate piers either side of the notch, with a winch house on top
+    g.tile(T.concrete).color(0xc8c4ba); for (const z of [nz0 - 0.6, nz1 + 0.6]) for (const x of [cx0 + 0.6, cx1 - 0.6]) g.box(x, Yc + 1.6, z, 1.0, 3.2, 1.2); 
+    // a control hut at the north end
+    g.tile(T.concrete).color(0xe6e0d2); g.box(cxm, Yc + 1.5, dz0 + 3, cw - 1, 3, 4); g.tile(T.tin).color(0x4a7ab0); g.box(cxm, Yc + 3.1, dz0 + 3, cw - 0.4, 0.25, 4.8); g.tile(T.glassDark).color(0xffffff); g.box(cxm, Yc + 1.8, dz0 + 5.02, 3, 1.2, 0.05);
+    for (const z of [dz0 + 6, 386, 414, dz1 - 6]) { prop('lamp', cx0 + 0.6, z, Math.PI / 2); LAMPS.push([cx0 + 1.5, Yc + 5.3, z]); }
+  }
+  // the dam face, down to the toe, either side of the spillway
+  { const g = wg('atl', -1566, 400); g.tile(T.concrete).color(0xc9c5bb);
+    for (const [a, b] of [[dz0, 400 - hw - 0.4], [400 + hw + 0.4, dz1]]) for (let x = cx1; x < DAM.toeX - 0.01; x += 6) { const e = Math.min(DAM.toeX, x + 6), y0 = damFaceY(x), y1 = damFaceY(e); for (let z = a; z < b - 0.01; z += 6) { const f = Math.min(b, z + 6); g.quad([x, y0, f], [e, y1, f], [e, y1, z], [x, y0, z]); } }
+    // a dark stripe of wet concrete below the notch, and stepped ribs on the face
+    g.color(0xa8a49a); for (let x = cx1 + 4; x < DAM.toeX - 2; x += 5) for (const [a, b] of [[dz0, 400 - hw - 0.4], [400 + hw + 0.4, dz1]]) g.box(x, damFaceY(x) + 0.12, (a + b) / 2, 0.5, 0.25, b - a);
+  }
+  // the spillway chute: a concrete bowl with walls, a sheet of water running down it, stripes on the kickers
+  { const wgeo = new Geo(); wgeo.r = 210; wgeo.g = wgeo.b = 0; const NU = 8, us = []; for (let k = 0; k <= NU; k++) us.push(-hw + 2 * hw * k / NU);
+    const sec = (i, u, dy, out) => { damPt(i, u, out); out.y = damFloor(i, u) + dy; return [out.x, out.y, out.z]; };
+    const kick = i => DAM_J.find(q => i > q.lip - q.len && i <= q.lip);
+    for (let i = 0; i < DAM.L; i++) {
+      const g = wg('atl', DS.X[i], DS.Z[i]); g.tile(T.concrete); const q = kick(i + 0.5), lip = q && i >= q.lip - 1;
+      g.color(lip ? (i % 2 ? 0xd83a2a : 0xf4f0e8) : q ? 0xe8d070 : 0xd6d3cb);
+      for (let k = 0; k < NU; k++) { const a = sec(i, us[k], 0, o), b = sec(i, us[k + 1], 0, o2), c = sec(i + 1, us[k + 1], 0, o2), d = sec(i + 1, us[k], 0, o); g.quad(a, b, c, d); }
+      g.color(0xc4c0b6);
+      for (const sd of [-1, 1]) {
+        const ui = sd * hw, uo = sd * (hw + 0.4), A = [], B = [];
+        for (const [j, arr] of [[i, A], [i + 1, B]]) { damPt(j, ui, o); const yb = damY(j) + bw, yt = yb + wl; damPt(j, uo, o2); arr.push([o.x, yb, o.z], [o.x, yt, o.z], [o2.x, yt, o2.z], [o2.x, Math.min(yb, terrainH(o2.x, o2.z) - 0.6), o2.z]); }
+        if (sd > 0) { g.quad(A[0], B[0], B[1], A[1]); g.quad(A[1], B[1], B[2], A[2]); g.quad(A[2], B[2], B[3], A[3]); }
+        else { g.quad(B[0], A[0], A[1], B[1]); g.quad(B[1], A[1], A[2], B[2]); g.quad(B[2], A[2], A[3], B[3]); }
+      }
+      // under a lip, a little shadowed step face is part of the floor quads already; the water sheet skips the step
+      if (!(q && q.drop && i === q.lip)) for (let k = 1; k < NU - 1; k++) { const a = sec(i, us[k], 0.07, o), b = sec(i, us[k + 1], 0.07, o2), c = sec(i + 1, us[k + 1], 0.07, o2), d = sec(i + 1, us[k], 0.07, o); const ia = wgeo.v(a[0], a[1], a[2], 0, 1, 0, 0, 0), ib = wgeo.v(b[0], b[1], b[2], 0, 1, 0, 0, 0), ic = wgeo.v(c[0], c[1], c[2], 0, 1, 0, 0, 0), id = wgeo.v(d[0], d[1], d[2], 0, 1, 0, 0, 0); wgeo.tri(ia, ib, ic); wgeo.tri(ia, ic, id); }
+    }
+    R.addStatic(wgeo.mesh(), MAT.water, 1e9, false);
+    // the end of the chute: a concrete apron round the last lip
+    { const g = wg('atl', DS.X[DAM.L], DS.Z[DAM.L]); g.tile(T.concrete).color(0xc4c0b6); damPt(DAM.L, 0, o); const y = damY(DAM.L); g.push(o.x, 0, o.z, Math.atan2(o.tx, o.tz)); g.box(0, (y - 0.05 + SEA - 3) / 2, 0.3, hw * 2 + 0.8, y - 0.05 - SEA + 3, 0.6); g.pop(); }
+  }
+  // the power station at the foot of the dam, on the north side, with pipes from the dam and a transformer yard
+  { damPt(58, -17, o); const x = o.x, z = o.z, y = terrainH(x, z), yaw = Math.atan2(o.tx, o.tz), g = wg('atl', x, z);
+    g.push(x, y, z, yaw); g.tile(T.concrete).color(0xe6e0d2); g.box(0, 4.5, 0, 10, 9, 18); g.tile(T.tin).color(0x3a6a9a); g.box(0, 9.2, 0, 11, 0.4, 19);
+    g.tile(T.glassDark).color(0xffffff); for (const zz of [-6, -2, 2, 6]) { g.box(5.02, 5.5, zz, 0.06, 3, 2.4); g.box(-5.02, 5.5, zz, 0.06, 3, 2.4); }
+    g.tile(T.metal).color(0x5a6a7a); g.box(0, 2, 9.02, 4, 4, 0.1); g.box(-7.5, 1.2, 3, 3, 2.4, 2.4); g.box(-7.5, 1.2, -3, 3, 2.4, 2.4); for (const zz of [-3, 3]) g.cyl(-7.5, 2.4, zz, 0.3, 0.3, 1.4, 8);
+    g.pop();
+    // penstocks: two steel pipes from the dam face down into the station
+    const p0 = [-1586, DAM.Yc - 3, 392], p1 = [x - o.tx * 9, y + 3, z - o.tz * 9];
+    for (const off of [-2, 2]) { const ax = p0[0], ay = p0[1], az = p0[2] - 8 + off, bx = p1[0], by = p1[1], bz = p1[2] + off * 0.6 * o.tx, L = Math.hypot(bx - ax, by - ay, bz - az), hl = Math.hypot(bx - ax, bz - az);
+      const gg = wg('atl', (ax + bx) / 2, (az + bz) / 2); gg.tile(T.metal).color(0x5a5f66); gg.push((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), Math.atan2(ay - by, hl)); gg.box(0, 0, 0, 1.4, 1.4, L); gg.pop(); }
+    damBoard(x + o.tz * 0, y + 11.4, z, yaw + Math.PI / 2, 9, 'signDam');
+  }
+  // the big sign on the crest, facing down the gorge
+  damBoard(cx0 + 1.2, Yc + 2.4, 378, Math.PI / 2, 14, 'signDam');
+  // the plunge pool: rocks round it, people watching, a ring stand
+  { const p = DAM.pool, r = RNG(41207);
+    for (let k = 0; k < 14; k++) { const a = k / 14 * TAU + r() * 0.3, rr = p.r + 7 + r() * 6, x = p.x + Math.sin(a) * rr, z = p.z + Math.cos(a) * rr; if (Math.abs(a - Math.PI * 1.5) < 0.5) continue; pile(x, z, 1.4 + r() * 1.6, 0.8 + r() * 1.2, 'dirt'); }
+    for (let k = 0; k < 7; k++) { const a = 0.4 + k * 0.32, rr = p.r + 9, x = p.x + Math.sin(a) * rr, z = p.z + Math.cos(a) * rr; CROWD(['s0', 's2', 'p1', 'o1', 's6', 'p4', 'o5'][k], x, z, Math.atan2(p.x - x, p.z - z), ['cheer', 'wave', 'idle', 'cheer', 'talk', 'idle', 'wave'][k]); }
+    for (let k = 0; k < 10; k++) { const a = r() * TAU, rr = p.r + 16 + r() * 18, x = p.x + Math.sin(a) * rr, z = p.z + Math.cos(a) * rr; if (!avoided(x, z, -8)) tree(r() < 0.5 ? 'palm' : 'round', x, z, 0.8 + r() * 0.4); }
+  }
+  // the chairlift: a station by the pool, pylons up the gorge on its south side, a station on the crest
+  damLiftLine();
+  { const g = wg('atl', DAM_LIFT.pts[0].x, DAM_LIFT.pts[0].z), T2 = T;
+    for (const [i, top] of [[0, false], [DAM_LIFT.pts.length - 1, true]]) { const p = DAM_LIFT.pts[i], q = DAM_LIFT.pts[top ? i - 1 : 1], yaw = Math.atan2(q.x - p.x, q.z - p.z), gy = top ? Yc : terrainH(p.x, p.z);
+      g.push(p.x, gy, p.z, yaw); g.tile(T2.concrete).color(0xcfcac0); if (!top) g.box(0, 0.1, 0, 6, 0.4, 6);
+      g.tile(T2.metal).color(0x8a3a30); for (const [a, b] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) g.box(a, 2, b, 0.25, 4, 0.25);
+      g.tile(T2.tin).color(0xc8281e); g.box(0, 4.1, 0, 6.6, 0.3, 6.6); g.tile(T2.metal).color(0x50555c); g.cyl(0, 3.2, 0, 1.4, 1.4, 0.25, 14); g.pop();
+      damBoard(p.x - Math.sin(yaw) * 3.4, gy + 2.6, p.z - Math.cos(yaw) * 3.4, yaw + Math.PI, 3.6, 'signLift'); }
+    for (let i = 1; i < DAM_LIFT.pts.length - 1; i++) { const p = DAM_LIFT.pts[i], gy = terrainH(p.x, p.z), a = DAM_LIFT.pts[i - 1], b = DAM_LIFT.pts[i + 1], yaw = Math.atan2(b.x - a.x, b.z - a.z), gg = wg('atl', p.x, p.z);
+      gg.tile(T.metal).color(0x7a8088); gg.push(p.x, gy, p.z, yaw); gg.cyl(0, 0, 0, 0.35, 0.25, p.y - gy + 0.3, 8); gg.box(0, p.y - gy + 0.3, 0, 3.2, 0.3, 0.4); gg.pop(); addCircle(p.x, p.z, 0.4); }
+    // two cables, one each way
+    for (let i = 0; i < DAM_LIFT.pts.length - 1; i++) for (const sd of [-1, 1]) { const a = damLiftAt(DAM_LIFT.cum[i] + 0.01, sd, {}), b = damLiftAt(DAM_LIFT.cum[i + 1] - 0.01, sd, {}), L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), hl = Math.hypot(b.x - a.x, b.z - a.z), gg = wg('det', (a.x + b.x) / 2, (a.z + b.z) / 2);
+      gg.tile(T.dark).color(0x303030); gg.push((a.x + b.x) / 2, (a.y + b.y) / 2 + 2.2, (a.z + b.z) / 2, Math.atan2(b.x - a.x, b.z - a.z), Math.atan2(a.y - b.y, hl)); gg.box(0, 0, 0, 0.07, 0.07, L); gg.pop(); }
+  }
+  addLoot(DAM.pool.x + 30, DAM.pool.z - 12); egg(-1594, 436);
+}
+// the chairlift line, bottom (by the pool) to top (on the crest). y is the height of a chair's seat.
+const DAM_LIFT = { pts: [], cum: [0], len: 0 };
+function damLiftLine() {
+  const P = DAM_LIFT.pts, o = {}, U = DAM.lift; P.length = 0;
+  damPt(DAM.L - 16, U, o); P.push({ x: o.x, z: o.z, y: terrainH(o.x, o.z) + 0.55 });
+  for (let s = DAM.L - 40; s > 50; s -= 24) { damPt(s, U, o); P.push({ x: o.x, z: o.z, y: terrainH(o.x, o.z) + 6.6 }); }
+  damPt(44, U, o); P.push({ x: o.x, z: o.z, y: terrainH(o.x, o.z) + 8 });
+  P.push({ x: -1593.5, z: 428, y: DAM.Yc + 0.55 });
+  DAM_LIFT.cum = [0]; for (let i = 1; i < P.length; i++) DAM_LIFT.cum.push(DAM_LIFT.cum[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z)); DAM_LIFT.len = DAM_LIFT.cum[P.length - 1];
+}
+// a point on the line d metres up from the bottom; sd puts it on the up-going (+1) or down-going (-1) cable
+function damLiftAt(d, sd, o) { const P = DAM_LIFT.pts, C = DAM_LIFT.cum; d = clamp(d, 0, DAM_LIFT.len); let i = 0; while (i < P.length - 2 && C[i + 1] < d) i++; const a = P[i], b = P[i + 1], t = (d - C[i]) / (C[i + 1] - C[i]), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, e = Math.min(1, Math.min(d, DAM_LIFT.len - d) / 6);
+  o.x = lerp(a.x, b.x, t) + dz / l * 1.2 * sd * e; o.z = lerp(a.z, b.z, t) - dx / l * 1.2 * sd * e; o.y = lerp(a.y, b.y, t); o.yaw = Math.atan2(dx, dz) + (sd < 0 ? Math.PI : 0); return o; }
+{ const _bh = buildHamlets; buildHamlets = function () { _bh.apply(this, arguments); damBuild(); }; }
+// ---------- meshes for things that move: the rubber ring and a chair of the lift ----------
+const DAMM = { ring: null, chair: null };
+function damRingMesh() { if (DAMM.ring) return DAMM.ring; const g = new Geo(), R0 = 0.66, r0 = 0.27, NA = 18, NB = 8; g.tile(DYN.t.white); const P = [];
+  for (let i = 0; i <= NA; i++) { const a = i / NA * TAU, row = []; for (let j = 0; j < NB; j++) { const b = j / NB * TAU; row.push([Math.sin(a) * (R0 + Math.cos(b) * r0), Math.sin(b) * r0, Math.cos(a) * (R0 + Math.cos(b) * r0)]); } P.push(row); }
+  for (let i = 0; i < NA; i++) { g.color(i % 3 === 0 ? 0xffffff : i % 3 === 1 ? 0xe8382a : 0xf6c21c); for (let j = 0; j < NB; j++) { const a = P[i][j], b = P[i][(j + 1) % NB], c = P[i + 1][(j + 1) % NB], d = P[i + 1][j]; g.quad(a, d, c, b); } }
+  g.color(0x222222); g.box(R0 + r0 - 0.02, 0.05, 0, 0.08, 0.1, 0.12); for (const s of [-1, 1]) g.box(s * 0.28, 0.24, 0.62, 0.1, 0.08, 0.1);
+  return DAMM.ring = g.mesh(); }
+function damChairMesh() { if (DAMM.chair) return DAMM.chair; const g = new Geo(); g.tile(DYN.t.white); g.color(0x3a3d42); g.box(0, 1.25, -0.25, 0.06, 2.5, 0.06); g.box(0, 2.5, -0.25, 0.3, 0.12, 0.3);
+  g.color(0xd8402a); g.box(0, -0.05, 0, 1.1, 0.1, 0.5); g.box(0, 0.3, -0.25, 1.1, 0.6, 0.08); g.color(0x3a3d42); for (const s of [-1, 1]) g.box(s * 0.55, 0.25, 0, 0.05, 0.05, 0.5); g.box(0, 0.25, 0.27, 1.1, 0.05, 0.05);
+  return DAMM.chair = g.mesh(); }
+const _damM = new Float32Array(16);
+function damDraw(mesh, x, y, z, yaw, pitch = 0, roll = 0) { m4trs(_damM, x, y, z, yaw, pitch, roll); R.draw(mesh, MAT.prop, _damM.slice()); }
+// ---------- the ride ----------
+const DAMR = { best: 0, hint: 0, hissT: 0 };
+const damG = 9.8;
+function damRideStart() {
+  if (P.veh || P.ring || P.lift) return;
+  const s0 = 1.2; P.ring = { s: s0, u: 0, vs: 3, vu: 0, y: damFloor(s0, 0), vy: 0, air: false, airT: 0, spin: 0, spinV: 0, airSpin: 0, t: 0, pool: false, jumps: 0, coins: 0, roll: 0, pitch: 0 };
+  P.aim = false; P.stance = 'stand'; P.mode = null; SFX.play('whoosh');
+  if (DAMR.hint++ < 2) toast(ST('¡Agárrate fuerte! Gira a la izquierda y a la derecha. △ para saltar.', 'Bám chắc nhé! Lái sang trái và phải. △ để nhảy.'), lastInput === 'key' ? 'Hold on tight! Steer with A and D. Space / △ hops.' : 'Hold on tight! Steer with the stick. △ hops; steer in the air to spin.');
+  NET.sendMe && NET.sendMe(true);
+}
+function damRideEnd(msg) {
+  const r = P.ring; if (!r) return; P.ring = null; const a = P.actor; a.pitch = a.roll = 0; P.vy = 0;
+  if (msg && r.t > 5) { const t = Math.round(r.t * 10) / 10, rec = !DAMR.best || r.t < DAMR.best; if (rec) DAMR.best = r.t; addCoins(5);
+    toast(ST(`Bajada: ${t} segundos.` + (rec ? ' ¡Es tu récord!' : ''), `Lượt trượt: ${t} giây.` + (rec ? ' Kỷ lục mới!' : '')), `Ride down: ${t} seconds.` + (rec ? ' Your best time!' : '') + ` +${r.coins + 5} coins in all.`, 'good'); }
+  NET.sendMe && NET.sendMe(true);
+}
+function damRideStep(dt) {
+  const r = P.ring, a = P.actor, o = {};
+  let st = Math.abs(IN.kx) > 0 ? IN.kx : IN.jx; st = clamp(st, -1, 1); const fwd = Math.abs(IN.ky) > 0 ? IN.ky : IN.jy;
+  if (dt > 0) r.t += dt;
+  if (r.pool) {
+    // floating in the pool: paddle to the side, then climb out
+    const f = camFwd(), rt = camRight(); let ix = IN.jx, iy = IN.jy; if (Math.abs(IN.kx) + Math.abs(IN.ky) > 0) { ix = 0; iy = IN.ky; if (IN.kx) cam.yaw -= IN.kx * 1.8 * dt; }
+    const mx = f.x * iy + rt.x * ix, mz = f.z * iy + rt.z * ix; r.px += r.pvx * dt; r.pz += r.pvz * dt; r.pvx += (mx * 2.6 - r.pvx) * Math.min(1, dt * 2); r.pvz += (mz * 2.6 - r.pvz) * Math.min(1, dt * 2);
+    if (Math.hypot(mx, mz) > 0.1) r.yaw = lerpAngle(r.yaw, Math.atan2(mx, mz), dt * 3); r.spinV *= Math.max(0, 1 - dt * 0.7); r.yaw += r.spinV * dt;
+    P.x = r.px; P.z = r.pz; P.y = SEA - 0.32 + Math.sin(G.time * 2.3) * 0.05; P.yaw = r.yaw;
+    if ((r.poolT += dt) > 0.6 && groundY(P.x, P.z) > SEA - 0.55) { P.y = groundY(P.x, P.z); damRideEnd(true); return; }
+    if (r.poolT > 40) { const p = DAM.pool; P.x = p.x + p.r + 6; P.z = p.z; P.y = groundY(P.x, P.z); damRideEnd(true); return; }
+    damPose(a, P.x, P.y, P.z, r.yaw, 0, 0, dt); damDraw(damRingMesh(), P.x, P.y + 0.3, P.z, r.yaw); return;
+  }
+  // flying off the end of the chute into the pool
+  if (r.s >= DAM.L) {
+    r.vy -= damG * dt; r.y += r.vy * dt; r.px += r.vx * dt; r.pz += r.vz * dt; r.airT += dt; r.spinV += st * 7 * dt; r.spinV *= Math.max(0, 1 - dt * 0.5); r.spin += r.spinV * dt; r.airSpin += r.spinV * dt;
+    const yaw = Math.atan2(r.vx, r.vz) + r.spin; r.pitch = lerp(r.pitch, clamp(-Math.atan2(r.vy, Math.hypot(r.vx, r.vz)), -0.6, 0.8), dt * 3);
+    if (r.y <= SEA - 0.3) { splash(r.px, r.pz); splash(r.px + 1, r.pz - 1); SFX.play('splash'); G.shake = 0.3; damJumpScore(r); r.pool = true; r.poolT = 0; r.pvx = r.vx * 0.25; r.pvz = r.vz * 0.25; r.yaw = yaw; r.y = SEA; cam.yaw = Math.atan2(-r.vx, -r.vz);
+      toast(ST('¡Al agua! Rema hasta la orilla.', 'Xuống nước rồi! Chèo vào bờ đi.'), 'Splash! Paddle to the side to get out.'); }
+    else if (r.airT > 0.3 && r.y < terrainH(r.px, r.pz) + 0.2) { r.y = terrainH(r.px, r.pz); r.pool = true; r.poolT = 0; r.pvx = r.pvz = 0; r.yaw = yaw; }
+    P.x = r.px; P.z = r.pz; P.y = r.y; P.yaw = yaw; damPose(a, P.x, P.y, P.z, yaw, r.pitch, 0, dt); damDraw(damRingMesh(), P.x, P.y + 0.3, P.z, yaw, r.pitch, 0); return;
+  }
+  damPt(r.s, 0, o); const slope = DS.Y[Math.min(DAM.L, Math.floor(r.s) + 1)] - DS.Y[Math.min(DAM.L - 1, Math.floor(r.s))];
+  if (!r.air) {
+    // along the chute: gravity down the slope, water drag, a little paddling if you push forward when slow
+    r.vs += (-damG * slope / (1 + slope * slope) - 0.0055 * r.vs * r.vs - 0.25) * dt; if (fwd > 0.3 && r.vs < 6) r.vs += 2.2 * dt; r.vs = Math.max(r.s < 8 ? 2.5 : 0.6, r.vs);
+    // across: swung out in the bends, pulled back down by the bowl, and steering
+    r.vu += (-r.vs * r.vs * o.kn - damG * 2 * DAM.bowl * r.u / (DAM.hw * DAM.hw) + st * 5.5 - r.vu * 1.6) * dt;
+    r.spinV += (st * 0.8 - r.spinV * 0.9) * dt + (Math.random() - 0.5) * dt * 0.6;
+  } else { r.vs -= 0.004 * r.vs * r.vs * dt; r.spinV += st * 8 * dt; r.airT += dt; r.airSpin += r.spinV * dt; }
+  r.spin += r.spinV * dt;
+  const s1 = r.s + r.vs * dt; let u1 = r.u + r.vu * dt; const lim = DAM.hw - 0.62; if (Math.abs(u1) > lim) { u1 = Math.sign(u1) * lim; if (Math.abs(r.vu) > 3) { SFX.play('thud'); r.spinV += r.vu * 0.4; } r.vu *= -0.25; }
+  r.s = s1; r.u = u1;
+  if (r.s >= DAM.L) { // off the last lip
+    damPt(DAM.L, r.u, o); r.px = o.x; r.pz = o.z; r.vx = o.tx * r.vs; r.vz = o.tz * r.vs; if (!r.air) { r.vy = r.vs * DAM_J[DAM_J.length - 1].ku + 1.2; r.air = true; r.airT = 0; r.airSpin = 0; SFX.play('jump'); } return damRideStep(0);
+  }
+  const f = damFloor(r.s, r.u);
+  if (!r.air) {
+    const need = dt > 0 ? (f - r.y) / dt : 0;
+    if (dt > 0 && need < r.vy - damG * dt - 1.2) { r.air = true; r.airT = 0; r.airSpin = 0; r.vy -= damG * dt; r.y += r.vy * dt; SFX.play('jump'); }
+    else { r.vy = need; r.y = f; }
+  } else {
+    r.vy -= damG * dt; r.y += r.vy * dt;
+    if (r.y <= f) { const hit = (f - r.y) / Math.max(dt, 1e-3) - r.vy; r.y = f; r.air = false; r.vy = 0; if (r.airT > 0.25) { SFX.play('splash'); puff(P.x, f + 0.2, P.z, 8, [230, 240, 255], 1.2); G.shake = Math.min(0.4, hit * 0.03); } damJumpScore(r); }
+  }
+  damPt(r.s, r.u, o); P.x = o.x; P.z = o.z; P.y = r.y; const pathYaw = Math.atan2(o.tx, o.tz), yaw = pathYaw + r.spin; P.yaw = yaw;
+  // the ring leans with the bowl and tips with the slope
+  const db = 2 * DAM.bowl * r.u / (DAM.hw * DAM.hw), cs = Math.cos(r.spin), sn = Math.sin(r.spin), side = -Math.atan(db), fall = r.air ? clamp(-Math.atan2(r.vy, r.vs), -0.6, 0.8) : Math.atan(-slope);
+  r.pitch = lerp(r.pitch, fall * cs - side * sn, Math.min(1, dt * 8)); r.roll = lerp(r.roll, side * cs + fall * sn, Math.min(1, dt * 8));
+  damPose(a, P.x, P.y, P.z, yaw, r.pitch, r.roll, dt); damDraw(damRingMesh(), P.x, P.y + 0.3, P.z, yaw, r.pitch, r.roll);
+  if (!r.air && dt > 0) { if ((DAMR.hissT -= dt) < 0) { DAMR.hissT = 0.22; SFX.noise(0.3, clamp(r.vs / 40, 0.02, 0.12), 1400); } if (Math.random() < dt * r.vs * 0.8) fxEmit({ x: P.x + rand(-0.6, 0.6), y: P.y + 0.1, z: P.z + rand(-0.6, 0.6), vx: rand(-1.5, 1.5), vy: rand(1, 3), vz: rand(-1.5, 1.5), life: rand(0.3, 0.6), s0: 0.25, s1: 0.1, r: 220, g: 240, b: 255, a: 0.8, tile: 'drop', grav: 14 }); }
+}
+function damJumpScore(r) {
+  const t = r.airT; r.airT = 0; if (t < 0.6) { r.airSpin = 0; return; }
+  const turns = Math.floor(Math.abs(r.airSpin) / (TAU * 0.85)); r.airSpin = 0; const n = Math.min(30, Math.round(t * 5) + turns * 5); r.coins += n; r.jumps++; addCoins(n);
+  const ts = (Math.round(t * 10) / 10).toString().replace('.', ST(',', ','));
+  if (turns) toast(ST(`¡Qué salto! ${ts} segundos en el aire y ${turns === 1 ? 'una vuelta completa' : turns + ' vueltas'}. +${n} monedas`, `Cú nhảy tuyệt vời! ${ts} giây trên không và ${turns} vòng. +${n} đồng`), `What a jump! ${ts} seconds in the air and ${turns === 1 ? 'a full spin' : turns + ' spins'}. +${n} coins`, 'good');
+  else toast(ST(`¡Qué salto! ${ts} segundos en el aire. +${n} monedas`, `Cú nhảy tuyệt vời! ${ts} giây trên không. +${n} đồng`), `What a jump! ${ts} seconds in the air. +${n} coins`, 'good');
+}
+function damPose(a, x, y, z, yaw, pitch, roll, dt) { a.x = x; a.y = y; a.z = z; a.yaw = yaw; a.pitch = pitch; a.roll = roll; a.anim = 'sit'; a.seat = 0.12; a.speed = 0; a.vis = true; poseActor(a, G.ov ? G.adt : dt); drawActor(a); blobShadow(x, groundY(x, z), z, 1.5, 1.5); }
+// ---------- the chairlift ride ----------
+function damLiftStart(dir) { if (P.veh || P.ring || P.lift) return; P.lift = { d: dir > 0 ? 0 : DAM_LIFT.len, dir }; P.aim = false; P.stance = 'stand'; SFX.play('clank');
+  toast(dir > 0 ? ST('Subes en el telesilla a la presa.', 'Bạn đi cáp treo lên đập.') : ST('Bajas en el telesilla.', 'Bạn đi cáp treo xuống.'), dir > 0 ? 'You ride the chairlift up to the dam.' : 'You ride the chairlift down.'); NET.sendMe && NET.sendMe(true); }
+function damLiftStep(dt) {
+  const L = P.lift, o = {}; L.d += L.dir * 8.5 * dt; const done = L.dir > 0 ? L.d >= DAM_LIFT.len : L.d <= 0;
+  damLiftAt(L.d, L.dir, o); P.x = o.x; P.z = o.z; P.y = o.y - 0.05; P.yaw = o.yaw;
+  if (done) { P.lift = null; const top = L.dir > 0, p = DAM_LIFT.pts[top ? DAM_LIFT.pts.length - 1 : 0]; P.x = top ? -1593.5 : p.x + 2; P.z = top ? 422 : p.z; P.y = groundY(P.x, P.z); P.vy = 0; P.yaw = top ? Math.PI : 0; P.actor.pitch = P.actor.roll = 0; SFX.play('clank');
+    if (top) toast(ST('Estás en la presa. Pulsa ✕ en el centro para tirarte en flotador.', 'Bạn đang ở trên đập. Bấm ✕ ở giữa để trượt bằng phao.'), lastInput === 'key' ? 'You are on the dam. Press J in the middle to slide down on a rubber ring.' : 'You are on the dam. Press ✕ in the middle to slide down on a rubber ring.');
+    NET.sendMe && NET.sendMe(true); return; }
+  damDraw(damChairMesh(), o.x, o.y, o.z, o.yaw); damPose(P.actor, o.x, o.y - 0.05, o.z, o.yaw, 0, 0, dt);
+}
+// the empty chairs going round
+function damLiftChairs() {
+  const p = DAM_LIFT.pts; if (!p.length) return; const mid = p[Math.floor(p.length / 2)]; if (pdist(mid.x, mid.z) > 420) return;
+  const n = Math.floor(DAM_LIFT.len * 2 / 24), o = {};
+  for (let k = 0; k < n; k++) { let d = (G.time * 3 + k * 24) % (DAM_LIFT.len * 2); const up = d < DAM_LIFT.len; if (!up) d = DAM_LIFT.len * 2 - d; if (d < 2 || d > DAM_LIFT.len - 2) continue; damLiftAt(d, up ? 1 : -1, o); if (pdist(o.x, o.z) > 260) continue; damDraw(damChairMesh(), o.x, o.y, o.z, o.yaw); }
+}
+// ---------- hooks: the player, the camera, the buttons, the things you can do ----------
+{ const _up = updatePlayer;
+  updatePlayer = function (dt) {
+    if (P.ring || P.lift) { const a = P.actor; if (P.veh || P.down || a.rag || P.tea) { if (P.ring) damRideEnd(false); P.lift = null; return _up.apply(this, arguments); }
+      SFX.engine(null); P.speed = 0; P.moving = false; P.air = false; P.swim = false; if (P.ring) damRideStep(dt); else damLiftStep(dt); return; }
+    _up.apply(this, arguments);
+  }; }
+{ const _uc = updateCamera;
+  updateCamera = function (dt) {
+    if (G.mode !== 'play' || !(P.ring || P.lift) || (G.dcam && G.ov)) return _uc.apply(this, arguments);
+    const r = P.ring, o = {}; let fx, fz, back, up, fov = 66;
+    if (r && !r.pool) { if (r.s < DAM.L) { damPt(r.s, 0, o); fx = o.tx; fz = o.tz; } else { const l = Math.hypot(r.vx, r.vz) || 1; fx = r.vx / l; fz = r.vz / l; } back = 6.2; up = r.s < 16 && r.s < DAM.L ? 4.2 : 2.6; fov = 64 + clamp(r.vs / 22, 0, 1) * 12; }
+    else if (r) { fx = -Math.sin(cam.yaw); fz = -Math.cos(cam.yaw); back = 6; up = 2.6; }
+    else { const L = P.lift; damLiftAt(L.d, L.dir, o); fx = Math.sin(o.yaw); fz = Math.cos(o.yaw); back = 6.5; up = 2.2; }
+    const want = Math.atan2(-fx, -fz); cam.yaw = lerpAngle(cam.yaw, want, Math.min(1, dt * 4)); const bx = -Math.sin(cam.yaw) * -1, bz = -Math.cos(cam.yaw) * -1;
+    let cx = P.x + bx * back, cz = P.z + bz * back, cy = P.y + up; cy = Math.max(cy, groundY(cx, cz) + 1.2);
+    const tx = P.x - bx * 4, tz = P.z - bz * 4, ty = P.y + 0.9;
+    if (G.shake > 0.005) { const s = G.shake; cx += rand(-s, s); cy += rand(-s, s) * 0.6; cz += rand(-s, s); G.shake *= Math.max(0, 1 - dt * 7); }
+    cam.fov += (fov - cam.fov) * Math.min(1, dt * 6); cam.x = cx; cam.y = cy; cam.z = cz; cam.tx = tx; cam.ty = ty; cam.tz = tz; R.setCamera(cx, cy, cz, tx, ty, tz, cam.fov);
+  }; }
+{ const _bi = bestInteract; bestInteract = function () { if (P.ring || P.lift) return null; return _bi.apply(this, arguments); }; }
+{ const _at = actionTri; actionTri = function () { if (P.lift) return; if (P.ring) { const r = P.ring; if (!r.air && !r.pool && r.s < DAM.L) { r.vy = 4.2; r.air = true; r.airT = 0; r.airSpin = 0; r.y += 0.05; SFX.play('jump'); } return; } return _at.apply(this, arguments); }; }
+{ const _ax = actionX; actionX = function () { if (P.ring || P.lift) return; return _ax.apply(this, arguments); }; }
+{ const _as = actionSq; actionSq = function () { if (P.ring || P.lift) return; return _as.apply(this, arguments); }; }
+{ const _ao = actionO; actionO = function () { if (P.ring || P.lift) return; return _ao.apply(this, arguments); }; }
+EXTRA_IA.push(add => {
+  if (Math.abs(P.x + 1593) > 60 && pdist(DAM.pool.x, DAM.pool.z) > 140) return;
+  add('x', (DAM.crest[0] + DAM.crest[1]) / 2, 400, 4.2, ST('Tirarse por el aliviadero en flotador', 'Trượt xuống đập tràn bằng phao'), 'Slide down the spillway on a rubber ring', damRideStart, Math.abs(P.y - DAM.Yc) < 2.5, 1);
+  const p = DAM_LIFT.pts; if (!p.length) return; const b = p[0], t = p[p.length - 1];
+  add('x', b.x, b.z, 4.5, ST('Subir en el telesilla', 'Đi cáp treo lên'), 'Ride the chairlift up to the dam', () => damLiftStart(1), true, 1);
+  add('x', t.x, t.z - 2, 4, ST('Bajar en el telesilla', 'Đi cáp treo xuống'), 'Ride the chairlift down', () => damLiftStart(-1), Math.abs(P.y - DAM.Yc) < 2.5, 0.8);
+});
+{ const _rl = regionLife; regionLife = function (dt) { _rl.apply(this, arguments); if (G.mode === 'play') damLiftChairs();
+  // spray where the water pours through the notch, and where it falls into the pool
+  if (G.mode === 'play' && Math.random() < 0.5) { if (pdist(-1588, 400) < 200) fxEmit({ x: -1588 + rand(0, 3), y: DAM.W + 0.2, z: 400 + rand(-2.5, 2.5), vx: rand(1, 3), vy: rand(0.5, 2), vz: rand(-1, 1), life: rand(0.4, 0.8), s0: 0.3, s1: 0.8, r: 235, g: 245, b: 255, a: 0.6, tile: 'drop', grav: 9 });
+    if (pdist(DS.X[DAM.L], DS.Z[DAM.L]) < 200) { const o = {}; damPt(DAM.L, rand(-2.5, 2.5), o); fxEmit({ x: o.x, y: damY(DAM.L) + 0.3, z: o.z, vx: o.tx * 6, vy: rand(1, 3), vz: o.tz * 6, life: rand(0.5, 0.9), s0: 0.3, s1: 0.6, r: 235, g: 245, b: 255, a: 0.7, tile: 'drop', grav: 12 }); } } }; }
+// ---------- online: the others see your ring or your chair ----------
+{ const _me = NET.me; NET.me = function () { const m = _me.apply(this, arguments); if (P.ring) { m.rg = 1; m.rp = r2(P.ring.pitch || 0); m.rr = r2(P.ring.roll || 0); } else if (P.lift) m.lf = 1; return m; };
+  const _ur = NET.updateRemote; NET.updateRemote = function (dt) { _ur.apply(this, arguments);
+    for (const k in this.players) { const r = this.players[k], m = r.m, a = r.actor; if (!m || !a || !r.live || r.vobj || pdist(a.x, a.z) > 140) continue;
+      if (m.rg) damDraw(damRingMesh(), a.x, a.y + 0.3, a.z, a.yaw, m.rp || 0, m.rr || 0);
+      else if (m.lf) damDraw(damChairMesh(), a.x, a.y + 0.05, a.z, a.yaw); } }; }
+{ const _ip = initPlayer; initPlayer = function () { P.ring = null; P.lift = null; return _ip.apply(this, arguments); }; }
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
