@@ -1199,6 +1199,9 @@ abuelo|grandfather|El padre de tu padre o de tu madre.
 hablaste|you spoke, you talked|Del verbo hablar, en el pasado.
 cueva|cave|Un agujero grande en una montaña. Es oscuro.
 ciego|blind|Una persona que no puede ver.
+dale|give him; give her|Del verbo dar: dale el libro a tu amigo.
+leerla|to read it|Leer la carta: leerla.
+fui|I was; I went|Del verbo ser o ir, en el pasado. Yo fui a la playa.
 toma|take!; drink! (to you)|Del verbo tomar. "Toma un té" = bebe un té.
 después|afterwards, later|Más tarde. Primero esto, después eso.
 doy|I give|Del verbo dar. Yo doy una cosa a otra persona.
@@ -14293,7 +14296,7 @@ const M1_GRANDMA = () => [
   [gmName(), ST('Hijo, soy vieja. Y hay cosas que nunca te conté.', 'Con à, bà già rồi. Có những chuyện bà chưa bao giờ kể cho con.'), 'Dear, I am old. And there are things I never told you.'],
   [gmName(), ST('¿Conoces al tío Sixto? Era el mejor amigo de tu abuelo.', 'Con có biết chú Sáu không? Chú ấy là bạn thân nhất của ông con.'), 'Do you know Uncle Sixto? He was your grandfather\'s best friend.'],
   [ME, ST('No. Nunca me hablaste de él.', 'Dạ không. Bà chưa bao giờ nói về chú ấy.'), 'No. You never told me about him.'],
-  [gmName(), ST('Vive solo, en una cueva, en las montañas. No ve nada. Es ciego.', 'Chú ấy sống một mình trong một cái hang trên núi. Chú ấy không nhìn thấy gì. Chú ấy bị mù.'), 'He lives alone, in a cave, in the mountains. He cannot see anything. He is blind.'],
+  [gmName(), ST('Vive solo, en una cueva, en las montañas. Hace muchos años que no lo veo.', 'Chú ấy sống một mình trong một cái hang trên núi. Đã nhiều năm bà không gặp chú ấy.'), 'He lives alone, in a cave, in the mountains. I have not seen him for many years.'],
   [gmName(), ST('Toma un té. Después te doy algo muy importante.', 'Uống trà đi con. Rồi bà sẽ đưa con một thứ rất quan trọng.'), 'Have some tea. Then I will give you something very important.']
 ];
 // the steps of mission 1
@@ -14378,7 +14381,7 @@ startGame = function (cont) {
 
 // ===================== MISSION 2 "NO LEAS ESTO" AND MISSION 3 "LA CARTA PROHIBIDA" =====================
 // Grandma gives Beni a note and a sealed envelope for Uncle Sixto. He drives west into the Hawks' mountains, pays the
-// Hawks to pass, climbs on foot to the cave and finds Sixto, who is blind. In mission 3 he reads the letter aloud.
+// Hawks to pass, climbs on foot to the cave and finds Sixto. Grandma does not know Sixto went blind with old age, so he asks Beni to read it aloud (mission 3).
 const SIXTO_NAME = ST('Tío Sixto', 'Chú Sáu');
 const HAWK = ST('Un halcón', 'Một tên Diều Hâu');
 function sixtoCave() {
@@ -14408,21 +14411,21 @@ LETTERS.nota = {
     { q: 'Không có đường cho xe. Bạn phải ___.', a: 'đi bộ lên', opts: ['đi bộ lên', 'đọc', 'ăn', 'ngủ'], en: 'There is no road for vehicles. You have to walk up.' }
   ]),
   match: ST([['el sobre', 'envelope'], ['la cueva', 'cave'], ['subir', 'to climb'], ['leer', 'to read'], ['el oeste', 'west']], [['phong bì', 'envelope'], ['cái hang', 'cave'], ['đi bộ lên', 'to walk up'], ['đọc', 'to read'], ['phía tây', 'west']]),
-  vi: ST(['Querido Beni:', 'Este sobre es para el tío Sixto. Está cerrado. No lo abras. No leas la carta.', 'Sixto vive en una cueva, en las montañas del oeste. El camino es largo.', 'Al final no hay carretera. Tienes que subir a pie.', 'Sixto no ve. No puede leer. Tú tienes que leer la carta en voz alta, pero solo delante de él.', 'Ten cuidado en las montañas. Allí mandan Los Halcones.', 'Te quiero mucho. La abuela.'],
-    ['Bin yêu quý của bà,', 'Phong bì này là cho chú Sáu. Nó đã được dán kín. Đừng mở ra. Đừng đọc thư.', 'Chú Sáu sống trong một cái hang, trên núi phía tây. Đường đi rất xa.', 'Đến cuối đường thì không có đường cho xe. Cháu phải đi bộ lên.', 'Chú Sáu không nhìn thấy. Chú không đọc được. Cháu phải đọc to lá thư cho chú nghe, nhưng chỉ khi ở trước mặt chú.', 'Cẩn thận trên núi nhé. Ở đó bọn Diều Hâu làm chủ.', 'Bà thương cháu nhiều. Bà.']),
-  en: ['Dear ' + ME + ',', 'This envelope is for Uncle ' + ST('Sixto', 'Sáu') + '. It is sealed. Do not open it. Do not read the letter.', ST('Sixto', 'Sáu') + ' lives in a cave, in the mountains to the west. The way is long.', 'At the end there is no road. You have to climb on foot.', ST('Sixto', 'Sáu') + ' cannot see. He cannot read. You have to read the letter aloud, but only in front of him.', 'Be careful in the mountains. The Hawks rule there.', 'I love you very much. Grandma.'],
+  vi: ST(['Querido Beni:', 'Este sobre es para el tío Sixto. Está cerrado. No lo abras. No leas la carta.', 'Sixto vive en una cueva, en las montañas del oeste. El camino es largo.', 'Al final no hay carretera. Tienes que subir a pie.', 'Dale el sobre a Sixto. Solo él puede leer la carta.', 'Ten cuidado en las montañas. Allí mandan Los Halcones.', 'Te quiero mucho. La abuela.'],
+    ['Bin yêu quý của bà,', 'Phong bì này là cho chú Sáu. Nó đã được dán kín. Đừng mở ra. Đừng đọc thư.', 'Chú Sáu sống trong một cái hang, trên núi phía tây. Đường đi rất xa.', 'Đến cuối đường thì không có đường cho xe. Cháu phải đi bộ lên.', 'Cháu đưa phong bì cho chú Sáu. Chỉ chú ấy được đọc thư thôi.', 'Cẩn thận trên núi nhé. Ở đó bọn Diều Hâu làm chủ.', 'Bà thương cháu nhiều. Bà.']),
+  en: ['Dear ' + ME + ',', 'This envelope is for Uncle ' + ST('Sixto', 'Sáu') + '. It is sealed. Do not open it. Do not read the letter.', ST('Sixto', 'Sáu') + ' lives in a cave, in the mountains to the west. The way is long.', 'At the end there is no road. You have to climb on foot.', 'Give the envelope to ' + ST('Sixto', 'Sáu') + '. Only he can read the letter.', 'Be careful in the mountains. The Hawks rule there.', 'I love you very much. Grandma.'],
   stamp: [ST('NO LEAS ESTO', 'ĐỪNG ĐỌC CÁI NÀY'), 'DO NOT READ THIS'],
   comp: ST([
     { q: '¿Para quién es el sobre?', a: 'Para el tío Sixto', opts: ['Para el tío Sixto', 'Para Beni', 'Para la policía'], en: 'Who is the envelope for?', aen: 'For Uncle Sixto' },
     { q: '¿Dónde vive Sixto?', a: 'En una cueva', opts: ['En una cueva', 'En el pueblo', 'En FreeLand'], en: 'Where does Sixto live?', aen: 'In a cave' },
     { q: '¿Cómo es el final del camino?', a: 'No hay carretera', opts: ['No hay carretera', 'Hay un tren', 'Hay un río'], en: 'What is the end of the way like?', aen: 'There is no road' },
-    { q: '¿Por qué tiene que leer Beni la carta?', a: 'Porque Sixto no ve', opts: ['Porque Sixto no ve', 'Porque es corta', 'Porque es divertida'], en: 'Why does Beni have to read the letter?', aen: 'Because Sixto cannot see' },
+    { q: '¿Quién puede leer la carta?', a: 'Solo Sixto', opts: ['Solo Sixto', 'Beni', 'La policía'], en: 'Who can read the letter?', aen: 'Only Sixto' },
     { q: '¿Quién manda en las montañas?', a: 'Los Halcones', opts: ['Los Halcones', 'La policía', 'La abuela'], en: 'Who rules in the mountains?', aen: 'The Hawks' }
   ], [
     { q: 'Phong bì là cho ai?', a: 'Cho chú Sáu', opts: ['Cho chú Sáu', 'Cho Bin', 'Cho cảnh sát'], en: 'Who is the envelope for?', aen: 'For Uncle Sáu' },
     { q: 'Chú Sáu sống ở đâu?', a: 'Trong một cái hang', opts: ['Trong một cái hang', 'Trong thị trấn', 'Ở FreeLand'], en: 'Where does Sáu live?', aen: 'In a cave' },
     { q: 'Cuối đường đi thì sao?', a: 'Không có đường cho xe', opts: ['Không có đường cho xe', 'Có tàu hỏa', 'Có một con sông'], en: 'What is the end of the way like?', aen: 'There is no road for vehicles' },
-    { q: 'Tại sao Bin phải đọc thư?', a: 'Vì chú Sáu không nhìn thấy', opts: ['Vì chú Sáu không nhìn thấy', 'Vì thư ngắn', 'Vì thư vui'], en: 'Why does Bin have to read the letter?', aen: 'Because Sáu cannot see' },
+    { q: 'Ai được đọc thư?', a: 'Chỉ chú Sáu', opts: ['Chỉ chú Sáu', 'Bin', 'Cảnh sát'], en: 'Who can read the letter?', aen: 'Only Sáu' },
     { q: 'Ai làm chủ trên núi?', a: 'Bọn Diều Hâu', opts: ['Bọn Diều Hâu', 'Cảnh sát', 'Bà'], en: 'Who rules in the mountains?', aen: 'The Hawks' }
   ])
 };
@@ -14444,20 +14447,20 @@ LETTERS.confesion = {
     { q: 'Hắn giúp kẻ thù. Hắn là ___.', a: 'kẻ phản bội', opts: ['kẻ phản bội', 'đồng đội', 'ông', 'khách du lịch'], en: 'He helped the enemy. He is a traitor.' }
   ]),
   match: ST([['el túnel', 'tunnel'], ['el humo', 'smoke'], ['el traidor', 'traitor'], ['embarazada', 'pregnant'], ['la culpa', 'fault']], [['địa đạo', 'tunnel'], ['khói', 'smoke'], ['kẻ phản bội', 'traitor'], ['có thai', 'pregnant'], ['lỗi', 'fault']]),
-  vi: ST(['Querido Sixto:', 'Soy Flor. Hace cincuenta años que no te escribo. Perdóname.', '¿Recuerdas el túnel? Tú, Lorenzo y seis compañeros estabais abajo. Yo estaba embarazada.', 'Unos soldados nos encontraron a Lorenzo y a mí. No eran extranjeros. Eran hombres del pueblo: el padre de Dámaso y sus tíos.', 'Dijeron: «Enséñanos el túnel o ella muere.» Lorenzo lo enseñó. Lo hizo por mí y por el bebé.', 'Llenaron el túnel de humo. Tú saliste vivo, pero ciego. Los otros seis murieron.', 'Después, el pueblo dijo que tú eras el traidor. Y yo no dije nada. Tenía miedo.', 'Esos hombres se quedaron con la tierra. Hoy se llaman Los Halcones.', 'Tú no hiciste nada malo, Sixto. La culpa es nuestra. Lo siento mucho.', 'Flor'],
-    ['Anh Sáu thân mến,', 'Em là Hoa. Đã năm mươi năm em không viết thư cho anh. Xin anh tha thứ cho em.', 'Anh còn nhớ cái địa đạo không? Anh, anh Lâm và sáu đồng đội ở dưới đó. Lúc đó em đang có thai.', 'Bọn lính bắt được anh Lâm và em. Họ không phải người nước ngoài. Họ là người trong làng: bố của Đạt và các chú của hắn.', 'Họ nói: «Chỉ chỗ địa đạo, nếu không cô ta sẽ chết.» Anh Lâm đã chỉ. Anh ấy làm vậy vì em và đứa bé.', 'Họ đổ khói vào địa đạo. Anh ra được, còn sống, nhưng bị mù. Sáu người kia đã chết.', 'Sau đó, cả làng nói anh là kẻ phản bội. Còn em không nói gì. Em sợ.', 'Những người đó đã chiếm đất. Bây giờ họ gọi mình là Diều Hâu.', 'Anh không làm gì sai cả, anh Sáu. Lỗi là của chúng em. Em xin lỗi anh.', 'Hoa']),
-  en: ['Dear ' + ST('Sixto', 'Sáu') + ',', 'It is ' + ST('Flor', 'Hoa') + '. For fifty years I have not written to you. Forgive me.', 'Do you remember the tunnel? You, ' + ST('Lorenzo', 'Lâm') + ' and six comrades were down below. I was pregnant.', 'Some soldiers caught ' + ST('Lorenzo', 'Lâm') + ' and me. They were not foreigners. They were men from the village: ' + ST('Dámaso', 'Đạt') + "'s father and his uncles.", 'They said: "Show us the tunnel or she dies." ' + ST('Lorenzo', 'Lâm') + ' showed them. He did it for me and for the baby.', 'They filled the tunnel with smoke. You came out alive, but blind. The other six died.', 'Afterwards, the village said that you were the traitor. And I said nothing. I was afraid.', 'Those men kept the land. Today they call themselves the Hawks.', 'You did nothing wrong, ' + ST('Sixto', 'Sáu') + '. The fault is ours. I am so sorry.', ST('Flor', 'Hoa')],
+  vi: ST(['Querido Sixto:', 'Soy Flor. Hace cincuenta años que no te escribo. Perdóname.', '¿Recuerdas el túnel? Tú, Lorenzo y seis compañeros estabais abajo. Yo estaba embarazada.', 'Unos soldados nos encontraron a Lorenzo y a mí. No eran extranjeros. Eran hombres del pueblo: el padre de Dámaso y sus tíos.', 'Dijeron: «Enséñanos el túnel o ella muere.» Lorenzo lo enseñó. Lo hizo por mí y por el bebé.', 'Llenaron el túnel de humo. Tú saliste vivo. Los otros seis murieron.', 'Después, el pueblo dijo que tú eras el traidor. Y yo no dije nada. Tenía miedo.', 'Esos hombres se quedaron con la tierra. Hoy se llaman Los Halcones.', 'Tú no hiciste nada malo, Sixto. La culpa es nuestra. Lo siento mucho.', 'Flor'],
+    ['Anh Sáu thân mến,', 'Em là Hoa. Đã năm mươi năm em không viết thư cho anh. Xin anh tha thứ cho em.', 'Anh còn nhớ cái địa đạo không? Anh, anh Lâm và sáu đồng đội ở dưới đó. Lúc đó em đang có thai.', 'Bọn lính bắt được anh Lâm và em. Họ không phải người nước ngoài. Họ là người trong làng: bố của Đạt và các chú của hắn.', 'Họ nói: «Chỉ chỗ địa đạo, nếu không cô ta sẽ chết.» Anh Lâm đã chỉ. Anh ấy làm vậy vì em và đứa bé.', 'Họ đổ khói vào địa đạo. Anh ra được, còn sống. Sáu người kia đã chết.', 'Sau đó, cả làng nói anh là kẻ phản bội. Còn em không nói gì. Em sợ.', 'Những người đó đã chiếm đất. Bây giờ họ gọi mình là Diều Hâu.', 'Anh không làm gì sai cả, anh Sáu. Lỗi là của chúng em. Em xin lỗi anh.', 'Hoa']),
+  en: ['Dear ' + ST('Sixto', 'Sáu') + ',', 'It is ' + ST('Flor', 'Hoa') + '. For fifty years I have not written to you. Forgive me.', 'Do you remember the tunnel? You, ' + ST('Lorenzo', 'Lâm') + ' and six comrades were down below. I was pregnant.', 'Some soldiers caught ' + ST('Lorenzo', 'Lâm') + ' and me. They were not foreigners. They were men from the village: ' + ST('Dámaso', 'Đạt') + "'s father and his uncles.", 'They said: "Show us the tunnel or she dies." ' + ST('Lorenzo', 'Lâm') + ' showed them. He did it for me and for the baby.', 'They filled the tunnel with smoke. You came out alive. The other six died.', 'Afterwards, the village said that you were the traitor. And I said nothing. I was afraid.', 'Those men kept the land. Today they call themselves the Hawks.', 'You did nothing wrong, ' + ST('Sixto', 'Sáu') + '. The fault is ours. I am so sorry.', ST('Flor', 'Hoa')],
   comp: ST([
     { q: '¿Cuántos compañeros murieron en el túnel?', a: 'Seis', opts: ['Seis', 'Dos', 'Cincuenta'], en: 'How many comrades died in the tunnel?', aen: 'Six' },
     { q: '¿Quiénes eran los soldados?', a: 'Hombres del pueblo', opts: ['Hombres del pueblo', 'Extranjeros', 'Policías'], en: 'Who were the soldiers?', aen: 'Men from the village' },
     { q: '¿Por qué enseñó Lorenzo el túnel?', a: 'Por Flor y el bebé', opts: ['Por Flor y el bebé', 'Por dinero', 'Por miedo al humo'], en: 'Why did Lorenzo show them the tunnel?', aen: 'For Flor and the baby' },
-    { q: '¿Qué le pasó a Sixto?', a: 'Salió vivo, pero ciego', opts: ['Salió vivo, pero ciego', 'Murió', 'Se fue a la ciudad'], en: 'What happened to Sixto?', aen: 'He came out alive, but blind' },
+    { q: '¿Qué le pasó a Sixto?', a: 'Salió vivo', opts: ['Salió vivo', 'Murió', 'Se fue a la ciudad'], en: 'What happened to Sixto?', aen: 'He came out alive' },
     { q: '¿Cómo se llaman hoy esos hombres?', a: 'Los Halcones', opts: ['Los Halcones', 'Los Lobos', 'Los Tiburones'], en: 'What are those men called today?', aen: 'The Hawks' }
   ], [
     { q: 'Có bao nhiêu đồng đội chết trong địa đạo?', a: 'Sáu người', opts: ['Sáu người', 'Hai người', 'Năm mươi người'], en: 'How many comrades died in the tunnel?', aen: 'Six' },
     { q: 'Bọn lính là ai?', a: 'Người trong làng', opts: ['Người trong làng', 'Người nước ngoài', 'Cảnh sát'], en: 'Who were the soldiers?', aen: 'Men from the village' },
     { q: 'Tại sao anh Lâm chỉ chỗ địa đạo?', a: 'Vì bà Hoa và đứa bé', opts: ['Vì bà Hoa và đứa bé', 'Vì tiền', 'Vì sợ khói'], en: 'Why did Lâm show them the tunnel?', aen: 'For Hoa and the baby' },
-    { q: 'Chú Sáu bị sao?', a: 'Còn sống, nhưng bị mù', opts: ['Còn sống, nhưng bị mù', 'Đã chết', 'Đi lên thành phố'], en: 'What happened to Sáu?', aen: 'He lived, but went blind' },
+    { q: 'Chú Sáu bị sao?', a: 'Ra được, còn sống', opts: ['Ra được, còn sống', 'Đã chết', 'Đi lên thành phố'], en: 'What happened to Sáu?', aen: 'He came out alive' },
     { q: 'Bây giờ những người đó gọi mình là gì?', a: 'Diều Hâu', opts: ['Diều Hâu', 'Bầy Sói', 'Cá Mập'], en: 'What do those men call themselves today?', aen: 'The Hawks' }
   ])
 };
@@ -14467,7 +14470,7 @@ const M2_GMA1 = () => [
 ];
 const M2_GMA2 = () => [
   [ME, ST('¿Por qué no puedo leer la carta, abuela?', 'Tại sao con không được đọc thư hả bà?'), 'Why can\'t I read the letter, Grandma?'],
-  [gmName(), ST('Porque es para Sixto. Él tiene que oírla primero.', 'Vì thư là của chú Sáu. Chú ấy phải nghe trước.'), 'Because it is for ' + ST('Sixto', 'Sáu') + '. He has to hear it first.'],
+  [gmName(), ST('Porque es para Sixto. Solo él puede leerla.', 'Vì thư là của chú Sáu. Chỉ chú ấy được đọc thôi.'), 'Because it is for ' + ST('Sixto', 'Sáu') + '. Only he can read it.'],
   [gmName(), ST('Ve al oeste, a las montañas. Y no abras el sobre.', 'Con đi về phía tây, lên núi. Và đừng mở phong bì.'), 'Go west, to the mountains. And do not open the envelope.'],
   [ME, ST('Te lo prometo, abuela.', 'Con hứa với bà.'), 'I promise, Grandma.']
 ];
@@ -14484,12 +14487,16 @@ const M2_SIXTO = () => [
   [SIXTO_NAME, ST('¿El nieto de Flor? ¿El nieto de Lorenzo?', 'Cháu của Hoa? Cháu của anh Lâm à?'), ST('Flor', 'Hoa') + '\'s grandson? ' + ST('Lorenzo', 'Lâm') + '\'s grandson?'],
   [ME, ST('Sí. La abuela te manda una carta.', 'Dạ. Bà gửi cho chú một lá thư.'), 'Yes. Grandma is sending you a letter.'],
   [SIXTO_NAME, ST('Una carta… Cincuenta años sin una palabra, y ahora una carta.', 'Một lá thư… Năm mươi năm không một lời, giờ lại có thư.'), 'A letter… Fifty years without a word, and now a letter.'],
-  [SIXTO_NAME, ST('Yo no veo, chico. Siéntate aquí y léemela. En voz alta.', 'Chú không nhìn thấy, cháu à. Ngồi xuống đây và đọc cho chú nghe. Đọc to lên.'), 'I can\'t see, kid. Sit here and read it to me. Out loud.']
+  [SIXTO_NAME, ST('Pero no puedo leerla, chico. Ya no veo. Me quedé ciego de viejo.', 'Nhưng chú không đọc được, cháu à. Chú không còn nhìn thấy nữa. Chú già rồi nên bị mù.'), 'But I cannot read it, kid. I cannot see any more. I went blind with old age.'],
+  [ME, ST('¿Ciego? La abuela no lo sabe. Me dijo: «No leas la carta.»', 'Chú bị mù ạ? Bà không biết chuyện đó. Bà dặn cháu: «Đừng đọc thư.»'), 'Blind? Grandma does not know. She told me: "Do not read the letter."'],
+  [SIXTO_NAME, ST('Flor no sabe nada de mí. Hace cincuenta años que no me ve.', 'Hoa không biết gì về chú cả. Đã năm mươi năm bà ấy không gặp chú.'), ST('Flor', 'Hoa') + ' knows nothing about me. She has not seen me for fifty years.'],
+  [SIXTO_NAME, ST('Siéntate aquí y léemela, chico. En voz alta.', 'Ngồi xuống đây và đọc cho chú nghe đi cháu. Đọc to lên.'), 'Sit here and read it to me, kid. Out loud.']
 ];
 const M3_END = () => [
   [SIXTO_NAME, ST('…', '…'), '…'],
   [ME, ST('Tío… ¿Es verdad?', 'Chú ơi… Có thật không ạ?'), 'Uncle… Is it true?'],
-  [SIXTO_NAME, ST('Ahora sabes por qué no puedo ver.', 'Bây giờ cháu biết vì sao chú không nhìn thấy rồi đấy.'), 'Now you know why I cannot see.']
+  [SIXTO_NAME, ST('Sí, es verdad. Cincuenta años… y ahora sabes la verdad.', 'Ừ, thật đấy. Năm mươi năm… và giờ cháu đã biết sự thật.'), 'Yes, it is true. Fifty years… and now you know the truth.'],
+  [SIXTO_NAME, ST('Yo no soy el traidor, chico. Nunca lo fui.', 'Chú không phải kẻ phản bội, cháu à. Chưa bao giờ.'), 'I am not the traitor, kid. I never was.']
 ];
 const M2 = [
   { obj: () => [ST('Habla con la abuela.', 'Nói chuyện với bà.'), 'Talk to Grandma.'], t: () => NPCS.ba ? { x: NPCS.ba.a.x, z: NPCS.ba.a.z } : SPOT.ba },
@@ -15577,9 +15584,9 @@ const DIARY = [
     quiz: [[['Mi abuelo no ve. Es ___.', 'ciego', ['ciego', 'grito', 'amigo'], 'My grandfather cannot see. He is blind.'], ['¿Puedes ___ la música? Está muy baja.', 'oír', ['oír', 'callar', 'ver'], 'Can you hear the music? It is very quiet.'], ['Pedro es mi mejor ___.', 'amigo', ['amigo', 'grito', 'ciego'], 'Pedro is my best friend.']],
       [['Ông tôi không nhìn thấy. Ông bị ___.', 'mù', ['mù', 'la hét', 'bạn'], 'My grandfather cannot see. He is blind.'], ['Bạn có ___ tiếng nhạc không? Nhạc nhỏ lắm.', 'nghe thấy', ['nghe thấy', 'im lặng', 'nhìn thấy'], 'Can you hear the music? It is very quiet.'], ['Nam là ___ thân nhất của tôi.', 'bạn', ['bạn', 'tiếng la hét', 'mù'], 'Nam is my best friend.']]],
     match: [[['ver', 'to see'], ['oír', 'to hear'], ['ciego', 'blind'], ['callar', 'to keep quiet']], [['nhìn thấy', 'to see'], ['nghe thấy', 'to hear'], ['mù', 'blind'], ['im lặng', 'to keep quiet']]],
-    text: [['Día 31.', 'Vi el humo. Oí los gritos. Después, nada.', 'Seis amigos murieron. Sixto salió vivo, pero ciego.', 'Hoy el pueblo dice: «Sixto es el traidor.»', 'Y yo me callo. Soy un cobarde.', 'Lorenzo'],
-      ['Ngày 31.', 'Tôi nhìn thấy khói. Tôi nghe thấy tiếng la hét. Rồi không còn gì nữa.', 'Sáu người bạn đã chết. Sáu ra được, còn sống, nhưng bị mù.', 'Hôm nay cả làng nói: «Sáu là kẻ phản bội.»', 'Còn tôi thì im lặng. Tôi là một kẻ hèn nhát.', 'Lâm']],
-    en: ['Day 31.', 'I saw the smoke. I heard the screams. Then, nothing.', 'Six friends died. ' + SX + ' came out alive, but blind.', 'Today the village says: "' + SX + ' is the traitor."', 'And I keep quiet. I am a coward.', LORENZO],
+    text: [['Día 31.', 'Vi el humo. Oí los gritos. Después, nada.', 'Seis amigos murieron. Sixto salió vivo.', 'Hoy el pueblo dice: «Sixto es el traidor.»', 'Y yo me callo. Soy un cobarde.', 'Lorenzo'],
+      ['Ngày 31.', 'Tôi nhìn thấy khói. Tôi nghe thấy tiếng la hét. Rồi không còn gì nữa.', 'Sáu người bạn đã chết. Sáu ra được, còn sống.', 'Hôm nay cả làng nói: «Sáu là kẻ phản bội.»', 'Còn tôi thì im lặng. Tôi là một kẻ hèn nhát.', 'Lâm']],
+    en: ['Day 31.', 'I saw the smoke. I heard the screams. Then, nothing.', 'Six friends died. ' + SX + ' came out alive.', 'Today the village says: "' + SX + ' is the traitor."', 'And I keep quiet. I am a coward.', LORENZO],
     stamp: ['DIARIO', 'NHẬT KÝ'], stampEn: 'DIARY',
     comp: [[['¿Qué oyó Lorenzo?', 'Los gritos', ['Los gritos', 'Una canción', 'La radio'], 'What did Lorenzo hear?', 'The screams'], ['¿Cuántos amigos murieron?', 'Seis', ['Seis', 'Dos', 'Ocho'], 'How many friends died?', 'Six'], ['¿Qué hace Lorenzo cuando el pueblo habla?', 'Se calla', ['Se calla', 'Grita', 'Se va'], 'What does Lorenzo do when the village talks?', 'He keeps quiet']],
       [['Ông Lâm nghe thấy gì?', 'Tiếng la hét', ['Tiếng la hét', 'Một bài hát', 'Đài'], 'What did Lâm hear?', 'The screams'], ['Có bao nhiêu người bạn chết?', 'Sáu người', ['Sáu người', 'Hai người', 'Tám người'], 'How many friends died?', 'Six'], ['Khi cả làng nói, ông Lâm làm gì?', 'Im lặng', ['Im lặng', 'La hét', 'Bỏ đi'], 'What does Lâm do when the village talks?', 'He keeps quiet']]] }),
