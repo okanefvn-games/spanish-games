@@ -19502,6 +19502,268 @@ jobDraw = function (dt) {
   }
 };
 
+// ===================== A SELLER IN EVERY SHOP: ONE PERSON, A GREEN ARROW, A LIST OF THINGS TO BUY =====================
+// O found the shops confusing: you went in and did not know what you could buy or do. Now the shopkeeper behind the
+// counter is the seller. A green arrow bobs over their head and a green ring glows on the floor under them. One button
+// (✕ near the counter) opens their menu: the things this shop sells (potions, power-ups, weapons, armour, vehicles or
+// lesson prizes, all chosen to fit the shop), plus the shop's job, its lessons and, at the pharmacy, free medicine.
+// The old invisible spots for armour, medicine and lessons are folded into this one menu. Everything is local to each
+// player (their own coins and bag), so it works the same online for up to 10 players.
+const SELL_DEFS = ST(`comprar|to buy|Dar dinero por una cosa.
+compras|you buy|Del verbo comprar: tú compras.
+quieres|you want|Del verbo querer: tú quieres.
+qué|what|Para preguntar por una cosa.
+poción|potion|Una bebida mágica que da un poder.
+salud|health|Cuando no estás enfermo ni herido.
+fuerza|strength|Ser fuerte. Con fuerza, tus golpes duelen más.
+velocidad|speed|Ir muy rápido.
+escudo|shield|Una cosa que te protege de los golpes.
+sopa picante|spicy soup|Una sopa con mucho chile.
+picante|spicy|Con chile. Quema en la boca.
+zumo|juice|Una bebida de fruta.
+mango|mango|Una fruta amarilla y dulce.
+coco|coconut|Una fruta grande y dura. Tiene agua dentro.
+fresco|fresh|Nuevo, de hoy.
+té verde|green tea|Té de hojas verdes.
+café|coffee|Una bebida negra. Te despierta.
+fuerte|strong|Con mucha fuerza.
+pan de ajo|garlic bread|Pan con ajo.
+ajo|garlic|Una planta blanca con mucho sabor.
+cerveza|beer|Una bebida con alcohol.
+bebida|drink|Una cosa para beber.
+energética|energy (drink)|Que da energía.
+pistola|pistol|Un arma pequeña.
+revólver|revolver|Una pistola con un cilindro.
+metralleta|submachine gun|Un arma que dispara muy rápido.
+escopeta recortada|sawn-off shotgun|Una escopeta corta.
+recortada|cut short|Más corta.
+cóctel molotov|Molotov cocktail|Una botella con fuego. Se lanza.
+eléctrica|electric|Funciona con electricidad.
+láser|laser|Una luz muy fuerte y fina.
+machete|machete|Un cuchillo muy grande.
+katana|katana|Una espada de Japón.
+dinamita|dynamite|Explota con mucha fuerza.
+clavos|nails|Trozos de metal finos para la madera.
+mina|mine|Una bomba en el suelo.
+arco|bow|Un arma para lanzar flechas.
+ballesta|crossbow|Un arco con gatillo.
+granada|grenade|Una bomba pequeña. Se lanza.
+aturdidora|stunning|Que deja a la gente sin saber qué pasa.
+humo|smoke|Lo que sale del fuego. Es gris.
+chancla|flip-flop|Un zapato abierto de goma.
+moto|motorbike|Una bici con motor.
+moto cohete|rocket bike|Una moto con un cohete. ¡Muy rápida!
+carrito eléctrico|electric car|Un coche pequeño eléctrico.
+taxi|taxi|Un coche que te lleva por dinero.
+furgoneta|van|Un coche grande para cosas.
+triciclo|cyclo, tricycle|Una bici de tres ruedas.
+tractor|tractor|Una máquina para el campo.
+puerta|door|Por aquí entras y sales.
+monedas|coins|Dinero de metal.
+medicina|medicine|La tomas cuando estás enfermo.
+gratis|free|Sin pagar.
+trabajo|job|Lo que haces para ganar dinero.
+lecciones|lessons|Clases para aprender.
+te espera|is waiting for you|Está allí para ti.
+espera|waits|Del verbo esperar.`, `mua|to buy|đưa tiền để lấy đồ
+bạn mua|you buy|bạn trả tiền để lấy
+muốn|want|thích có, cần
+gì|what|hỏi về một thứ
+bình|flask, bottle|đồ để đựng nước
+thuốc|medicine; potion|uống để khỏe
+hồi sức|recover strength|khỏe lại
+sức mạnh|strength|rất khỏe
+tốc độ|speed|đi nhanh hay chậm
+lá chắn|shield|cái để đỡ đòn
+bát|bowl|đồ để ăn cơm, ăn phở
+phở cay|spicy phở|phở có nhiều ớt
+cay|spicy|có ớt, nóng ở miệng
+cốc|glass, cup|đồ dùng để uống nước
+sinh tố|smoothie|nước trái cây xay
+xoài|mango|quả vàng, ngọt
+quả|fruit; (a) piece|cái để ăn, mọc trên cây
+dừa|coconut|quả to, cứng, có nước bên trong
+tươi|fresh|mới, không cũ
+chén|small cup|cốc nhỏ để uống trà
+trà xanh|green tea|trà lá xanh
+cà phê|coffee|đồ uống màu đen, làm tỉnh ngủ
+đặc|strong, thick|nhiều, không loãng
+ổ|loaf|một cái bánh mì
+bánh mì|bread, bánh mì|bánh làm bằng bột mì
+tỏi|garlic|cây nhỏ màu trắng, rất thơm
+bia|beer|đồ uống có cồn
+lon|can|hộp nhỏ bằng kim loại để uống
+nước tăng lực|energy drink|đồ uống làm khỏe ngay
+súng|gun|cái để bắn
+súng lục|handgun, revolver|súng nhỏ
+súng săn|hunting gun, shotgun|súng để đi săn
+nòng|barrel (of a gun)|ống của súng
+cưa|saw|nòng cưa: nòng ngắn
+bom xăng|petrol bomb|chai xăng có lửa
+súng điện|stun gun|súng bắn điện
+dao rựa|machete|con dao rất to
+thanh kiếm|sword|kiếm dài
+thuốc nổ|explosive|nổ rất to
+bắn đinh|nail gun|bắn đinh vào gỗ
+đinh|nail|miếng sắt nhỏ, nhọn
+quả mìn|mine|bom nằm dưới đất
+cây cung|bow|dùng để bắn tên
+cái nỏ|crossbow|cung có cò
+lựu đạn|grenade|bom nhỏ để ném
+choáng|stunned|không biết gì một lúc
+khói|smoke|cái bay ra từ lửa, màu xám
+chiếc dép|flip-flop|giày hở bằng cao su
+dép|sandal|giày hở
+xe máy|motorbike|xe hai bánh có máy
+xe máy tên lửa|rocket bike|xe máy có tên lửa, rất nhanh
+xe điện|electric car|xe nhỏ chạy bằng điện
+xe taxi|taxi|xe chở khách lấy tiền
+xe tải nhỏ|van|xe to để chở đồ
+xe xích lô|cyclo|xe ba bánh, người đạp
+máy cày|tractor|máy làm ruộng
+cửa|door|chỗ để đi vào, đi ra
+xu|coin|tiền bằng kim loại
+miễn phí|free|không phải trả tiền
+công việc|job|việc làm để có tiền
+bài học|lesson|cái để học
+đang chờ|is waiting|ở đó, chờ bạn
+chờ|wait|ở lại đến khi có người đến
+đồ|things, stuff|các thứ
+Xe Minsk|Minsk motorbike|xe máy cũ của Nga
+tác dụng|effect|điều mà thuốc làm cho bạn
+hết|over, finished|không còn nữa`);
+SELL_DEFS.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); if (!w || !e) return; const k = w.normalize('NFC').toLowerCase(); if (!DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (!DICT[k].vi && v) DICT[k].vi = v; });
+// the new things to drink: each one is a power-up from the bag (heal = heal with only 1 question; str, spd, shd last 60 s)
+const BUFF_EN = { heal: 'heal with just 1 question', str: 'double damage for 60 s', spd: 'run faster for 60 s', shd: 'take half damage for 60 s' };
+const SELL_DRINKS = {
+  pSalud: ['La poción de salud', 'Bình thuốc hồi sức', 'Health potion', 'heal'], pFuerza: ['La poción de fuerza', 'Bình thuốc sức mạnh', 'Strength potion', 'str'],
+  pRapida: ['La poción de velocidad', 'Bình thuốc tốc độ', 'Speed potion', 'spd'], pEscudo: ['La poción escudo', 'Bình thuốc lá chắn', 'Shield potion', 'shd'],
+  sopa: ['La sopa picante', 'Bát phở cay', 'Spicy soup', 'str'], zumo: ['El zumo de mango', 'Cốc sinh tố xoài', 'Mango juice', 'spd'], coco: ['El coco fresco', 'Quả dừa tươi', 'Fresh coconut', 'heal'],
+  teV: ['El té verde', 'Chén trà xanh', 'Green tea', 'heal'], cafe: ['El café fuerte', 'Cốc cà phê đặc', 'Strong coffee', 'spd'], panA: ['El pan de ajo', 'Ổ bánh mì tỏi', 'Garlic bread', 'str'],
+  birra: ['La cerveza', 'Cốc bia', 'Beer', 'str'], energia: ['La bebida energética', 'Lon nước tăng lực', 'Energy drink', 'spd']
+};
+for (const k in SELL_DRINKS) { const d = SELL_DRINKS[k]; ITEMS[k] = { vi: ST(d[0], d[1]), en: d[2] + ': ' + BUFF_EN[d[3]], slot: 'sec', cat: 'o', potion: d[3], mesh: 'potion', buff: d[3] }; }
+// names for the weapons and vehicles on sale, in the language you are learning
+const SELL_NAMES = {
+  deagle: ['La pistola Desert Eagle', 'Súng Desert Eagle'], magnum: ['El revólver Magnum', 'Súng lục Magnum'], uzi: ['La metralleta Uzi', 'Súng Uzi'], sawnoff: ['La escopeta recortada', 'Súng săn nòng cưa'],
+  molotov: ['El cóctel molotov', 'Bom xăng'], taser: ['La pistola eléctrica', 'Súng điện'], laser: ['El láser', 'Súng laser'], machete: ['El machete', 'Con dao rựa'], katana: ['La katana', 'Thanh kiếm katana'],
+  dinamita: ['La dinamita', 'Thuốc nổ'], nailgun: ['La pistola de clavos', 'Súng bắn đinh'], mine: ['La mina', 'Quả mìn'], bow: ['El arco', 'Cây cung'], crossbow: ['La ballesta', 'Cái nỏ'],
+  flash: ['La granada aturdidora', 'Lựu đạn choáng'], humo: ['La granada de humo', 'Lựu đạn khói'], dep: ['La chancla', 'Chiếc dép'], flame: ['El lanzallamas', 'Súng phun lửa'], luudan: ['La granada', 'Quả lựu đạn'],
+  scooter: ['La moto', 'Xe máy'], minsk: ['La moto Minsk', 'Xe Minsk'], rocketbike: ['La moto cohete', 'Xe máy tên lửa'], buggy: ['El carrito eléctrico', 'Xe điện'], taxi: ['El taxi', 'Xe taxi'],
+  van: ['La furgoneta', 'Xe tải nhỏ'], cyclo: ['El triciclo', 'Xe xích lô'], tractor: ['El tractor', 'Máy cày']
+};
+const SELL_PRICE = { pSalud: 30, pFuerza: 45, pRapida: 35, pEscudo: 50, sopa: 30, zumo: 20, coco: 20, teV: 15, cafe: 20, panA: 25, birra: 15, energia: 25,
+  dep: 5, machete: 60, taser: 80, molotov: 50, humo: 40, flash: 50, luudan: 60, bow: 90, deagle: 150, magnum: 180, nailgun: 110, uzi: 160, sawnoff: 150, crossbow: 140, katana: 170, laser: 260, dinamita: 120, mine: 90, flame: 300,
+  cyclo: 80, scooter: 120, buggy: 160, minsk: 220, taxi: 260, van: 300, tractor: 200, rocketbike: 600,
+  gafas: 250, chaqueta: 350, abanico: 300, pluma: 300, amuleto: 400, tanghinh: 120, tizona: 500 };
+// what each kind of shop sells (anything missing from the game is left out)
+const SELL_LIST = {
+  pharm: ['pSalud', 'pEscudo', 'pRapida', 'pFuerza'], clothes: ['gafas', 'chaqueta', 'tanghinh'], phones: ['taser', 'laser', 'taxi'], noodle: ['sopa', 'coco', 'scooter'],
+  hardware: ['machete', 'nailgun', 'dinamita', 'mine'], fruit: ['zumo', 'coco', 'cyclo', 'tractor'], gold: ['deagle', 'magnum', 'tanghinh', 'abanico'], tailor: ['chaqueta', 'katana', 'pEscudo'],
+  bakery: ['panA', 'cafe', 'van'], bikes: ['scooter', 'minsk', 'buggy', 'rocketbike'], books: ['pluma', 'crossbow', 'bow'], tea: ['teV', 'abanico', 'pEscudo'],
+  museum: ['tizona', 'amuleto', 'bow'], library: ['pluma', 'flash', 'pEscudo'], school: ['dep', 'humo', 'pRapida'], bar: ['birra', 'sawnoff', 'molotov', 'uzi'], club: ['energia', 'uzi', 'gafas', 'flame']
+};
+const SELL_KIND = k => SELL_DRINKS[k] ? 'drink' : VEH[k] && SELL_NAMES[k] ? 'veh' : ITEMS[k] && ITEMS[k].cat === 'w' ? 'w' : 'prize';
+const SELL_ICON = { drink: '🧪', veh: '🛵', w: '🔫', prize: '🎁' };
+function sellName(k) { const n = SELL_NAMES[k]; return n ? ST(n[0], n[1]) : SELL_DRINKS[k] ? ITEMS[k].vi : ITEMS[k] ? ITEMS[k].vi : k; }
+function sellEn(k) { if (SELL_DRINKS[k]) return ITEMS[k].en; if (VEH[k]) return (VEH[k].en || k).replace(/^the /, '').replace(/^./, c => c.toUpperCase()) + ' (waits at the door; call it from any tea stall)'; const d = ITEMS[k]; return d ? d.en + (d.cat === 'w' && AMMO_PACK[k] ? ' (buy again for more ammo)' : '') : k; }
+function sellList(type) { return (SELL_LIST[type] || ['pSalud', 'pFuerza', 'luudan', 'scooter']).filter(k => SELL_PRICE[k] && (VEH[k] && SELL_NAMES[k] || ITEMS[k])); }
+const SELL_WHAT = { drink: ['potions and drinks', 'pociones', 'thuốc'], w: ['weapons', 'armas', 'vũ khí'], veh: ['vehicles', 'vehículos', 'xe'], prize: ['special items', 'objetos especiales', 'đồ đặc biệt'] };
+function sellWhatEn(type) { const ks = [...new Set(sellList(type).map(SELL_KIND))]; return ks.map(k => SELL_WHAT[k][0]).concat(['armour']).join(', '); }
+// ---------- buying ----------
+const lc1 = s => s.charAt(0).toLowerCase() + s.slice(1);
+function sellVehicle(k) {
+  const o = (INSIDE && INSIDE.back) || { x: P.x, z: P.z }, nr = nearestRoad(o.x, o.z, 60), p = { x: o.x + 3, z: o.z + 3, yaw: 0 };
+  if (nr) edgePos(nr.e, nr.s, nr.e.w / 2 - 1.2, p); else { const f = freeSpot(o.x + 2.5, o.z + 2.5); p.x = f.x; p.z = f.z; }
+  const v = newVehicle(k, 0, p.x, p.z, p.yaw, 'parked'); v.fuel = 1; (G.flags.drove = G.flags.drove || {})[k] = (G.flags.drove[k] || 0); return v;
+}
+function sellBuy(k, shop) {
+  const price = SELL_PRICE[k], kind = SELL_KIND(k), name = sellName(k);
+  if (kind === 'prize' && inv.has(k)) { toast(ST('Ya lo tienes.', 'Bạn có rồi.'), 'You already have it.'); return; }
+  if (G.coins < price) { SFX.play('bad'); toast(ST(`No tienes bastante dinero. Necesitas ${price} monedas.`, `Bạn không đủ tiền. Bạn cần ${price} xu.`), `You don't have enough money. You need ${price} coins.`); return; }
+  G.coins -= price; SFX.play('coin');
+  if (kind === 'veh') { sellVehicle(k); toast(ST(`¡Compras ${lc1(name)}! Te espera en la puerta.`, `Bạn mua ${lc1(name)}! Xe đang chờ ở cửa.`), `You buy ${sellEn(k).replace(/ \(.*/, '').toLowerCase()}! It is waiting at the door.`); }
+  else if (kind === 'w') { takeItem({ item: k, count: AMMO_PACK[k] || 1 }); toast(ST(`Compras ${lc1(name)}.`, `Bạn mua ${lc1(name)}.`), `You buy: ${ITEMS[k].en}. It is in your bag.`); }
+  else { inv.add(k, 1); if (k === 'tizona' && !inv.pri) inv.pri = k; toast(ST(`Compras ${lc1(name)}.`, `Bạn mua ${lc1(name)}.`), `You buy: ${ITEMS[k].en}. Open the bag to use it.`); }
+  saveGame(); sellMenu(shop);
+}
+// ---------- the seller's menu ----------
+function sellMenu(shop) {
+  if (!shop) return; const S = shop.S, list = sellList(shop.type), A = ARMOUR[G.flags.armour || 0], t = LESSON_AT[shop.type], id = 'shk_' + shop.key, j = JOBS.find(q => q.id === 'sj_' + shop.key);
+  const hi = ST('¡Hola! ¿Qué quieres comprar?', 'Chào bạn! Bạn muốn mua gì?');
+  const row = (attr, icon, name, en, price, done) => `<button class="item ${done ? 'eq' : ''}" ${attr}><b>${icon} ${esc(name)}${price ? ` · ${price} 🪙` : ''}</b><span>${esc(en)}</span></button>`;
+  openOv(`<div class="card story"><div class="eyebrow">${esc(S.vi)} · ${esc(S.en)} · ${L(`You have ${G.coins} coins`, ST(`Tienes ${G.coins} monedas`, `Bạn có ${G.coins} xu`))}</div>
+    <h2>💰 ${esc(shop.keeperName)} <span class="en" style="font-size:15px">${L('sells', ST('vende', 'bán'))} ${esc(sellWhatEn(shop.type))}</span></h2>
+    <p>${glossHTML(hi)}</p><p class="en">Hello! What would you like to buy?</p>
+    <div class="items">${list.map(k => row(`data-buy="${k}"`, SELL_ICON[SELL_KIND(k)], sellName(k), sellEn(k), SELL_PRICE[k], SELL_KIND(k) === 'prize' && inv.has(k))).join('')}
+    ${A ? row('data-arm="1"', '🛡️', A[1].charAt(0).toUpperCase() + A[1].slice(1), A[2] + ': +25 health bar', A[0]) : ''}
+    ${shop.type === 'pharm' && hurt() ? row('data-med="1"', '💊', ST('Medicina gratis', 'Thuốc miễn phí'), `Free medicine (${qn()[1]})`, 0) : ''}</div>
+    <div class="row">${j ? `<button class="btn" id="slJob">💼 ${L('Job', ST('Trabajo', 'Công việc'))}: ${esc(j.title[1])}${jobDone(j.id) ? ' ✓' : ''}</button>` : ''}
+    ${t ? `<button class="btn" id="slLes">📖 ${L('Lessons', ST('Lecciones', 'Bài học'))} (${lessonCount(t)}/${LESSONS_ES[t].length})</button>` : ''}
+    <button class="btn pri" id="slClose">${L('Close', ST('Cerrar', 'Đóng'))}</button></div></div>`);
+  ov.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => sellBuy(b.dataset.buy, shop));
+  const ar = ov.querySelector('[data-arm]'); if (ar) ar.onclick = () => { buyArmour(); sellMenu(shop); };
+  const md = ov.querySelector('[data-med]'); if (md) md.onclick = () => { closeOv(); restHeal(); };
+  if ($('#slJob')) $('#slJob').onclick = () => { closeOv(); setTimeout(() => _talkToSL(id), 60); };
+  if ($('#slLes')) $('#slLes').onclick = () => openLessons(t);
+  $('#slClose').onclick = () => closeOv();
+  Speech.say(hi, 1);
+}
+// talking to the shopkeeper opens the menu; the job is a button in it
+const _talkToSL = talkTo;
+talkTo = function (id) { if (typeof id === 'string' && id.startsWith('shk_') && INSIDE && INSIDE.shop && id === 'shk_' + INSIDE.shop.key && !(JOB.cur && JOB.cur.npc === id)) return sellMenu(INSIDE.shop); return _talkToSL.apply(this, arguments); };
+// one clear button by the seller; the old hidden spots for armour, medicine and lessons in shops are gone (they are in the menu)
+const _interactablesSL = interactables;
+interactables = function () {
+  const Lst = _interactablesSL.apply(this, arguments); if (!INSIDE || !INSIDE.shop || Lst._sl === G.tick) return Lst; Lst._sl = G.tick;
+  const sh = INSIDE.shop, k = NPCS['shk_' + sh.key];
+  for (let i = Lst.length - 1; i >= 0; i--) { const it = Lst[i]; if (it.act === buyArmour || it.act === restHeal || /^Learn: /.test(it.en) || (k && it.x === k.a.x && it.z === k.a.z && /^Talk to /.test(it.en))) Lst.splice(i, 1); }
+  if (k && k.on && !k.a.rag && !P.veh && !P.tea) Lst.push({ btn: 'x', x: k.a.x, z: k.a.z, r: 3.4, vi: '💰 ' + ST('Comprar: ', 'Mua đồ: ') + sh.keeperName, en: 'Buy from ' + sh.keeperName, act: () => talkTo(k.id), pri: 3 });
+  return Lst;
+};
+// the seller stands out: a green arrow bobbing over their head, a green ring on the floor and coins circling
+const _roomUpdateSL = roomUpdate;
+roomUpdate = function (dt) {
+  _roomUpdateSL.apply(this, arguments); if (!INSIDE || !INSIDE.shop) return; const k = NPCS['shk_' + INSIDE.shop.key]; if (!k || !k.on || k.a.rag) return;
+  const a = k.a, t = G.time, y = a.y + 2.35 + Math.sin(t * 3) * 0.15;
+  pillar(true, 'beam', a.x, a.y, a.z, 1.3, 3.4, 60, 255, 90, 0.3); pillar(false, 'arrow', a.x, y - 0.06, a.z, 1.2, 1.2, 20, 40, 20, 0.95); pillar(false, 'arrow', a.x, y, a.z, 1.0, 1.0, 70, 255, 100, 1);
+  flatQuad(true, 'ring', a.x, a.y + 0.04, a.z, 1.7, 1.7, t * 0.8, 60, 255, 90, 0.9); flatQuad(true, 'glow', a.x, a.y + 0.03, a.z, 2.4, 2.4, 0, 60, 255, 90, 0.35);
+  for (let i = 0; i < 3; i++) { const an = t * 2 + i * TAU / 3; sprite(false, 'dot', a.x + Math.cos(an) * 0.5, a.y + 1.85, a.z + Math.sin(an) * 0.5, 0.15, 255, 200, 40, 1); }
+};
+// say who sells what when you walk in
+const _enterShopSL = enterShop;
+enterShop = function (h) {
+  const r = _enterShopSL.apply(this, arguments);
+  setTimeout(() => { const s = INSIDE && INSIDE.shop; if (!s || INSIDE.h !== h) return; toast(ST(`${s.keeperName} vende cosas. ¡Busca la flecha verde!`, `${s.keeperName} bán đồ. Tìm mũi tên xanh!`), `${s.S.en}: ${s.keeperName} (under the green arrow) sells ${sellWhatEn(s.type)}. Go to them and press ✕.`); }, 1300);
+  return r;
+};
+// ---------- the power-ups ----------
+P.bf = { str: 0, spd: 0, shd: 0 };
+const BUFF_TXT = { str: ['¡Tienes mucha fuerza!', 'Bạn rất khỏe!', 'Strong! Your shots and hits do double damage for 60 s.'], spd: ['¡Corres muy rápido!', 'Bạn chạy rất nhanh!', 'Fast! You run faster for 60 s.'], shd: ['¡Tienes un escudo!', 'Bạn có lá chắn!', 'Shield! You take half damage for 60 s.'] };
+const _usePotionSL = usePotion;
+usePotion = function (k) {
+  const d = ITEMS[k]; if (!d || !d.buff) return _usePotionSL.apply(this, arguments);
+  if (d.buff === 'heal') { if (!hurt()) { toast(ST('No estás herido. ¡Estás perfecto!', 'Bạn không bị thương. Bạn khỏe lắm!'), 'You are not hurt. Keep it for later.'); return; } inv.take(k); SFX.play('slurp'); quickQuiz('heal', 1); return; }
+  inv.take(k); SFX.play('slurp'); P.bf = P.bf || {}; P.bf[d.buff] = 60; const T = BUFF_TXT[d.buff]; toast(ST(T[0], T[1]), T[2]);
+};
+let SL_FIRING = false;
+const _fireGunSL = fireGun; fireGun = function () { SL_FIRING = true; try { return _fireGunSL.apply(this, arguments); } finally { SL_FIRING = false; } };
+const _meleeSwingSL = meleeSwing; meleeSwing = function () { SL_FIRING = true; try { return _meleeSwingSL.apply(this, arguments); } finally { SL_FIRING = false; } };
+const _applyShotSL = applyShot;
+applyShot = function (h, dx, dz, dmg) { if (SL_FIRING && P.bf && P.bf.str > 0 && typeof dmg === 'number') { const a = [...arguments]; a[3] = dmg * 2; return _applyShotSL.apply(this, a); } return _applyShotSL.apply(this, arguments); };
+const _damagePlayerSL = damagePlayer;
+damagePlayer = function (n) { return _damagePlayerSL.call(this, P.bf && P.bf.shd > 0 && n > 0 ? n * 0.5 : n); };
+const _slVp = { x: 0, z: 0 };
+const _updatePlayerSL = updatePlayer;
+updatePlayer = function (dt) {
+  const x0 = P.x, z0 = P.z, r = _updatePlayerSL.apply(this, arguments), b = P.bf; if (!b) return r;
+  if (b.spd > 0 && !P.veh && !P.tea && P.moving && !(P.stun > 0) && !P.swim) { const dx = P.x - x0, dz = P.z - z0; if (Math.hypot(dx, dz) < 0.5) { _slVp.x = P.x + dx * 0.55; _slVp.z = P.z + dz * 0.55; resolve(_slVp, 0.34, P.y, 1.6); P.x = _slVp.x; P.z = _slVp.z; if (P.actor) { P.actor.x = P.x; P.actor.z = P.z; } } }
+  let txt = '';
+  for (const k of ['str', 'spd', 'shd']) if (b[k] > 0) { b[k] -= dt; if (b[k] <= 0) { b[k] = 0; toast(ST('Se acabó la poción.', 'Hết tác dụng của thuốc.'), 'The power-up has worn off.'); } else txt += `<span style="margin-right:8px">${{ str: '💪', spd: '⚡', shd: '🛡️' }[k]} ${Math.ceil(b[k])}s</span>`; }
+  let el = $('#buffs'); if (!el && txt) { el = document.createElement('div'); el.id = 'buffs'; el.style.cssText = 'font-size:13px;font-weight:700;color:#ffd23a;text-shadow:0 1px 2px #000;margin:3px 0 0 2px;pointer-events:none'; const hb = $('#heat'); if (hb && hb.parentNode) hb.after(el); else $('#topl').append(el); }
+  if (el && el._t !== txt) { el._t = txt; el.innerHTML = txt; el.style.display = txt ? '' : 'none'; }
+  return r;
+};
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
