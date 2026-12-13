@@ -20252,6 +20252,220 @@ con|(word for animals)|Từ đứng trước tên con vật.
 phía nam|south|Hướng nam.
 phía tây|west|Hướng tây.`);
 WILD_DICT.split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = (w || '').normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; });
+// ===================== THE MOUNTAIN PLATEAU: JUNGLE ROADS THAT WIND UP TO VILLA ALTA AND ITS FIVE VILLAGES =====================
+// The empty mountains in the south-west are now a table mountain. In the middle sits a high plateau (about 120 m up)
+// with a town, Villa Alta (Phố Núi in Vietnamese), about a third the size of the old town, and five villages round it.
+// Three narrow dirt roads lined with jungle climb up to it in switchbacks: from the jungle in the north (J4), from the
+// west ring road (RW4) and from the south ring road by Sand village (RS1).
+// The land is only ever lowered here (a cap): the peaks round the plateau are cut down to a rugged table top, and along
+// every new road the hillside is cut back as a bench, so the roads climb gently (about 6%) through cuttings.
+const MP = { x: -2260, z: 840, rx: 340, rz: 260, h: 120, box: [-3150, 120, -1550, 1560], cs: 6, cap: null };
+BASINS.push({ k: 'plateau', x: MP.x, z: MP.z, rx: MP.rx, rz: MP.rz, h: MP.h, rough: 2 });
+BASINS.push({ k: 'plateauTown', x: MP.x, z: MP.z, rx: 150, rz: 105, h: MP.h, rough: 0 });
+const MP_VIL = [
+  [-2120, 720, ST('Pueblo del Té', 'Làng Chè'), 'Tea village', 'tea'],
+  [-2470, 740, ST('Pueblo de los Pinos', 'Làng Thông'), 'Pine village', 'pine'],
+  [-2470, 960, ST('Pueblo de las Cabras', 'Làng Dê'), 'Goat village', 'goat'],
+  [-2080, 950, ST('Pueblo del Café', 'Làng Cà Phê'), 'Coffee village', 'coffee'],
+  [-1990, 755, ST('Pueblo de la Miel', 'Làng Mật Ong'), 'Honey village', 'honey']];
+for (const [x, z, vi, en] of MP_VIL) { VILLAGES2.push({ x, z, vi, en }); AVOID.push({ x0: x - 40, z0: z - 40, x1: x + 40, z1: z + 40 }); BASINS.push({ k: 'plateauVil', x, z, rx: 52, rz: 52, h: MP.h, rough: 0 }); }
+AVOID.push({ x0: -2395, z0: 780, x1: -2125, z1: 900 });
+// the roads: [from, to, kind, points between]. Heights climb evenly along each access road.
+Object.assign(NODES, {
+  MPN: [-2150, 640], MPW: [-2580, 850], MPS: [-2360, 1040], MPE: [-2000, 810], MV3: [-2420, 915], MV4: [-2040, 900],
+  TA0: [-2360, 810], TA1: [-2320, 810], TA2: [-2260, 810], TA3: [-2200, 810], TA4: [-2160, 810],
+  TB0: [-2360, 870], TB1: [-2320, 870], TB2: [-2260, 870], TB3: [-2200, 870], TB4: [-2160, 870]
+});
+// a hairpin bend: half a circle from (x, z1) round to (x, z2), bulging east (side 1) or west (side -1)
+const mpHair = (x, z1, z2, side) => { const r = Math.abs(z2 - z1) / 2, cz = (z1 + z2) / 2, sg = Math.sign(z2 - z1), out = []; for (let k = 0; k <= 6; k++) { const t = -Math.PI / 2 + k / 6 * Math.PI; out.push([x + side * r * Math.cos(t), cz + sg * r * Math.sin(t)]); } return out; };
+const MP_ACCESS = [
+  ['J4', 'MPN', [[-2262, 250], [-2248, 312], [-2205, 342], ...mpHair(-2020, 368, 422, 1), ...mpHair(-2340, 452, 506, -1), ...mpHair(-2020, 532, 586, 1)]],
+  ['RW4', 'MPW', [[-3100, 1070], [-2880, 1062], ...mpHair(-2670, 1062, 1010, 1), ...mpHair(-2850, 1008, 956, -1), ...mpHair(-2670, 955, 903, 1), ...mpHair(-2850, 900, 848, -1), [-2700, 846]]],
+  ['RS1', 'MPS', [[-2470, 1400], [-2442, 1322], [-2400, 1294], ...mpHair(-2110, 1278, 1222, 1), ...mpHair(-2430, 1214, 1160, -1), ...mpHair(-2110, 1156, 1100, 1), [-2300, 1095]]]];
+// evenly spaced points (the smoothing overshoots where long and short steps meet, which made kinks in the bends)
+for (const R of MP_ACCESS) { const P = [NODES[R[0]], ...R[2], NODES[R[1]]], out = [];
+  for (let i = 0; i < P.length - 1; i++) { const n = Math.max(1, Math.round(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) / 14)); for (let k = i ? 0 : 1; k < n; k++) out.push([lerp(P[i][0], P[i + 1][0], k / n), lerp(P[i][1], P[i + 1][1], k / n)]); }
+  R[2] = out.filter((p, i) => i === 0 || Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]) > 3); }
+for (const [a, b, mid] of MP_ACCESS) EDGE_DEF.push([a, b, 'dirt', mid]);
+EDGE_DEF.push(['TA0', 'TA1', 'street'], ['TA1', 'TA2', 'street'], ['TA2', 'TA3', 'street'], ['TA3', 'TA4', 'street'],
+  ['TB0', 'TB1', 'street'], ['TB1', 'TB2', 'street'], ['TB2', 'TB3', 'street'], ['TB3', 'TB4', 'street'],
+  ['TA1', 'TB1', 'street'], ['TA2', 'TB2', 'street'], ['TA3', 'TB3', 'street'],
+  ['MPW', 'TA0', 'dirt', [[-2470, 822]]], ['MPN', 'TA2', 'dirt', [[-2205, 700], [-2260, 765]]], ['MPS', 'TB2', 'dirt', [[-2262, 935]]],
+  ['TA4', 'MPE', 'dirt'], ['TB4', 'MV4', 'dirt', [[-2110, 885]]], ['TB0', 'MV3', 'dirt', [[-2385, 892]]]);
+// the cap: a grid over the box, lowest of the table top and the cone of hillside cut back from every new road
+function mpBuildCap(T0) {
+  const [x0, z0, x1, z1] = MP.box, cs = MP.cs, nx = Math.ceil((x1 - x0) / cs) + 1, nz = Math.ceil((z1 - z0) / cs) + 1, C = new Float32Array(nx * nz).fill(1e4);
+  const K = 0.9, FLAT = 8, TOP = 270;
+  for (const [a, b, mid] of MP_ACCESS) {
+    const pts = smoothPath([NODES[a], ...mid, NODES[b]]), cum = [0]; for (let j = 1; j < pts.length; j++) cum.push(cum[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
+    const L = cum[cum.length - 1], h0 = T0(NODES[a][0], NODES[a][1]), h1 = MP.h;
+    for (let j = 0; j < pts.length; j++) {
+      const px = pts[j][0], pz = pts[j][1], h = lerp(h0, h1, cum[j] / L), R = (TOP - h) / K + FLAT;
+      const i0 = Math.max(0, Math.floor((px - R - x0) / cs)), i1 = Math.min(nx - 1, Math.ceil((px + R - x0) / cs)), j0 = Math.max(0, Math.floor((pz - R - z0) / cs)), j1 = Math.min(nz - 1, Math.ceil((pz + R - z0) / cs));
+      for (let jj = j0; jj <= j1; jj++) { const dz = z0 + jj * cs - pz; for (let ii = i0; ii <= i1; ii++) { const dx = x0 + ii * cs - px, d = Math.sqrt(dx * dx + dz * dz); if (d > R) continue; const v = h + K * Math.max(0, d - FLAT), k = jj * nx + ii; if (v < C[k]) C[k] = v; } }
+    }
+  }
+  MP.cap = { C, nx, nz };
+}
+function mpCap(x, z) {
+  const [x0, z0, x1, z1] = MP.box, q = Math.hypot((x - MP.x) / MP.rx, (z - MP.z) / MP.rz);
+  // the table top: low ridges round the rim, rougher and higher further out, then (an uneven ring further out) back to the old peaks
+  const qq = q * (0.88 + 0.24 * fbm(x / 210 + 6, z / 210 + 2));
+  let t = MP.h + 9 + 6 * fbm(x / 40 + 1, z / 40 + 2) + 125 * sstep(1.0, 1.75, q) * (0.5 + 0.9 * fbm(x / 110 + 3, z / 110 + 5)) + 700 * sstep(1.75, 2.35, qq);
+  const { C, nx, nz } = MP.cap, fx = (x - x0) / MP.cs, fz = (z - z0) / MP.cs, i = Math.min(nx - 2, Math.floor(fx)), j = Math.min(nz - 2, Math.floor(fz)), tx = fx - i, tz = fz - j, k = j * nx + i;
+  const c = (C[k] * (1 - tx) + C[k + 1] * tx) * (1 - tz) + (C[k + nx] * (1 - tx) + C[k + nx + 1] * tx) * tz;
+  if (c < t) t = c;
+  // fade the cap out over the last 90 m of the box, so nothing steps at its edge
+  const e = Math.min(x - x0, x1 - x, z - z0, z1 - z); return t + (1 - sstep(0, 90, e)) * 700;
+}
+{ const T0 = terrainH0;
+  terrainH0 = function (x, z) {
+    const h = T0(x, z); if (x < MP.box[0] || x > MP.box[2] || z < MP.box[1] || z > MP.box[3] || h < MP.h - 112) return h;
+    if (!MP.cap) mpBuildCap(T0); const c = mpCap(x, z); return c < h ? c : h;
+  }; }
+const MP_RNG = RNG(52021);
+// a paved block at plateau height (the old town's addBlock is for blocks at sea level)
+function mpBlock(x0, z0, x1, z1) {
+  const Y = MP.h, y = Y + 0.14, g = wg('pave', (x0 + x1) / 2, (z0 + z1) / 2), s = 0.22; BLOCKS.push({ x0, z0, x1, z1 }); DECKS.push({ x0, z0, x1, z1, y });
+  g.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], x0 * s, z0 * s, x1 * s, z1 * s);
+  const k = wg('atl', (x0 + x1) / 2, (z0 + z1) / 2); k.tile(ATL.t.paveKerb); const rep = (a, b, c, d, len) => { const n = Math.max(1, Math.round(len / 8)); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, L = (p, q, t) => [lerp(p[0], q[0], t), p[1], lerp(p[2], q[2], t)]; k.quad(L(a, b, t0), L(a, b, t1), L(d, c, t1), L(d, c, t0)); } };
+  rep([x0, Y - 0.3, z1], [x1, Y - 0.3, z1], [x1, y, z1], [x0, y, z1], x1 - x0); rep([x1, Y - 0.3, z0], [x0, Y - 0.3, z0], [x0, y, z0], [x1, y, z0], x1 - x0); rep([x1, Y - 0.3, z1], [x1, Y - 0.3, z0], [x1, y, z0], [x1, y, z1], z1 - z0); rep([x0, Y - 0.3, z0], [x0, Y - 0.3, z1], [x0, y, z1], [x0, y, z0], z1 - z0);
+}
+function mpLamp(x, z, yaw) { prop('lamp', x, z, yaw); LAMPS.push([x + Math.sin(yaw) * 0.9, groundY(x, z) + 5.3, z + Math.cos(yaw) * 0.9]); }
+// Villa Alta: two main streets east-west, three cross streets, a market square with a statue, rows of shophouses
+function mpTown() {
+  const r = MP_RNG, X = MP.x, Y = MP.h;
+  LAND.push({ x: X, z: 790, vi: ST('Villa Alta', 'Phố Núi'), en: 'High Town' }); LAND.push({ x: -2290, z: 840, vi: ST('Mercado de Villa Alta', 'Chợ Phố Núi'), en: 'High Town market' });
+  SPOT.plateau = { x: -2290, z: 840 };
+  // pavements (the streets are 9 m wide: A at z 810, B at z 870, cross streets at x -2320, -2260, -2200)
+  for (const b of [[-2392, 786, -2264.5, 805.5], [-2255.5, 786, -2128, 805.5], [-2352, 874.5, -2264.5, 894], [-2255.5, 874.5, -2150, 894],
+    [-2315.5, 814.5, -2264.5, 865.5], [-2255.5, 814.5, -2204.5, 865.5], [-2366, 814.5, -2324.5, 865.5], [-2195.5, 814.5, -2152, 865.5]]) mpBlock(b[0], b[1], b[2], b[3]);
+  const row = { d: 10, f0: 1, f1: 3, shop: 0.55, w0: 4.6, w1: 6.8 };
+  houseRow(-2388, 803, -2268, 803, 'S', row); houseRow(-2252, 803, -2132, 803, 'S', row);
+  houseRow(-2348, 877, -2268, 877, 'N', row); houseRow(-2252, 877, -2154, 877, 'N', row);
+  houseRow(-2253, 817, -2207, 817, 'N', row); houseRow(-2253, 863, -2207, 863, 'S', row);
+  houseRow(-2327, 818, -2327, 862, 'E', Object.assign({}, row, { d: 9 })); houseRow(-2193, 818, -2193, 862, 'W', Object.assign({}, row, { d: 9 }));
+  PEDLOOPS.push({ x0: -2386, z0: 804, x1: -2134, z1: 876 }, { x0: -2313, z0: 817, x1: -2267, z1: 863 }, { x0: -2253, z0: 816, x1: -2207, z1: 864 }, { x0: -2364, z0: 816, x1: -2329, z1: 864 });
+  // the market square: a statue of a buffalo on a plinth, market stalls round it, a tea stall, benches of people
+  { const cx = -2290, cz = 840, y = groundY(cx, cz), g = wg('atl', cx, cz), T = ATL.t;
+    g.tile(T.stone).color(0xd8d0c0); g.box(cx, y + 0.6, cz, 4.2, 1.2, 4.2); g.box(cx, y + 1.5, cz, 3.2, 0.6, 3.2);
+    g.color(0x6a6a72); g.box(cx, y + 3.2, cz, 3.4, 1.6, 1.3); g.box(cx + 1.9, y + 3.6, cz, 1.1, 0.9, 0.9); for (const [a, b] of [[-1.3, -0.45], [-1.3, 0.45], [1.2, -0.45], [1.2, 0.45]]) g.box(cx + a, y + 2.2, cz + b, 0.35, 1.2, 0.35);
+    g.box(cx + 2.3, y + 4.25, cz - 0.55, 0.9, 0.18, 0.18); g.box(cx + 2.3, y + 4.25, cz + 0.55, 0.9, 0.18, 0.18); addBox(cx, cz, 2.1, 2.1, 0, y + 4.6);
+    for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + 0.2, rr = 13 + (k % 2) * 3, sx = cx + Math.sin(a) * rr, sz = cz + Math.cos(a) * rr * 0.85; marketStall(sx, sz, Math.atan2(cx - sx, cz - sz), r); CROWD(['s0', 's2', 's3', 's6', 's8', 's9'][k % 6], sx + Math.sin(a) * 1.4, sz + Math.cos(a) * 1.4, a + Math.PI, 'idle'); }
+    teaStall(cx + 7, cz - 4, 0.6); teaStall(-2232, 813, Math.PI);
+    for (let k = 0; k < 16; k++) { const a = r() * TAU, rr = 5 + r() * 14; CROWD(['p0', 'p1', 'p3', 'p4', 'p8', 'p9', 'o1', 'o3'][k % 8], cx + Math.sin(a) * rr, cz + Math.cos(a) * rr * 0.85, r() * TAU, ['talk', 'idle', 'hips', 'wave', 'idle', 'squat'][k % 6]); }
+    for (const [a, b] of [[-2310, 820], [-2270, 820], [-2310, 860], [-2270, 860]]) { tree('phuong', a, b, 0.9); }
+    for (const [a, b, yaw] of [[-2316, 812, 0], [-2264, 812, 0], [-2316, 868, Math.PI], [-2264, 868, Math.PI]]) mpLamp(a, b, yaw);
+    SMOKE.push({ x: cx + 7, y: y + 1, z: cz - 4, k: 'steam' }); }
+  // street life: people on the pavements, lamps, parked bikes
+  for (let k = 0; k < 14; k++) { const n = k % 2, x = -2380 + r() * 230, z = n ? 806.5 : 875.5; if (Math.abs(x + 2260) < 7 || Math.abs(x + 2320) < 7 || Math.abs(x + 2200) < 7) continue; CROWD(['p0', 'p1', 'p3', 'p4', 'p5', 'p6', 'p8', 'o0', 'o5'][k % 9], x, z, n ? Math.PI : 0, ['idle', 'talk', 'hips', 'squat'][k % 4]); }
+  for (let x = -2380; x < -2140; x += 28) { if (Math.abs(x + 2260) < 8 || Math.abs(x + 2320) < 8 || Math.abs(x + 2200) < 8) continue; mpLamp(x, 806.2, 0); mpLamp(x + 14, 873.8, Math.PI); }
+  for (let k = 0; k < 10; k++) { const x = -2375 + k * 23 + r() * 6, z = k % 2 ? 807.5 : 872.5; if (Math.abs(x + 2260) < 7 || Math.abs(x + 2320) < 7 || Math.abs(x + 2200) < 7) continue; PARKED.push({ type: ['scooter', 'cub', 'minsk', 'scooter'][k % 4], v: k % 5, x, z, yaw: k % 2 ? Math.PI / 2 : -Math.PI / 2 }); }
+  { const [px, pz] = findClear(-2240, 920, 3); PARKED.push({ type: 'buggy', v: 0, x: px, z: pz, yaw: 0.4 }); }
+  for (let k = 0; k < 6; k++) addLoot(X + (r() - 0.5) * 220, 840 + (r() - 0.5) * 100);
+}
+// the jungle along the climbing roads: trees, banana plants, bamboo and bushes on both sides, every few metres
+function mpJungle() {
+  const r = MP_RNG, KINDS = ['bush', 'bush', 'banana', 'banana', 'bamboo', 'palm', 'round', 'round', 'bush', 'palm', 'banyan'];
+  const access = EDGES.filter(e => MP_ACCESS.some(([a, b]) => e.a === a && e.b === b)), o = { x: 0, z: 0, yaw: 0 };
+  for (const e of access) {
+    for (let s = 24; s < e.len - 10; s += 5.5) for (const side of [-1, 1]) {
+      if (r() < 0.12) continue; let k = KINDS[Math.floor(r() * KINDS.length)]; const off = e.w / 2 + (k === 'banyan' ? 9 : k === 'bush' || k === 'banana' ? 2.2 : 3.4) + r() * (k === 'bush' ? 3 : 6);
+      edgePos(e, s + r() * 3, side * off, o); const x = o.x, z = o.z;
+      if (roadDist(x, z) < (k === 'banyan' ? 7 : 1.8) || inWater(x, z) || avoided(x, z, 2)) continue;
+      if (Math.hypot((x - MP.x) / MP.rx, (z - MP.z) / MP.rz) < 0.95) k = r() < 0.6 ? 'pine' : 'bush';
+      tree(k, x, z, k === 'banyan' ? 0.55 + r() * 0.25 : 0.8 + r() * 0.5, k !== 'bush' && k !== 'banana' && (k !== 'bamboo' || off > 5.5));
+      if (r() < 0.25) grassTuft(x + 1, z - 1, 3, 'grass', 1.1);
+    }
+  }
+}
+// the plateau itself: pines and rocks, tea rows by the tea village, coffee bushes by the coffee village, goats and buffalo
+function mpPlateau() {
+  const r = MP_RNG;
+  for (let t = 0, n = 0; t < 2600 && n < 260; t++) { const x = MP.x + (r() * 2 - 1) * MP.rx, z = MP.z + (r() * 2 - 1) * MP.rz, q = Math.hypot((x - MP.x) / MP.rx, (z - MP.z) / MP.rz); if (q > 1.05 || roadDist(x, z) < 9 || avoided(x, z, 6)) continue; tree(r() < 0.75 ? 'pine' : r() < 0.5 ? 'round' : 'bush', x, z, 0.8 + r() * 0.6); n++; }
+  const rows = (cx, cz, a, n, len, kind) => { for (let i = 0; i < n; i++) for (let s = -len / 2; s < len / 2; s += 2.6) { const x = cx + Math.cos(a) * s - Math.sin(a) * (i - n / 2) * 3.2, z = cz + Math.sin(a) * s + Math.cos(a) * (i - n / 2) * 3.2; if (roadDist(x, z) > 3 && !avoided(x, z, 0)) tree(kind, x, z, kind === 'bush' ? 0.65 : 0.5, false); } };
+  rows(-2125, 655, 0.3, 7, 40, 'bush'); rows(-2185, 760, -0.2, 6, 34, 'bush');   // tea
+  rows(-2030, 1010, 0.8, 6, 36, 'banana'); rows(-2135, 990, 0.1, 5, 30, 'bush');   // coffee and bananas
+  for (const [x, z] of [[-2440, 1010], [-2520, 930], [-2420, 990]]) PARKED.push({ type: 'buffalo', v: 0, x, z, yaw: r() * TAU });
+  for (let k = 0; k < 8; k++) pile(-2560 + r() * 600, 620 + r() * 420, 2 + r() * 2.5, 1 + r() * 1.5, 'dirt');
+  egg(-2330, 1065); egg(-1985, 590); { const c = freeSpot(-2600, 905, 2); chest(c.x, c.z, 120, 1.2); }
+}
+const _buildHamletsMP = buildHamlets;
+buildHamlets = function () { _buildHamletsMP.apply(this, arguments); mpTown(); mpJungle(); mpPlateau(); };
+const _initCastMP = initCast;
+initCast = function () { _initCastMP.apply(this, arguments); const v = MP_VIL[2]; for (let k = 0; k < 5; k++) { const f = freeSpot(v[0] + rand(-14, 14), v[1] + rand(-14, 14), 0.5); addAnimal('chicken', f.x, f.z, 8); } };
+// O's rule: about 30% of the people offer a side job. The plateau gets its own share, chosen the same way as
+// "MORE PEOPLE WITH JOBS" does (sjMake), with ids mpj0, mpj1... so they never clash with the sj jobs.
+function mpJobs() {
+  const inP = a => Math.hypot((a.x - MP.x) / MP.rx, (a.z - MP.z) / MP.rz) < 1.15;
+  const all = Object.keys(NPCS).filter(id => !SJ_SKIP.test(id) && (NPCS[id].name || NPCS[id].crowd) && inP(NPCS[id].a));
+  const givers = all.filter(id => jobFor(id)).map(id => NPCS[id].a), need = Math.ceil(all.length * 0.32) - givers.length; if (need <= 0) return;
+  const cand = all.filter(id => /^rp\d+$/.test(id) && !jobFor(id) && NPCS[id].anim !== 'cheer' && !inWater(NPCS[id].a.x, NPCS[id].a.z)), chosen = [];
+  for (const gap of [12, 6, 3]) for (const id of cand) { if (chosen.length >= need) break; const a = NPCS[id].a; if (chosen.includes(id) || givers.some(g => Math.hypot(g.x - a.x, g.z - a.z) < gap)) continue; chosen.push(id); givers.push(a); }
+  chosen.forEach((id, k) => {
+    const a = NPCS[id].a, name = C_NAMES[(k * 5 + 2) % C_NAMES.length], A = sjPlaces(a.x, a.z, 40, 280)[k % 3] || sjPlaces(a.x, a.z, 40, 700)[0]; if (!A) return;
+    const Apl = sjPlace(A.vi), Af = sjNear(A.x, A.z, 4, k), win = SJ_WIN[k % SJ_WIN.length];
+    let j;
+    if (k % 5 < 3) { // take something from A to B
+      const G0 = SJ_GOODS[(k * 3) % SJ_GOODS.length], Bs = sjPlaces(Af.x, Af.z, 90, 420, A), B = Bs[k % Math.max(1, Math.min(3, Bs.length))]; if (!B) return;
+      const Bpl = sjPlace(B.vi), Bf = sjNear(B.x, B.z, 4, k + 1), dist = Math.hypot(Af.x - a.x, Af.z - a.z) + Math.hypot(Bf.x - Af.x, Bf.z - Af.z);
+      j = { _fix: true, id: 'mpj' + k, npc: id, t: 'deliver', time: Math.round(90 + dist / 3.5), cargo: G0[4], pay: Math.round(25 + dist / 12), stops: [[Bf.x, Bf.z]],
+        title: [sjT('Llevar ' + G0[0], 'Mang ' + G0[2]), 'Take ' + G0[3]],
+        offer: [[name, sjT(G0[5].replace('{B}', Bpl), G0[6].replace('{B}', B.vi)), G0[7].replace('{B}', B.en)], [name, sjT(`${cap1(G0[0])} ${G0[1]} en ${Apl}. Primero ve allí y recoge ${G0[0]}.`, `${cap1(G0[2])} đang ở ${A.vi}. Bạn đến đó lấy trước nhé.`), `${cap1(G0[3])} is at ${A.en}. Go and pick it up first.`]],
+        obj: [sjT(`Recoge ${G0[0]} en ${Apl}. Luego ve ${sjTo(Bpl)}.`, `Lấy ${G0[2]} ở ${A.vi}. Sau đó mang đến ${B.vi}.`), `Pick up ${G0[3]} at ${A.en}, then take it to ${B.en}.`],
+        win: [name, sjT(win[0], win[1]), win[2]], pick: { x: Af.x, z: Af.z, it: sjT(G0[0], G0[2]), itEn: G0[3], pl: sjT(Apl, A.vi), plEn: A.en, mesh: G0[4] } };
+    } else { // go and get something they left at A, bring it back
+      const T = SJ_LOST[k % SJ_LOST.length], back = sjNear(a.x, a.z, 1.6, k), dist = Math.hypot(Af.x - a.x, Af.z - a.z) * 2;
+      j = { _fix: true, id: 'mpj' + k, npc: id, t: 'deliver', time: Math.round(90 + dist / 3.5), cargo: T[6], pay: Math.round(25 + dist / 12), stops: [[back.x, back.z]], fetch: true,
+        title: [sjT('Buscar ' + T[1], 'Tìm ' + T[3]), 'Find ' + T[5]],
+        offer: [[name, sjT(`¡Ay! He olvidado ${T[1]} en ${Apl}.`, `Ôi! Tôi để quên ${T[3]} ở ${A.vi}.`), `Oh no! I left ${T[5]} at ${A.en}.`], [name, sjT('¿Puedes ir a buscar ' + T[1] + '? Te espero aquí.', 'Bạn đi lấy giúp tôi được không? Tôi chờ ở đây.'), 'Can you go and get it for me? I will wait here.']],
+        obj: [sjT(`Recoge ${T[0]} en ${Apl}. Luego vuelve con ${name}.`, `Lấy ${T[2]} ở ${A.vi}. Sau đó mang về cho ${name}.`), `Pick up ${T[4]} at ${A.en}, then bring it back to ${name}.`],
+        win: [name, sjT('¡Por fin! Muchas gracias.', 'Cuối cùng! Cảm ơn bạn nhiều.'), 'At last! Thank you so much.'], pick: { x: Af.x, z: Af.z, it: sjT(T[0], T[2]), itEn: T[4], pl: sjT(Apl, A.vi), plEn: A.en, mesh: T[6] } };
+    }
+    SJ.jobs.push({ id, name, k, j }); JOBS.push(j);
+  });
+}
+const _initCastMPJ = initCast;
+initCast = function () { _initCastMPJ.apply(this, arguments); if (!MP.jobs) { MP.jobs = true; mpJobs(); } sjCast(); };
+// a word of welcome at the foot of each road and on the plateau (once each time you play)
+const MPW_SEEN = {};
+const _roomUpdateMP = roomUpdate;
+roomUpdate = function (dt) { _roomUpdateMP.apply(this, arguments); if (G.mode !== 'play') return;
+  const px = P.veh ? P.veh.x : P.x, pz = P.veh ? P.veh.z : P.z;
+  if (Math.abs(px - MP.x) > 1300 || Math.abs(pz - MP.z) > 900) return;
+  if (!MPW_SEEN.top && Math.hypot((px - MP.x) / MP.rx, (pz - MP.z) / MP.rz) < 0.92) { MPW_SEEN.top = 1; toast(ST('¡Bienvenido a la meseta! Villa Alta está en el centro.', 'Chào mừng đến cao nguyên! Phố Núi ở giữa.'), 'Welcome to the plateau! High Town is in the middle.'); return; }
+  for (const k of ['J4', 'RW4', 'RS1']) { const n = NODE[k]; if (!MPW_SEEN[k] && n && Math.hypot(px - n.x, pz - n.z) < 22) { MPW_SEEN[k] = 1; toast(ST('Este camino sube a la meseta y a Villa Alta.', 'Con đường này lên cao nguyên và Phố Núi.'), 'This road climbs up to the plateau and High Town.'); } }
+};
+{ const raw = ST(`meseta|plateau|tierra alta y plana
+villa|town|pueblo grande
+alta|high|arriba, no baja
+bienvenido|welcome|lo que dices a alguien que llega
+centro|centre, middle|el lugar del medio
+camino|road, path|por donde vas de un sitio a otro
+sube|goes up, climbs|va hacia arriba
+té|tea|bebida caliente de hojas
+pinos|pine trees|árboles altos y verdes de la montaña
+cabras|goats|animales con cuernos que dan leche
+miel|honey|comida dulce de las abejas
+café|coffee|bebida negra y caliente
+mercado|market|lugar donde compras comida`, `cao nguyên|plateau|vùng đất cao và bằng
+phố|town, street|nơi có nhiều nhà và cửa hàng
+núi|mountain|đất rất cao
+chào mừng|welcome|câu nói với người mới đến
+đến|come to, arrive|tới một nơi
+ở giữa|in the middle|ở trung tâm
+giữa|middle|chỗ ở trung tâm
+con đường|road|đường đi
+lên|go up|đi về phía trên
+làng|village|nơi ở nhỏ ở nông thôn
+chè|tea|trà (miền Bắc)
+thông|pine tree|cây cao trên núi, lá nhọn
+dê|goat|con vật có sừng, cho sữa
+cà phê|coffee|đồ uống màu đen
+mật ong|honey|đồ ngọt của con ong
+chợ|market|nơi mua bán đồ ăn`);
+  raw.split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; }); }
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
