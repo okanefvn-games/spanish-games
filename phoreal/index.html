@@ -693,6 +693,10 @@ hablo|I speak
 hacer|to do, to make|Un verbo muy importante: "hacer la comida".
 haces|you do|Del verbo hacer: tú haces.
 hacia|towards|En dirección a.
+mortal|flip (somersault)|Un salto en el aire con una vuelta entera.
+mortales|flips|Saltos en el aire con una vuelta entera.
+giro|spin, turn|Una vuelta.
+caída|fall|Cuando te caes al suelo.
 hacia arriba|upwards|En dirección arriba.
 hacia abajo|downwards
 hambre|hunger|Cuando quieres comer.
@@ -6889,8 +6893,45 @@ function bikeLift(v, gy, gv, dt) {
   v.air = true; v.airT = 0; v.vy = v.vb + up; v.y = gy + v.lift; v.lift = 0; v.gv = 0;
   return true;
 }
+// AIR TRICKS on a motorbike: in the air, hold ✕ and push the stick. Forward flips the bike forwards, back flips it
+// backwards, left and right spin it round. The bike turns about its middle (v.tp flip, v.ts spin; v.yaw and the way
+// you are travelling stay put). Let go and it slowly rights itself. Land upright for coins; land on your head and
+// you tumble to a stop, shaken but unhurt.
+const _trkM = new Float32Array(16), TAU2 = Math.PI * 2, wrapPI = a => a - TAU2 * Math.round(a / TAU2);
+function airTricks(v, st, dt) {
+  const keyb = Math.abs(IN.ky) > 0 || Math.abs(IN.kx) > 0, fwd = keyb ? IN.ky : IN.jy, on = v.air && IN.held.x && v.hp > 0;
+  const wp = on ? clamp(fwd, -1, 1) * 7.5 : -wrapPI(v.tp || 0) * 3, ws = on ? -clamp(st, -1, 1) * 7.5 : -wrapPI(v.ts || 0) * 3;
+  v.tpw = (v.tpw || 0) + (wp - (v.tpw || 0)) * Math.min(1, dt * (on ? 6 : 4)); v.tsw = (v.tsw || 0) + (ws - (v.tsw || 0)) * Math.min(1, dt * (on ? 6 : 4));
+  if (!v.air) { v.tpw = v.tsw = 0; return false; }
+  v.tp = (v.tp || 0) + v.tpw * dt; v.ts = (v.ts || 0) + v.tsw * dt;
+  if (Math.abs(v.tp) < 0.002 && Math.abs(v.tpw) < 0.01) v.tp = 0; if (Math.abs(v.ts) < 0.002 && Math.abs(v.tsw) < 0.01) v.ts = 0;
+  return on;
+}
+// turn the bike's matrix M about a point 0.6 m above its wheels by the trick angles
+function trickTurn(v, M) {
+  if (!v.tp && !v.ts) return; const h = 0.6, cx = M[12] + M[4] * h, cy = M[13] + M[5] * h, cz = M[14] + M[6] * h;
+  m4trs(M, 0, 0, 0, v.yaw + (v.ts || 0), v.pitch - (v.wh || 0) + (v.tp || 0), v.lean); M[12] = cx - M[4] * h; M[13] = cy - M[5] * h; M[14] = cz - M[6] * h;
+}
+function trickLand(v, airT) {
+  const tp = v.tp || 0, ts = v.ts || 0, rp = wrapPI(tp), rs = wrapPI(ts), flips = Math.round(tp / TAU2), spins = Math.round(Math.abs(ts) / Math.PI);
+  v.tp = v.ts = 0; v.tpw = v.tsw = 0;
+  if (Math.abs(rp) < 0.75 && Math.abs(rs) < 0.8) { v.pitch += rp; v.yaw += rs; // landed upright
+    if (v !== P.veh || (!flips && spins < 2)) return false;
+    const parts = []; if (flips) parts.push([Math.abs(flips) === 1 ? (flips > 0 ? 'mortal hacia delante' : 'mortal hacia atrás') : Math.abs(flips) + (flips > 0 ? ' mortales hacia delante' : ' mortales hacia atrás'), Math.abs(flips) === 1 ? (flips > 0 ? 'front flip' : 'backflip') : Math.abs(flips) + (flips > 0 ? ' front flips' : ' backflips')]);
+    if (spins >= 2) parts.push(['giro de ' + spins * 180, spins * 180 + ' spin']);
+    const n = Math.abs(flips) * 12 + Math.floor(spins / 2) * 8 + (airT > 0.85 ? Math.round(airT * 6) : 0), cap = t => t[0].toUpperCase() + t.slice(1); addCoins(n); confetti(v.x, v.y + 1.5, v.z, 30); SFX.play('whoosh'); G.shake = 0.15;
+    toast(('¡') + cap(parts.map(q => q[0]).join(' + ')) + '! +' + n + ' monedas', cap(parts.map(q => q[1]).join(' + ')) + '! +' + n + ' coins'); jobEvent('jump', 2);
+    return true;
+  }
+  // landed on its nose, its back or sideways: the bike tumbles to a stop, nobody is hurt
+  if (pdist(v.x, v.z) < 60) { SFX.play('crash'); puff(v.x, v.y + 0.3, v.z, 14, [190, 180, 160], 1.4); }
+  v.v *= 0.25; v.yaw = v.vh === undefined ? v.yaw : v.vh; v.wh = 0;
+  if (v === P.veh) { G.shake = 0.45; toast('¡Ay! ¡Qué caída!', 'Ouch! What a fall!', 'danger'); }
+  return true;
+}
 // coming down from a jump: a reward for a long one, a jolt for a hard one (a motorbike lands on its suspension and is never hurt)
 function landed(v, airT, hit) {
+  if ((v.tp || v.ts) && trickLand(v, airT)) return;
   if (airT < 0.12 && hit < 3) return;
   if (pdist(v.x, v.z) < 60) { SFX.play('thud'); puff(v.x, v.y + 0.1, v.z, 6, [190, 180, 160]); }
   if (v !== P.veh) return; G.shake = Math.min(0.4, hit * 0.03); if (hit > 11 && !(v.wh > 0.2) && v.def.kind !== 'bike') hurtVehicle(v, (hit - 11) * 3);
@@ -6905,7 +6946,7 @@ function drawVehicle(v, dt) {
   if (dist2(v.x, v.z, R.cam[0], R.cam[2]) > 330 * 330 || !R.sphereVisible(v.x, v.y + 1, v.z, v.def.len)) return;
   if (v.def.kind === 'animal') { const a = v.an; a.x = v.x; a.y = v.y; a.z = v.z; a.yaw = v.yaw; a.speed = Math.abs(v.v) * 0.5; a.pitch = v.pitch; drawAnimal(a, dt); blobShadow(v.x, v.y, v.z, 2, 2.6, v.yaw); return; }
   const r = v.rig, m = v.m, bob = v.dead ? 0 : Math.sin(G.time * 30 + v.x) * 0.004 * Math.min(1, Math.abs(v.v));
-  const wh = v.wh || 0; m4trs(r.root, v.x, v.y + bob + (wh ? v.def.len * 0.38 * Math.sin(wh) : 0), v.z, v.yaw, v.pitch - wh, v.dead ? 1.35 : v.lean);
+  const wh = v.wh || 0; m4trs(r.root, v.x, v.y + bob + (wh ? v.def.len * 0.38 * Math.sin(wh) : 0), v.z, v.yaw, v.pitch - wh, v.dead ? 1.35 : v.lean); trickTurn(v, r.root);
   for (const b of m.wheels) r.rot[b * 3] = v.wheel; for (const b of m.steer) r.rot[b * 3 + 1] = -v.steer * (v.def.kind === 'bike' ? 0.55 : 0.5);
   if (v.type === 'bot') { r.rot[3 + 2] = Math.sin(G.time * 9 + v.x) * 0.25; r.rot[1] = v.dead ? 0 : Math.sin(G.time * 2 + v.z) * 0.1; }
   rigSolve(r); R.draw(m.mesh, MAT.car, null, r.mats, null, v.hp <= 0 ? DARK : v.hitT > 0 ? HOT : null);
@@ -6997,6 +7038,7 @@ function drawVehicles(dt) {
 function seatActor(a, v, dt) {
   const s = v.def.seat, c = Math.cos(v.yaw), sn = Math.sin(v.yaw), wh = v.wh || 0; let sy = s[1], sz = s[2]; if (wh) { const cw = Math.cos(wh), sw = Math.sin(wh), y2 = sy * cw + sz * sw; sz = sz * cw - sy * sw; sy = y2 + v.def.len * 0.38 * sw; }
   a.x = v.x + s[0] * c + sz * sn; a.z = v.z - s[0] * sn + sz * c; a.y = v.y + sy - 0.6 * a.sc; a.yaw = v.yaw; a.roll = v.lean; a.pitch = v.pitch - wh; a.lean = v.steer; a.seat = 0;
+  if (v.tp || v.ts) { const M = m4trs(_trkM, v.x, v.y + (wh ? v.def.len * 0.38 * Math.sin(wh) : 0), v.z, v.yaw, v.pitch - wh, v.lean); trickTurn(v, M); const ly = s[1] - 0.6 * a.sc; a.x = M[12] + M[0] * s[0] + M[4] * ly + M[8] * s[2]; a.y = M[13] + M[1] * s[0] + M[5] * ly + M[9] * s[2]; a.z = M[14] + M[2] * s[0] + M[6] * ly + M[10] * s[2]; a.yaw = v.yaw + v.ts; a.pitch = v.pitch - wh + v.tp; }
   poseActor(a, dt); drawActor(a);
 }
 
@@ -7185,7 +7227,7 @@ function exitVehicle() {
   const v = P.veh; if (!v) return; if (Math.abs(v.v) > 3.5) { toast('¡Vas muy rápido!', 'Too fast to get out!'); return; }
   if (v.def.kind === 'boat') { let ok = null; for (let a = 0; a < 16 && !ok; a++) { const t = a / 16 * TAU, x = v.x + Math.sin(t) * 3.2, z = v.z + Math.cos(t) * 3.2; if (!inWater(x, z)) ok = { x, z }; } if (!ok) { toast('No puedes bajar aquí. Lleva el barco a la orilla o a un muelle.', 'You cannot get off here. Steer the boat to the shore or a pier.'); return; } P.veh = null; P.mode = null; v.v = 0; v.vh = v.yaw; P.x = ok.x; P.z = ok.z; P.y = groundY(ok.x, ok.z); P.actor.roll = P.actor.pitch = 0; P.actor.vis = true; SFX.engine(null); return; }
   const c = Math.cos(v.yaw), s = Math.sin(v.yaw), w = v.def.wid / 2 + 0.75; let x = v.x + c * w, z = v.z - s * w; if (solidAt(x, z, v.y + 1) || inWater(x, z)) { x = v.x - c * w; z = v.z + s * w; }
-  P.veh = null; P.mode = null; v.v = 0; v.wh = 0; v.whT = 0; v.air = false; v.drift = false; v.vh = v.yaw; v.home = { x: v.x, z: v.z, yaw: v.yaw }; P.x = x; P.z = z; P.y = groundY(x, z); P.yaw = v.yaw; P.actor.roll = P.actor.pitch = 0; P.actor.vis = true; SFX.engine(null); questEvent('exit', v);
+  P.veh = null; P.mode = null; v.v = 0; v.wh = 0; v.whT = 0; v.air = false; v.tp = v.ts = 0; v.drift = false; v.vh = v.yaw; v.home = { x: v.x, z: v.z, yaw: v.yaw }; P.x = x; P.z = z; P.y = groundY(x, z); P.yaw = v.yaw; P.actor.roll = P.actor.pitch = 0; P.actor.vis = true; SFX.engine(null); questEvent('exit', v);
 }
 function whistle() {
   SFX.tone(1400, 0.18, 'sine', 0.12, 2100); SFX.tone(2100, 0.25, 'sine', 0.12, 1700, 0.2); iconPop(P.x, P.y + 2.2, P.z, 'note', [255, 240, 120]);
@@ -7220,6 +7262,7 @@ function updateDrive(dt) {
   if (d.kind === 'animal') { const ch = IN.held.o && G.time - (P.oT || -9) > 0.15; v.boost = ch ? 2 : 1; if (ch) go = true; if (v.an) v.an.peck += ((ch ? 0.75 : 0) - (v.an.peck || 0)) * Math.min(1, dt * 8); if (ch && Math.random() < dt * 10) puff(v.x, v.y + 0.1, v.z, 1, [170, 150, 120], 1); if (ch && !v.charging) { SFX.play('moo'); v.charging = true; } else if (!ch) v.charging = false; }
   else if (d.kind === 'bike') { const want2 = v.wh > 0.3 && (v.whT || 0) > 2; const base = v.baseBoost ?? (v.baseBoost = v.boost || 1); v.boost = (v.boost || 1) + ((want2 ? base * (d.rocket ? 1.3 : 2) : base) - (v.boost || 1)) * Math.min(1, dt * (want2 ? 1.5 : 3)); if (want2 && !v.boostSaid) { v.boostSaid = true; toast('¡Doble de velocidad!', 'Double speed!'); SFX.play('whoosh'); } if (!want2) v.boostSaid = false; }
   go = fuelGate(v, go, dt); rocketFx(v, go, dt);
+  if (d.kind === 'bike' && airTricks(v, st, dt)) st = 0;
   const c = vehStep(v, go, brk, clamp(st, -1, 1), dt);
   if (c > 4.5 && v.hitT <= 0) { crashFx(v, c, v.x + Math.sin(v.yaw) * d.len * 0.4, v.z + Math.cos(v.yaw) * d.len * 0.4); v.hitT = 0.3; } else if (c > 1.5 && Math.random() < dt * 6) SFX.play('thud');
   vehicleProps(v);
@@ -11327,7 +11370,7 @@ const NET = {
   me() {
     const v = P.veh, a = P.actor;
     return { t: 'me', x: r2(P.x), y: r2(P.y), z: r2(P.z), yaw: r2(a ? a.yaw : P.yaw), an: a ? a.anim : 'idle', dn: P.down ? 1 : 0, cl: inv.clothes, rd: P.ride ? (P.ride.pid === 'veh' ? -1 : P.ride.pid) : -1,
-      vt: v ? v.type : '', vv: v ? v.variant : 0, vy: v ? r2(v.yaw) : 0, vp: v ? r2(v.pitch || 0) : 0, vl: v ? r2(v.lean || 0) : 0, vs: v ? r1(v.v) : 0, vw: v ? r2(v.wh || 0) : 0, ht: this.heat || 0, tr: this.mytr.splice(0, 6) };
+      vt: v ? v.type : '', vv: v ? v.variant : 0, vy: v ? r2(v.yaw) : 0, vp: v ? r2(v.pitch || 0) : 0, vl: v ? r2(v.lean || 0) : 0, vs: v ? r1(v.v) : 0, vw: v ? r2(v.wh || 0) : 0, vtp: v ? r2(v.tp || 0) : 0, vts: v ? r2(v.ts || 0) : 0, ht: this.heat || 0, tr: this.mytr.splice(0, 6) };
   },
   sendMe(now) { if (!this.on || G.mode !== 'play') return; if (this.host) { if (now) this.snapT = 0; } else { this.send(this.me()); this.heat = 0; } },
   // ---- the host's picture, ten times a second ----
@@ -11363,7 +11406,7 @@ const NET = {
       const m = r.vtgt;
       if (r.vt && VEH[r.vt]) {
         if (!r.vobj || r.vobj.type !== r.vt || VS.indexOf(r.vobj) < 0) { if (r.vobj) removeVehicle(r.vobj); r.vobj = newVehicle(r.vt, r.vv, r.x, r.z, m.vy, 'remote'); r.vobj.remote = +k; r.vobj.hp = 1e6; }
-        const v = r.vobj; v.x = r.x; v.z = r.z; v.y = r.y; v.yaw = lerpAngle(v.yaw, m.vy, Math.min(1, dt * 12)); v.pitch = m.vp; v.lean = m.vl; v.v = m.vs; v.wh = m.vw; v.wheel += m.vs * dt / Math.max(0.2, v.def.wr || 0.35); v.spin = (v.spin || 0) + dt * 30; v.rpm = 1;
+        const v = r.vobj; v.x = r.x; v.z = r.z; v.y = r.y; v.yaw = lerpAngle(v.yaw, m.vy, Math.min(1, dt * 12)); v.pitch = m.vp; v.tp = m.vtp || 0; v.ts = m.vts || 0; v.lean = m.vl; v.v = m.vs; v.wh = m.vw; v.wheel += m.vs * dt / Math.max(0.2, v.def.wr || 0.35); v.spin = (v.spin || 0) + dt * 30; v.rpm = 1;
         if (v.def.kind !== 'car' || v.def.open || v.def.kind === 'heli') { r.actor.anim = v.def.kind === 'car' || v.def.kind === 'heli' ? 'drive' : 'ride'; seatActor(r.actor, v, dt); }
       } else {
         if (r.vobj) { removeVehicle(r.vobj); r.vobj = null; }
