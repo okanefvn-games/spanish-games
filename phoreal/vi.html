@@ -10033,7 +10033,7 @@ EXTRA_IA.push(add => {
     if (Math.abs(P.x - s.x) > 20 || Math.abs(P.z - s.zz) > 20) continue;
     add('x', s.x, s.zz, 2.4, 'Nhà an toàn: cất đồ', 'Safehouse: store things', () => openStash(s), true, 3);
     add('x', s.x - 2.2, s.zz, 2.4, 'Nhiệm vụ', 'Missions', () => openBoard(), true, 2.5);
-    const gx = s.x + 7, gz = s.zz, mine = VS.find(v => v.role === 'parked' && !v.locked && v.def.kind !== 'animal' && Math.hypot(v.x - gx, v.z - gz) < 4);
+    const gx = s.x + 7, gz = s.zz, mine = VS.find(v => v.role === 'parked' && !v.locked && v.def.kind !== 'animal' && !(v.garOut && Math.hypot(v.x - v.garOut.x, v.z - v.garOut.z) < 1.5) && Math.hypot(v.x - gx, v.z - gz) < 4);
     if (mine) add('x', mine.x, mine.z, mine.def.r + 2.2, 'Cất xe vào ga-ra', 'Put the vehicle in the garage', () => garageStore(mine), true, 4);
     else add('x', gx, gz, 3.4, 'Ga-ra: lấy xe ra', 'Garage: take out a vehicle', () => openGarage(s), true, 2);
   }
@@ -10061,12 +10061,22 @@ function garageStore(v) {
   st.cars.push({ type: v.type, variant: v.variant || 0 }); stashSet(st); puff(v.x, v.y + 0.6, v.z, 10); SFX.play('clank');
   if (v.nid !== undefined && NET.on) NET.vehGone(v); removeVehicle(v); toast(`Đã cất vào ga-ra: ${v.def.vi}.`, `Put in the garage: ${v.def.en}.`, 'good'); saveGame();
 }
+// a vehicle taken out of the garage waits beside the purple circle, not on it, so ✕ gets you in instead of
+// opening the garage again (and it is not offered for storing until it has been moved)
+function garageSpot(s, r) {
+  const gx = s.x + 7, gz = s.zz, far = 3.4 + r + 2.4;
+  for (const [dx, dz] of [[1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7]]) {
+    const f = freeSpot(gx + dx * far, gz + dz * far, Math.min(r, 2.5));
+    if (Math.hypot(f.x - gx, f.z - gz) >= far - 0.5 && Math.hypot(f.x - s.x, f.z - s.zz) >= far) return f;
+  }
+  return freeSpot(gx + far, gz, 1.5);
+}
 function openGarage(s) {
   const st = stashGet();
   openOv(`<div class="card"><div class="eyebrow">${L('Garage', 'Nhà xe')}</div><h2>${glossHTML('Bạn muốn xe nào?')}</h2><p class="en">${L('Park a vehicle on the purple circle next to a safehouse and press ✕ to store it. Stored vehicles are never lost.', 'Đỗ xe vào vòng tròn tím và bấm ✕ để cất xe.')}</p>
   <div class="items">${st.cars.map((c, i) => `<button class="item" data-i="${i}"><b>${esc(VEH[c.type] ? VEH[c.type].vi : c.type)}</b><span>${esc(VEH[c.type] ? VEH[c.type].en : '')}</span></button>`).join('') || `<p class="small">${L('The garage is empty.', 'Nhà xe trống.')}</p>`}</div>
   <div class="row"><button class="btn pri" id="gOk">${L('Close', 'Đóng')}</button></div></div>`);
-  ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const c = st.cars.splice(+b.dataset.i, 1)[0]; stashSet(st); closeOv(); if (!VEH[c.type]) return; const f = freeSpot(s.x + 7, s.zz, 1.5), v = newVehicle(c.type, c.variant, f.x, f.z, 0); v.temp = false; if (NET.on) NET.claimNew(v); puff(f.x, v.y + 0.5, f.z, 10, [240, 240, 240]); SFX.play('whoosh'); saveGame(); });
+  ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const c = st.cars.splice(+b.dataset.i, 1)[0]; stashSet(st); closeOv(); if (!VEH[c.type]) return; const f = garageSpot(s, VEH[c.type].r || 1.5), v = newVehicle(c.type, c.variant, f.x, f.z, 0); v.temp = false; v.garOut = { x: f.x, z: f.z }; if (NET.on) NET.claimNew(v); puff(f.x, v.y + 0.5, f.z, 10, [240, 240, 240]); SFX.play('whoosh'); saveGame(); });
   $('#gOk').onclick = () => closeOv();
 }
 // the five areas on the map
