@@ -7318,7 +7318,7 @@ function interactables() {
   const L = [], add = (btn, x, z, r, vi, en, act, cond = true, pri = 0) => { if (cond) L.push({ btn, x, z, r, vi, en, act, pri }); };
   for (const f of EXTRA_IA) f(add);
   for (const it of PK.items) add('x', it.x, it.z, 1.6, 'Coger: ' + ITEMS[it.item].vi, 'Pick up: ' + ITEMS[it.item].en, () => takeItem(it));
-  for (const id in NPCS) { const n = NPCS[id]; if (n.on && !n.mute && !n.a.rag) add('x', n.a.x, n.a.z, 2.3, 'Hablar con ' + n.name.charAt(0).toLowerCase() + n.name.slice(1), 'Talk to ' + n.en, () => talkTo(id), true, questTalkTarget() === id ? 2 : 0.5); }
+  for (const id in NPCS) { const n = NPCS[id]; if (n.on && !n.mute && !n.a.rag) add('x', n.a.x, n.a.z, 2.3, 'Hablar con ' + (/^(El|La|Los|Las) /.test(n.name) ? n.name.charAt(0).toLowerCase() + n.name.slice(1) : n.name), 'Talk to ' + n.en, () => talkTo(id), true, questTalkTarget() === id ? 2 : 0.5); }
   for (const v of VS) if ((v.role === 'parked' || v.role === 'traffic' || v.name) && !v.locked && !v.dead) { if (v.name) add('x', v.x, v.z, 2.6, 'Hablar con ' + v.name, 'Talk to ' + v.name, () => talkTo('turbo'), questTalkTarget() === 'turbo', 2); else add('x', v.x, v.z, v.def.r + (v.role === 'traffic' ? 2.6 : 1.5), 'Subir: ' + v.def.vi, 'Get on ' + v.def.en, () => takeVehicle(v), true, v === G.cub ? 0.6 : 0); }
   propsNear(P.x, P.z, 2.4, p => { if (p.k === 'bike') add('x', p.x, p.z, 1.8, 'Subir a la moto', 'Get on the motorbike', () => rideProp(p), true, 0); });
   for (const t of TEA) add('x', t.x, t.z, 1.5, 'Sentarse a tomar un té helado', 'Sit down for an iced tea', () => sitDown(t), true, 0.3);
