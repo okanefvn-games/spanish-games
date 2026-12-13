@@ -20792,6 +20792,421 @@ updatePlayer = function (dt) {
   if (el && el._t !== txt) { el._t = txt; el.innerHTML = txt; el.style.display = txt ? '' : 'none'; }
   return r;
 };
+// ===================== WILD JUNGLE: A MUCH BIGGER JUNGLE IN THE WEST, WILD CREATURES, AND RANGERS' CLEARING MISSIONS =====================
+// The jungle now spreads far beyond the old basin: west over a low saddle onto the highland plateau (a belt of jungle
+// along its east side), a big new lobe to the north and a small one to the south-west. Giant spiders, ape men, giant
+// snakes, tigers and giant centipedes live there. Shoot them, blow them up, slash them or run them over. Now and then
+// one wanders out of the trees into the fields, farms and villages round about.
+// Four rangers (green shirts) in the villages near the jungle hand out missions: clear the wild animals out of a place.
+// Online the host owns the creatures: it moves them, sends them to everyone five times a second, and guests send their
+// hits to the host. Each player has their own mission, but anyone's kill in the area counts.
+// Only creatures near a player move, and only ones near you are drawn, so phones stay fast.
+const WILD_ZONES = [
+  { k: 'basin', x: -2280, z: -40, rx: 420, rz: 350, n: 16 },
+  { k: 'link', x: -2760, z: -20, rx: 170, rz: 260, n: 7, h: 31, rough: 5 },
+  { k: 'north', x: -2420, z: -640, rx: 320, rz: 240, n: 12, h: 32, rough: 6 },
+  { k: 'south', x: -2620, z: 300, rx: 160, rz: 120, n: 4, h: 27, rough: 5 },
+  { k: 'plat', x: -3020, z: -150, rx: 215, rz: 1080, n: 26 }];
+// the new lowland jungle is levelled like the old basin (the plateau belt is already flat)
+for (const z of WILD_ZONES) if (z.h) BASINS.push({ k: 'jungle', x: z.x, z: z.z, rx: z.rx, rz: z.rz, h: z.h, rough: z.rough });
+const inWildZone = (z, x, y) => Math.hypot((x - z.x) / z.rx, (y - z.z) / z.rz) < 1;
+const inWildJungle = (x, z) => WILD_ZONES.some(q => inWildZone(q, x, z));
+
+// ---------- the trees: a thick jungle in every new zone (drawn a little less far than other trees, to stay fast) ----------
+FARCULL.veg2 = 520;
+function plantWildJungle() {
+  if (MAT && MAT.veg && !MAT.veg2) MAT.veg2 = MAT.veg;
+  const _wg = wg; wg = (m, x, z) => _wg(m === 'veg' ? 'veg2' : m, x, z);
+  try {
+    const kinds = ['banana', 'bamboo', 'round', 'palm', 'round', 'banyan', 'bamboo', 'banana', 'round'];
+    for (const q of WILD_ZONES) {
+      if (q.k === 'basin') continue; const area = Math.PI * q.rx * q.rz / 1e6, want = Math.round(area * 1000), bush = Math.round(area * 400);
+      let n = 0, b = 0;
+      for (let t = 0; t < want * 5 && (n < want || b < bush); t++) {
+        const a = wr() * TAU, r = Math.sqrt(wr()), x = q.x + Math.cos(a) * q.rx * r, z = q.z + Math.sin(a) * q.rz * r;
+        if (roadDist(x, z) < 7 || avoided(x, z, 3) || inWater(x, z) || onPaddy(x, z, 3) || MAZES.some(M => inMaze(M, x, z, 14))) continue;
+        if (groundY(x, z) > 90) continue;
+        if (n < want) { tree(wpick(kinds), x, z, wrand(0.9, 1.6)); n++; } else { tree('bush', x, z, wrand(1, 1.8)); b++; }
+      }
+    }
+  } finally { wg = _wg; }
+}
+const _buildHamletsWJ = buildHamlets;
+buildHamlets = function () { _buildHamletsWJ.apply(this, arguments); plantWildJungle(); };
+
+// ---------- the creatures ----------
+const WILD_DEF = {
+  spider: { hp: 5, sp: 7, dmg: 9, r: 1.5, h: 1.8, cr: 0.7, aggro: 26, coins: 10, sc: 1.1, es: ['una araña gigante', 'arañas gigantes'], vi: ['một con nhện khổng lồ', 'nhện khổng lồ'], en: ['a giant spider', 'giant spiders'], f: 900 },
+  ape: { hp: 8, sp: 5.6, dmg: 13, r: 0.7, h: 2.4, cr: 0.5, aggro: 24, coins: 12, sc: 1.15, throws: true, es: ['un hombre mono', 'hombres mono'], vi: ['một người vượn', 'người vượn'], en: ['an ape man', 'ape men'], f: 140 },
+  snake: { hp: 10, sp: 4.2, dmg: 17, r: 1.2, h: 1.1, cr: 0.6, aggro: 16, coins: 14, sc: 1, segs: [2.4, 0, -2.4], es: ['una serpiente gigante', 'serpientes gigantes'], vi: ['một con trăn khổng lồ', 'trăn khổng lồ'], en: ['a giant snake', 'giant snakes'], f: 220 },
+  tiger: { hp: 9, sp: 8, dmg: 15, r: 1.1, h: 1.4, cr: 0.6, aggro: 30, coins: 14, sc: 1.1, es: ['un tigre', 'tigres'], vi: ['một con hổ', 'hổ'], en: ['a tiger', 'tigers'], f: 110 },
+  centi: { hp: 4, sp: 6, dmg: 8, r: 1.0, h: 0.8, cr: 0.5, aggro: 18, coins: 8, sc: 1, segs: [1.6, 0, -1.6], es: ['un ciempiés gigante', 'ciempiés gigantes'], vi: ['một con rết khổng lồ', 'rết khổng lồ'], en: ['a giant centipede', 'giant centipedes'], f: 600 }
+};
+const WILD_KINDS = Object.keys(WILD_DEF);
+const WILD = { list: [], byId: new Map(), nid: 1, sendT: 0, popT: 0, cryT: {}, guestReady: false, err: 0, rocks: [] };
+const WILD_MESH = {};
+function wildMesh(kind, f) {
+  if (kind === 'spider' || kind === 'ape' || kind === 'tiger') return monMesh(kind, f);
+  const key = kind + f; if (WILD_MESH[key]) return WILD_MESH[key]; const g = new Geo(); g.tile(DYN.t.white); const s = f ? 1 : -1;
+  if (kind === 'snake') {   // a long body in an S, head up at the front (+z), yellow belly bands
+    const N = 16, L = 7;
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), z = L / 2 - t * L, x = Math.sin(t * 6.3 + s * 1.2) * 0.75 * (0.3 + t * 0.7), r = 0.42 - t * 0.3 + (t < 0.15 ? 0.06 : 0);
+      g.color(i % 3 ? 0x3a5a1a : 0x6a7a20); g.sph(x, r * 0.9 + (t < 0.12 ? (0.12 - t) * 4 : 0), z, r * 1.15, r, r * 1.2, 7, 4); }
+    g.color(0x2f4a14); g.sph(0, 0.95, L / 2 + 0.35, 0.42, 0.3, 0.55, 8, 5);
+    g.color(0xffd21a); for (const e of [-0.2, 0.2]) g.sph(e, 1.07, L / 2 + 0.62, 0.08, 0.08, 0.06, 5, 3);
+    g.color(0xd81a2a); g.box(0, 0.86, L / 2 + 0.95 + (f ? 0.15 : 0), 0.04, 0.02, 0.35);
+  } else if (kind === 'centi') {   // a row of shiny red-brown plates with many legs
+    const N = 11, L = 4.4;
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), z = L / 2 - t * L, x = Math.sin(t * 5 + s) * 0.18;
+      g.color(i % 2 ? 0x6a1e10 : 0x8a2a14); g.sph(x, 0.42, z, 0.36, 0.26, 0.3, 7, 4);
+      g.color(0xd8a030); for (const sd of [-1, 1]) { g.push(x + sd * 0.3, 0.4, z, 0, (i % 2 ? s : -s) * 0.4 * sd, -sd * 0.6); g.box(sd * 0.3, -0.15, 0, 0.6, 0.06, 0.06); g.pop(); } }
+    g.color(0x2a0a06); g.sph(0, 0.5, L / 2 + 0.3, 0.3, 0.24, 0.3, 7, 4); g.color(0xd8a030); for (const sd of [-1, 1]) { g.push(sd * 0.15, 0.6, L / 2 + 0.5, sd * 0.5, 0.4, 0); g.box(0, 0, 0.35, 0.04, 0.04, 0.7); g.pop(); }
+  }
+  return WILD_MESH[key] = g.mesh();
+}
+const wildHost = () => !NET.on || NET.host;
+const wildMe = () => NET.on ? NET.id : 0;
+function wildPick(zone, out) {   // a free spot in a zone (out: a stray spot in the countryside beyond its edge)
+  for (let t = 0; t < 8; t++) {
+    const a = rand(0, TAU); let x, z;
+    if (out) { x = zone.x + Math.cos(a) * zone.rx; z = zone.z + Math.sin(a) * zone.rz; const d = rand(30, 220); x += Math.cos(a) * d; z += Math.sin(a) * d; }
+    else { const r = Math.sqrt(rand(0, 1)) * 0.95; x = zone.x + Math.cos(a) * zone.rx * r; z = zone.z + Math.sin(a) * zone.rz * r; }
+    if (x < WORLD.x0 + 200 || inWater(x, z) || groundY(x, z) > 95 || MAZES.some(M => inMaze(M, x, z, 4))) continue;
+    if (out && inWildJungle(x, z)) continue;
+    return { x, z };
+  }
+  return null;
+}
+function wildSpawn(kind, x, z, home, mis) {
+  const d = WILD_DEF[kind], c = { id: WILD.nid++, kind, d, x, z, y: groundY(x, z), yaw: rand(0, TAU), hp: d.hp, st: 'roam', tx: x, tz: z, home, mis: !!mis, cool: rand(0, 2), t: rand(0, 9), dead: false, deadT: 0, m: m4(), flinch: 0, idle: rand(0, 4), T: null, sx: x, sz: z, syaw: 0, seen: 0 };
+  WILD.list.push(c); WILD.byId.set(c.id, c); return c;
+}
+function wildPopulate() {
+  WILD.list.length = 0; WILD.byId.clear();
+  for (const q of WILD_ZONES) for (let i = 0; i < q.n; i++) { const p = wildPick(q, false); if (p) wildSpawn(WILD_KINDS[Math.floor(rand(0, WILD_KINDS.length))], p.x, p.z, q); }
+}
+const _initCastWJ = initCast;
+initCast = function () { _initCastWJ.apply(this, arguments); try { wildPopulate(); wildRangers(); } catch (e) { console.warn('wild', e); } };
+
+// ---------- getting hurt and dying ----------
+function wildCry(c) {
+  if ((WILD.cryT[c.kind] || 0) > G.time) return; WILD.cryT[c.kind] = G.time + 40; const d = c.d;
+  const es = d.es[0], vi = d.vi[0]; showSub('', ST('¡Cuidado! ¡' + es[0].toUpperCase() + es.slice(1) + '!', 'Cẩn thận! ' + vi[0].toUpperCase() + vi.slice(1) + '!'), 'Look out! ' + d.en[0][0].toUpperCase() + d.en[0].slice(1) + '!'); Speech.say(ST('¡Cuidado! ¡' + es + '!', 'Cẩn thận! ' + vi + '!'), 1);
+}
+function wildGrowl(c, k = 1) { if (pdist(c.x, c.z) > 60) return; const f = c.d.f; SFX.tone(f, 0.35 * k, 'sawtooth', 0.12, f * 0.6, 0.3 * k); }
+function wildHurt(c, dmg, dx, dz, by) {
+  if (!c || c.dead) return; bleed(c.x, c.y + c.d.h * 0.6, c.z, 3); c.flinch = 0.25;
+  if (!wildHost()) { NET.send({ t: 'wdh', id: c.id, d: +(+dmg).toFixed(2), dx: +(dx || 0).toFixed(2), dz: +(dz || 0).toFixed(2) }); return; }
+  c.hp -= CHEAT.oneShot ? 99 : dmg; if (c.st !== 'chase') { c.st = 'chase'; c.T = null; } wildGrowl(c, 0.6);
+  if (c.hp <= 0) wildKill(c, by === undefined ? wildMe() : by);
+}
+function wildKill(c, by) {
+  if (c.dead) return; c.dead = true; c.deadT = 0; c.st = 'dead'; bloodPool(c.x, c.z); wildGrowl(c, 0.5);
+  if (NET.on && NET.host) NET.all({ t: 'wdk', id: c.id, x: r1(c.x), z: r1(c.z), k: c.kind, by });
+  wildKilled(c.kind, c.x, c.z, by);
+}
+// every player hears about every kill: coins for the one who killed it, and a step on anyone's mission there
+function wildKilled(kind, x, z, by) {
+  const d = WILD_DEF[kind]; if (!d) return;
+  if (by === wildMe()) { addCoins(d.coins); coinBurst(x, groundY(x, z) + 1, z, 6); G.stats.monsters = (G.stats.monsters || 0) + 1; }
+  wmKill(x, z);
+}
+
+// ---------- the brains (on the host, or when playing alone) ----------
+function wildTarget(c, tg) { let best = null, bd = 1e9; for (const t of tg) { const d = Math.hypot(t.x - c.x, t.z - c.z); if (d < bd) { bd = d; best = t; } } return best ? { t: best, d: bd } : null; }
+function wildThink(c, dt, tg) {
+  const d = c.d; c.t += dt; c.cool -= dt; if (c.flinch > 0) c.flinch -= dt;
+  const n = wildTarget(c, tg), home = c.home, far = Math.hypot((c.x - home.x) / (home.rx + 260), (c.z - home.z) / (home.rz + 260)) > 1;
+  if (n && c.st !== 'chase' && n.d < d.aggro * (n.t.veh ? 0.5 : 1)) { c.st = 'chase'; wildGrowl(c); }
+  if (c.st === 'chase' && (!n || n.d > 70 || far)) { c.st = 'roam'; c.idle = 0; }
+  let sp = 0;
+  if (c.st === 'chase' && n) {
+    const T = n.t, dx = T.x - c.x, dz = T.z - c.z, l = n.d || 1; c.yaw = lerpAngle(c.yaw, Math.atan2(dx, dz), dt * 8);
+    if (T.me && !c.seen) { c.seen = 1; wildCry(c); }
+    const reach = d.r + 1.3 + (T.veh ? 1.2 : 0);
+    if (l > reach) { sp = d.sp; c.tx = T.x; c.tz = T.z; }
+    if (c.cool <= 0 && l < reach && G.mode === 'play') { c.cool = 1.3 + rand(0, 0.5); c.bite = 0.3; wildGrowl(c, 0.7); hitPlayer(T.pid, d.dmg, dx / l, dz / l); }
+    else if (c.cool <= 0 && d.throws && l > 7 && l < 24 && Math.random() < dt * 1.5) {   // ape men throw rocks
+      c.cool = 2.6; const y0 = c.y + 2.2; WILD.rocks.push({ x: c.x, y: y0, z: c.z, tx: T.x, ty: T.y || 1, tz: T.z, t: 0, T: l / 18 });
+      if (NET.on && NET.host) NET.all({ t: 'wdr', a: [r1(c.x), r1(y0), r1(c.z), r1(T.x), r1(T.y || 1), r1(T.z)] });
+      if (Math.random() < 0.5) setTimeout(() => hitPlayer(T.pid, 7, dx / l, dz / l), l / 18 * 1000);
+    }
+  } else {
+    // roam: wander to a spot in its home zone, rest a while, and now and then wander out into the countryside
+    const l = Math.hypot(c.tx - c.x, c.tz - c.z);
+    if (l < 1.5) { if ((c.idle -= dt) <= 0) { c.idle = rand(2, 9); const p = c.mis ? { x: home.x + rand(-home.rx, home.rx), z: home.z + rand(-home.rz, home.rz) } : wildPick(home, Math.random() < 0.18); if (p) { c.tx = p.x; c.tz = p.z; } } }
+    else { sp = d.sp * 0.38; c.yaw = lerpAngle(c.yaw, Math.atan2(c.tx - c.x, c.tz - c.z), dt * 4); }
+  }
+  if (c.flinch > 0) sp *= 0.3;
+  if (sp > 0) {
+    const ox = c.x, oz = c.z, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.x += fx * sp * dt; c.z += fz * sp * dt;
+    if (inWater(c.x, c.z) || groundY(c.x, c.z) - c.y > 2.2 * Math.max(sp * dt, 0.3) + 0.6) { c.x = ox; c.z = oz; c.tx = ox + rand(-30, 30); c.tz = oz + rand(-30, 30); }
+    else if (resolve(c, d.cr, c.y + 0.1, 1.6) && c.st !== 'chase') { c.tx = c.x + rand(-25, 25); c.tz = c.z + rand(-25, 25); }
+  }
+  c.y = groundY(c.x, c.z);
+}
+// the host keeps the numbers up: a new creature appears somewhere nobody is looking, a while after one dies
+function wildKeepUp() {
+  const alive = {}; for (const c of WILD.list) if (!c.dead && !c.mis) alive[c.home.k] = (alive[c.home.k] || 0) + 1;
+  for (const q of WILD_ZONES) { if ((alive[q.k] || 0) >= q.n) continue; const p = wildPick(q, false); if (p && nearestPlayerDist(p.x, p.z) > 140) { wildSpawn(pick(WILD_KINDS), p.x, p.z, q); return; } }
+}
+// a mission's animals: a little nest of them round the place
+function wildNest(x, z, kinds, n) {
+  const home = { k: 'mis', x, z, rx: 35, rz: 35 };
+  for (let i = 0; i < n; i++) { let px = x, pz = z; for (let t = 0; t < 6; t++) { px = x + rand(-32, 32); pz = z + rand(-32, 32); if (!inWater(px, pz) && clearAt(px, pz, 0.8)) break; } wildSpawn(kinds[i % kinds.length], px, pz, home, true); }
+}
+
+// ---------- every frame ----------
+function wildUpdate(dt) {
+  if (G.mode !== 'play') return;
+  if (NET.on && !NET.host && !WILD.guestReady) { WILD.guestReady = true; WILD.list.length = 0; WILD.byId.clear(); }
+  const host = wildHost();
+  if (host && dt > 0) {
+    const tg = playerTargets(), pl = allPlayers();
+    for (const c of WILD.list) {
+      if (c.dead) { c.deadT += dt; continue; }
+      let near = 1e9; for (const p of pl) { const d = Math.abs(p.x - c.x) + Math.abs(p.z - c.z); if (d < near) near = d; }
+      if (near > 420) continue; wildThink(c, dt, near < 160 ? tg : []);
+      // running one over
+      if (P.veh && Math.abs(P.veh.v) > 7 && Math.hypot(P.veh.x - c.x, P.veh.z - c.z) < c.d.r + 1.6) wildHurt(c, 99, Math.sin(P.veh.yaw), Math.cos(P.veh.yaw), wildMe());
+    }
+    for (let i = WILD.list.length - 1; i >= 0; i--) { const c = WILD.list[i]; if (c.dead && c.deadT > 45) { WILD.list.splice(i, 1); WILD.byId.delete(c.id); } }
+    if ((WILD.popT -= dt) <= 0) { WILD.popT = 6; wildKeepUp(); }
+    if (NET.on && (WILD.sendT -= dt) <= 0) { WILD.sendT = 0.2; const a = [];
+      for (const c of WILD.list) { if (nearestPlayerDist(c.x, c.z) > 330) continue; a.push([c.id, WILD_KINDS.indexOf(c.kind), r1(c.x), r1(c.z), r2(c.yaw), (c.dead ? 1 : 0) | (c.st === 'chase' ? 2 : 0) | (c.bite > 0 ? 4 : 0)]); }
+      NET.all({ t: 'wd', a }); }
+  } else if (dt > 0) {
+    // a guest: glide each creature towards where the host says it is
+    for (const c of WILD.list) { c.t += dt; const k = Math.min(1, dt * 8); c.x += (c.sx - c.x) * k; c.z += (c.sz - c.z) * k; c.yaw = lerpAngle(c.yaw, c.syaw, k); c.y = groundY(c.x, c.z); if (c.dead) c.deadT += dt; }
+    for (let i = WILD.list.length - 1; i >= 0; i--) { const c = WILD.list[i]; if ((c.dead && c.deadT > 45) || G.time - c.seenAt > 4) { WILD.list.splice(i, 1); WILD.byId.delete(c.id); } }
+    if (P.veh && Math.abs(P.veh.v) > 7) for (const c of WILD.list) if (!c.dead && !c.runT && Math.hypot(P.veh.x - c.x, P.veh.z - c.z) < c.d.r + 1.6) { c.runT = 1; wildHurt(c, 99, 0, 0); }
+  }
+  // thrown rocks
+  for (let i = WILD.rocks.length - 1; i >= 0; i--) { const r = WILD.rocks[i]; r.t += dt; const k = Math.min(1, r.t / r.T); if (k >= 1) { WILD.rocks.splice(i, 1); fxEmit({ x: r.tx, y: r.ty, z: r.tz, life: 0.6, s0: 0.4, s1: 1.4, r: 120, g: 100, b: 80, a: 0.7 }); continue; }
+    if (pdist(r.x, r.z) < 120) sprite(false, 'dot', r.x + (r.tx - r.x) * k, r.y + (r.ty - r.y) * k + Math.sin(k * Math.PI) * 3, r.z + (r.tz - r.z) * k, 0.45, 110, 95, 80, 1); }
+  // draw the near ones
+  for (const c of WILD.list) {
+    if (c.bite > 0) c.bite -= dt; if (Math.abs(c.x - cam.x) > 120 || Math.abs(c.z - cam.z) > 120) continue;
+    if (R.sphereVisible && !R.sphereVisible(c.x, c.y + 1, c.z, 4)) continue;
+    const moving = !c.dead && (Math.hypot(c.tx - c.x, c.tz - c.z) > 1.5 || c.st === 'chase'), f = moving ? Math.floor(c.t * (c.d.sp > 5 ? 7 : 4)) % 2 : 0;
+    const flat = c.kind === 'snake' || c.kind === 'centi';
+    m4trs(c.m, c.x, c.y + (c.dead && !flat ? 0.15 : 0), c.z, c.yaw, c.bite > 0 ? -0.25 : 0, c.dead ? (flat ? Math.PI : Math.PI / 2) : 0, c.d.sc);
+    R.draw(wildMesh(c.kind, f), MAT.prop, c.m); if (!c.dead) blobShadow(c.x, c.y, c.z, c.d.r * 1.6, c.d.r * (flat ? 3.5 : 1.6), c.yaw);
+  }
+}
+const _roomUpdateWJ = roomUpdate;
+roomUpdate = function (dt) { _roomUpdateWJ.apply(this, arguments); try { wildUpdate(dt); wmUpdate(dt); } catch (e) { if (WILD.err++ < 3) console.warn('wild', e); } };
+
+// ---------- shots, blasts, slashes and the aim helper reach the creatures ----------
+function wildRayTest(c, ox, oy, oz, dx, dy, dz, best) {
+  const segs = c.d.segs || [0]; let hit = null;
+  for (const s of segs) {
+    const cx = c.x + Math.sin(c.yaw) * s * c.d.sc - ox, cz = c.z + Math.cos(c.yaw) * s * c.d.sc - oz, cy = c.y + c.d.h * 0.5 - oy, t = cx * dx + cy * dy + cz * dz; if (t < 0.2 || t > best) continue;
+    const px = cx - dx * t, pz = cz - dz * t, py = cy - dy * t, rr = segs.length > 1 ? c.d.r * 0.9 : c.d.r + 0.2;
+    if (px * px + pz * pz < rr * rr && Math.abs(py) < c.d.h * 0.6 + 0.2 && t < best) { best = t; hit = t; }
+  }
+  return hit;
+}
+const _rayHitWJ = rayHit;
+rayHit = function (ox, oy, oz, dx, dy, dz, range, skip) {
+  const h = _rayHitWJ.apply(this, arguments); if (skip || !WILD.list.length) return h;
+  let bd = h && h.t !== 'none' ? Math.hypot(h.x - ox, h.y - oy, h.z - oz) : range, best = null;
+  for (const c of WILD.list) { if (c.dead || Math.abs(c.x - ox) > range + 5 || Math.abs(c.z - oz) > range + 5) continue; const t = wildRayTest(c, ox, oy, oz, dx, dy, dz, bd); if (t !== null) { bd = t; best = c; } }
+  return best ? { t: 'wild', o: best, x: ox + dx * bd, y: oy + dy * bd, z: oz + dz * bd } : h;
+};
+const _applyShotWJ = applyShot;
+applyShot = function (h, dx, dz, dmg) { if (h && h.t === 'wild') { wildHurt(h.o, dmg || 1, dx, dz); return; } return _applyShotWJ.apply(this, arguments); };
+const _explodeWJ = explode;
+explode = function (x, y, z, power = 1, mine = true) { const r = _explodeWJ.apply(this, arguments); if (mine) for (const c of WILD.list) { const d = Math.hypot(c.x - x, c.z - z); if (!c.dead && d < 7.5 * power) wildHurt(c, 14 * (1 - d / (7.5 * power)) + 3, c.x - x, c.z - z); } return r; };
+const _meleeSwingWJ = meleeSwing;
+meleeSwing = function (gd) {
+  const before = P.lastShot; _meleeSwingWJ.apply(this, arguments); if (P.lastShot === before) return; const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+  for (const c of WILD.list) { if (c.dead) continue; const dx = c.x - P.x, dz = c.z - P.z, d = Math.hypot(dx, dz); if (d < gd.range + c.d.r + 0.4 && (dx * fx + dz * fz) / (d || 1) > 0.2) { wildHurt(c, Math.max(gd.dmg || 1, 2), fx, fz); break; } }
+};
+const _aimAssistWJ = aimAssist;
+aimAssist = function (ox, oy, oz, dx, dy, dz, range) {
+  const r = _aimAssistWJ.apply(this, arguments); if (r) return r; let best = null, bd = 0.13;
+  for (const c of WILD.list) { if (c.dead) continue; const vx = c.x - ox, vy = c.y + c.d.h * 0.55 - oy, vz = c.z - oz, l = Math.hypot(vx, vy, vz); if (l > range || l < 0.8) continue; const ang = Math.acos(clamp((vx * dx + vy * dy + vz * dz) / l, -1, 1)); if (ang < bd) { bd = ang; best = { dx: vx / l, dy: vy / l, dz: vz / l }; } }
+  return best;
+};
+
+// ---------- messages ----------
+{ const _onHostWJ = NET.onHost; NET.onHost = function (m) {
+    if (m && m.t === 'wd') {
+      for (const s of m.a || []) { let c = WILD.byId.get(s[0]); const kind = WILD_KINDS[s[1]]; if (!kind) continue;
+        if (!c) { c = wildSpawn(kind, s[2], s[3], WILD_ZONES[0], false); WILD.nid--; WILD.byId.delete(c.id); c.id = s[0]; WILD.byId.set(c.id, c); c.yaw = s[4]; }
+        c.sx = s[2]; c.sz = s[3]; c.syaw = s[4]; c.seenAt = G.time; c.tx = c.x; c.tz = c.z; if (s[5] & 2) { c.st = 'chase'; if (!c.seen && pdist(c.x, c.z) < 30) { c.seen = 1; wildCry(c); } } else c.st = 'roam';
+        if (Math.hypot(c.sx - c.x, c.sz - c.z) > 0.3) { c.tx = c.sx + Math.sin(c.syaw) * 3; c.tz = c.sz + Math.cos(c.syaw) * 3; }
+        if (s[5] & 4 && !(c.bite > 0)) c.bite = 0.3; if (s[5] & 1 && !c.dead) { c.dead = true; c.deadT = 0; } }
+      return; }
+    if (m && m.t === 'wdk') { const c = WILD.byId.get(m.id); if (c && !c.dead) { c.dead = true; c.deadT = 0; bloodPool(c.x, c.z); } wildKilled(m.k, m.x, m.z, m.by); return; }
+    if (m && m.t === 'wdr') { const a = m.a || []; WILD.rocks.push({ x: a[0], y: a[1], z: a[2], tx: a[3], ty: a[4], tz: a[5], t: 0, T: Math.hypot(a[3] - a[0], a[5] - a[2]) / 18 }); return; }
+    return _onHostWJ.apply(this, arguments); };
+  const _onGuestWJ = NET.onGuest; NET.onGuest = function (pid, m) {
+    if (m && m.t === 'wdh') { const c = WILD.byId.get(m.id); if (c && !c.dead) wildHurt(c, +m.d || 1, +m.dx || 0, +m.dz || 0, pid); return; }
+    if (m && m.t === 'wsp') { const ks = (m.ks || []).filter(k => WILD_DEF[k]); if (ks.length && WILD.list.length < 160) wildNest(+m.x, +m.z, ks, clamp(m.n | 0, 1, 8)); return; }
+    return _onGuestWJ.apply(this, arguments); }; }
+
+// ---------- the rangers and their missions ----------
+const WM_AREAS = [
+  { es: 'la granja de la selva', vi: 'trang trại trong rừng', en: 'the jungle farm', x: -2628, z: 20, ks: ['ape', 'spider'] },
+  { es: 'el pueblo del mango', vi: 'làng xoài', en: 'Mango village', x: -2925, z: -180, ks: ['ape', 'snake'] },
+  { es: 'los campos de la meseta', vi: 'cánh đồng trên cao nguyên', en: 'the highland fields', x: -3010, z: -420, ks: ['spider', 'centi'] },
+  { es: 'el coto de caza', vi: 'bãi săn', en: 'the hunting ground', x: -2490, z: 250, ks: ['tiger', 'snake'] },
+  { es: 'la cueva', vi: 'cái hang', en: 'the cave', x: -2608, z: -300, ks: ['spider', 'centi'] },
+  { es: 'la selva de las serpientes', vi: 'rừng trăn', en: 'the snake jungle', x: -2420, z: -660, ks: ['snake', 'snake', 'spider'] },
+  { es: 'el bosque de los monos', vi: 'rừng người vượn', en: 'the ape-man forest', x: -3010, z: -900, ks: ['ape', 'ape', 'tiger'] },
+  { es: 'la selva del sur', vi: 'rừng phía nam', en: 'the southern jungle', x: -3020, z: 650, ks: ['tiger', 'spider', 'centi'] },
+  { es: 'el área de descanso', vi: 'trạm dừng chân', en: 'the rest stop', x: -3300, z: 430, ks: ['spider', 'ape'] },
+  { es: 'la granja del oeste', vi: 'trang trại phía tây', en: 'the west farm', x: -3260, z: -560, ks: ['snake', 'centi'] },
+  { es: 'el templo pequeño', vi: 'ngôi miếu nhỏ', en: 'the little shrine', x: -3240, z: 70, ks: ['spider', 'ape'] },
+  { es: 'el hotel de la selva', vi: 'khu nghỉ dưỡng trong rừng', en: 'the jungle resort', x: -2470, z: -150, ks: ['snake', 'ape'] }];
+const WM_RANGERS = [[-2262, -42, 'Lucas', 'Hùng'], [-3040, -296, 'Pablo', 'Tuấn'], [-3285, -380, 'Diego', 'Dũng'], [-3312, 380, 'Mateo', 'Minh']];
+const WM = { cur: null, said: 0 };
+const WTL = (who, es, vi, en) => [who, ST(es, vi), en];
+const wmName = i => ST('Guardabosques ' + WM_RANGERS[i][2], 'Kiểm lâm ' + WM_RANGERS[i][3]);
+function wildRangers() {
+  WM_RANGERS.forEach(([x, z], i) => { const f = freeSpot(x, z, 1); const n = addNPC('wr' + i, 'jRanger', wmName(i), { x: f.x, z: f.z, yaw: rand(0, TAU) }, 'idle'); n.en = 'Ranger ' + (STV ? WM_RANGERS[i][3] : WM_RANGERS[i][2]); n.mute = true; });
+  WM.cur = null;
+}
+const wmFlags = () => (G.flags.wild = G.flags.wild || { done: {} });
+const wmList = (ks, pl) => { const u = [...new Set(ks)].map(k => WILD_DEF[k]); const j = (a, w) => a.length > 1 ? a.slice(0, -1).join(', ') + w + a[a.length - 1] : a[0]; return pl === 'en' ? j(u.map(d => d.en[1]), ' and ') : ST(j(u.map(d => d.es[1]), ' y '), j(u.map(d => d.vi[1]), ' và ')); };
+function wmOffer(ri) {
+  if (G.ov) return; const n = NPCS['wr' + ri], who = wmName(ri), fl = wmFlags();
+  if (WM.cur) { const a = WM_AREAS[WM.cur.a], left = WM.cur.need - WM.cur.got;
+    const vi = ST(`Todavía hay animales en ${a.es}. Quedan ${left}.`, `Vẫn còn thú ở ${a.vi}. Còn ${left} con.`), en = `There are still animals at ${a.en}. ${left} left.`;
+    openOv(`<div class="card story"><div class="eyebrow">${esc(who)}</div><p>${glossHTML(vi)}</p><p class="en">${esc(en)}</p><div class="row"><button class="btn pri" id="wmGo">${ST('Vale, sigo.', 'Được, tôi tiếp tục.')}</button><button class="btn" id="wmStop">${ST('Dejar la misión', 'Bỏ nhiệm vụ')}</button>${transBtn()}</div></div>`);
+    wireTrans(ov); Speech.say(vi, 3); $('#wmGo').onclick = () => closeOv();
+    $('#wmStop').onclick = () => { closeOv(); WM.cur = null; toast('Has dejado la misión.', 'You gave up the mission.'); objectiveChanged(); }; return; }
+  // the place nearest this ranger that has been cleared the fewest times
+  const from = n ? n.a : { x: WM_RANGERS[ri][0], z: WM_RANGERS[ri][1] };
+  const ai = WM_AREAS.map((a, i) => i).sort((p, q) => ((fl.done[p] || 0) - (fl.done[q] || 0)) * 1e5 + Math.hypot(WM_AREAS[p].x - from.x, WM_AREAS[p].z - from.z) - Math.hypot(WM_AREAS[q].x - from.x, WM_AREAS[q].z - from.z))[0];
+  const a = WM_AREAS[ai], need = 5 + (ai % 3), again = fl.done[ai] || 0, pay = Math.round((60 + need * 12) / (again ? 2 : 1));
+  const lines = [
+    WTL(who, '¡Hola! Soy guardabosques. Cuido la selva y los campos.', 'Chào bạn! Tôi là kiểm lâm. Tôi trông coi rừng và cánh đồng.', 'Hello! I am a ranger. I look after the jungle and the fields.'),
+    WTL(who, `Hay animales salvajes en ${a.es}: ${wmList(a.ks)}.`, `Có thú dữ ở ${a.vi}: ${wmList(a.ks)}.`, `There are wild animals at ${a.en}: ${wmList(a.ks, 'en')}.`),
+    WTL(who, 'Son muy peligrosos. Atacan a la gente.', 'Chúng rất nguy hiểm. Chúng tấn công người.', 'They are very dangerous. They attack people.'),
+    WTL(who, `¿Puedes ir allí y matarlos? Te pago ${pay} monedas.`, `Bạn có thể đến đó và giết chúng không? Tôi trả bạn ${pay} xu.`, `Can you go there and kill them? I'll pay you ${pay} coins.`)];
+  dialog(lines, () => setTimeout(() => {
+    if (G.ov) return; const vi = ST(`¿Vas ${a.es.startsWith('el ') ? 'al ' + a.es.slice(3) : 'a ' + a.es}?`, `Bạn đi đến ${a.vi} không?`), en = `Will you go to ${a.en}?`;
+    openOv(`<div class="card story"><div class="eyebrow">${esc(who)}</div><p>${glossHTML(vi)}</p><p class="en">${esc(en)}</p><div class="row"><button class="btn pri" id="wmYes">${ST('Sí, voy.', 'Vâng, tôi đi.')}</button><button class="btn" id="wmNo">${ST('Ahora no.', 'Bây giờ thì không.')}</button>${transBtn()}</div></div>`);
+    wireTrans(ov); Speech.say(vi, 3);
+    $('#wmYes').onclick = () => { closeOv(); wmStart(ai, ri, need, pay); };
+    $('#wmNo').onclick = () => closeOv();
+  }, 60));
+}
+function wmStart(ai, ri, need, pay) {
+  const a = WM_AREAS[ai]; WM.cur = { a: ai, ri, need, got: 0, pay };
+  if (wildHost()) wildNest(a.x, a.z, a.ks, need); else NET.send({ t: 'wsp', x: a.x, z: a.z, ks: a.ks, n: need });
+  SFX.play('ok'); toast(ST('Misión nueva: limpia ' + a.es + '.', 'Nhiệm vụ mới: dọn sạch ' + a.vi + '.'), 'New mission: clear ' + a.en + '.'); objectiveChanged();
+}
+function wmKill(x, z) {
+  const w = WM.cur; if (!w) return; const a = WM_AREAS[w.a]; if (Math.hypot(x - a.x, z - a.z) > 90) return;
+  w.got++; if (w.got < w.need) { toast(ST(`¡Bien! Quedan ${w.need - w.got}.`, `Tốt lắm! Còn ${w.need - w.got} con.`), `Nice! ${w.need - w.got} left.`); objectiveChanged(true); return; }
+  const fl = wmFlags(); fl.done[w.a] = (fl.done[w.a] || 0) + 1; WM.cur = null; addCoins(w.pay); SFX.play('win'); confetti(P.x, P.y + 2, P.z, 36);
+  toast(ST(`¡Zona limpia! +${w.pay} monedas`, `Khu vực đã sạch! +${w.pay} xu`), `Area cleared! +${w.pay} coins`);
+  const who = wmName(w.ri); setTimeout(() => { const l = ST('¡Muchas gracias! Ahora la gente está segura.', 'Cảm ơn bạn nhiều! Bây giờ mọi người an toàn rồi.'); showSub(who, l, 'Thank you very much! Now people are safe.'); Speech.say(l, 1); }, 900);
+  objectiveChanged(); saveGame();
+}
+function wmUpdate(dt) {
+  // if the mission's animals were lost (a guest whose host left, say), put a new nest there when you arrive
+  const w = WM.cur; if (!w || !wildHost()) return; const a = WM_AREAS[w.a]; if (pdist(a.x, a.z) > 120) return;
+  if ((WM.chkT = (WM.chkT || 0) - dt) > 0) return; WM.chkT = 5;
+  if (!WILD.list.some(c => !c.dead && Math.hypot(c.x - a.x, c.z - a.z) < 120)) wildNest(a.x, a.z, a.ks, w.need - w.got);
+}
+EXTRA_IA.push(add => {
+  if (G.mode !== 'play' || P.veh) return;
+  for (let i = 0; i < WM_RANGERS.length; i++) { const n = NPCS['wr' + i]; if (!n || !n.on || pdist(n.a.x, n.a.z) > 5) continue; add('x', n.a.x, n.a.z, 2.6, ST('Hablar con el guardabosques', 'Nói chuyện với kiểm lâm'), 'Talk to the ranger', () => wmOffer(i), true, 3); }
+});
+const _objectiveWJ = objective;
+objective = function () {
+  const w = WM.cur; if (w && !JOB.cur) { const a = WM_AREAS[w.a], tag = ` (${w.got}/${w.need})`; return { vi: ST(`Mata a los animales salvajes en ${a.es}.`, `Giết thú dữ ở ${a.vi}.`) + tag, en: `Kill the wild animals at ${a.en}.` + tag, t: { x: a.x, z: a.z } }; }
+  return _objectiveWJ.apply(this, arguments);
+};
+// the map: rangers as green squares, the mission's place as a red ring
+const _drawWarMapWJ = drawWarMap;
+drawWarMap = function (c, X, Z, k) {
+  _drawWarMapWJ.apply(this, arguments);
+  c.fillStyle = '#4a8a2a'; c.strokeStyle = '#f4f4f0'; c.lineWidth = 1; for (let i = 0; i < WM_RANGERS.length; i++) { const n = NPCS['wr' + i]; if (!n) continue; c.fillRect(X(n.a.x) - 3, Z(n.a.z) - 3, 6, 6); c.strokeRect(X(n.a.x) - 3, Z(n.a.z) - 3, 6, 6); }
+  const w = WM.cur; if (w) { const a = WM_AREAS[w.a]; c.strokeStyle = '#d8202a'; c.lineWidth = 3; c.beginPath(); c.arc(X(a.x), Z(a.z), 9, 0, TAU); c.stroke(); }
+};
+// ---------- words ----------
+const WILD_DICT = ST(`guardabosques|ranger; forest guard|Una persona que cuida la selva y los animales.
+selva|jungle|Un bosque muy grande y caliente.
+campos|fields|Tierra fuera del pueblo, con plantas.
+cuido|I look after|De cuidar: ayudar y mirar que todo está bien.
+animales|animals|Perros, gatos, tigres... no son personas.
+salvajes|wild|No viven con la gente. Viven en la selva.
+salvaje|wild|No vive con la gente. Vive en la selva.
+araña|spider|Un animal pequeño con ocho patas.
+arañas|spiders|Más de una araña.
+gigante|giant|Muy, muy grande.
+gigantes|giant|Muy, muy grandes.
+hombre mono|ape man|Medio hombre, medio mono.
+hombres mono|ape men|Más de un hombre mono.
+serpiente|snake|Un animal largo sin patas.
+serpientes|snakes|Más de una serpiente.
+tigre|tiger|Un gato muy grande, naranja y negro.
+tigres|tigers|Más de un tigre.
+ciempiés|centipede|Un animal largo con muchas patas.
+peligrosos|dangerous|Te pueden hacer daño.
+atacan|they attack|De atacar: ir contra alguien para hacer daño.
+gente|people|Las personas.
+matarlos|to kill them|Matar a ellos.
+mata|kill (an order)|Una orden: ¡matar!
+quedan|there are ... left|Todavía hay.
+limpia|clean; clear|Sin nada malo.
+segura|safe|Sin peligro.
+cuidado|careful; look out|¡Atención! Hay peligro.
+sigo|I carry on|De seguir: no parar.
+dejar|to leave; to give up|No hacer más.
+misión|mission|Un trabajo importante.
+granja|farm|Una casa en el campo con animales.
+mango|mango|Una fruta dulce y amarilla.
+meseta|plateau|Tierra alta y plana.
+coto de caza|hunting ground|Un sitio para cazar animales.
+cueva|cave|Un agujero grande en una montaña.
+bosque|forest|Muchos árboles juntos.
+monos|monkeys|Más de un mono.
+templo|temple|Una casa para rezar.
+área de descanso|rest stop|Un sitio en la carretera para parar.
+vas|you go|De ir.
+voy|I go|De ir.`, `kiểm lâm|ranger|Người trông coi rừng và động vật.
+rừng|jungle; forest|Nơi có rất nhiều cây.
+cánh đồng|field|Đất ngoài làng, có cây trồng.
+trông coi|look after|Chăm sóc và giữ cho an toàn.
+thú dữ|wild animals|Con vật nguy hiểm, sống trong rừng.
+nhện|spider|Con vật nhỏ có tám chân.
+khổng lồ|giant|Rất, rất to.
+người vượn|ape man|Nửa người, nửa vượn.
+trăn|python; giant snake|Con rắn rất to và dài.
+hổ|tiger|Con mèo rất to, màu cam và đen.
+rết|centipede|Con vật dài có rất nhiều chân.
+nguy hiểm|dangerous|Có thể làm bạn bị đau.
+tấn công|attack|Đánh người hoặc con vật khác.
+giết|kill|Làm cho chết.
+dọn sạch|clear out; clean up|Làm cho không còn gì xấu.
+khu vực|area|Một vùng đất.
+sạch|clean|Không bẩn, không có gì xấu.
+an toàn|safe|Không có nguy hiểm.
+cẩn thận|be careful|Chú ý, có nguy hiểm.
+tiếp tục|carry on|Không dừng lại.
+bỏ|give up; leave|Không làm nữa.
+nhiệm vụ|mission|Một việc quan trọng phải làm.
+trang trại|farm|Nhà ở nông thôn có con vật.
+xoài|mango|Quả ngọt màu vàng.
+cao nguyên|plateau; highlands|Vùng đất cao và bằng.
+bãi săn|hunting ground|Nơi để săn thú.
+hang|cave|Cái lỗ to trong núi.
+miếu|shrine|Ngôi nhà nhỏ để cúng.
+khu nghỉ dưỡng|resort|Khách sạn để nghỉ ngơi.
+trạm dừng chân|rest stop|Nơi dừng xe trên đường.
+còn|left; still|Vẫn có.
+thú|animal|Con vật.
+con|(word for animals)|Từ đứng trước tên con vật.
+phía nam|south|Hướng nam.
+phía tây|west|Hướng tây.`);
+WILD_DICT.split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = (w || '').normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; });
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
