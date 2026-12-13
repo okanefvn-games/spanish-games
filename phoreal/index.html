@@ -21464,6 +21464,62 @@ mật ong|honey|đồ ngọt của con ong
 chợ|market|nơi mua bán đồ ăn`);
   raw.split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; }); }
 
+// ===================== REPLAY AUDIO BUTTON (Dec 2026) =====================
+// O: every text box that shows the language being learned gets a 🔊 button that reads it out again with the same voice.
+// Overlays (dialogue, NPC talk, shop and job cards, questions, letters...) get it next to Translate, or at the end of the card's
+// buttons; subtitles and toasts get a small 🔊. The button replays what the box last said aloud, or reads its text if it said nothing.
+const RPL = { last: null, t: 0 };
+(() => {
+  const css = document.createElement('style');
+  css.textContent = '.btn.sm.rpl{min-width:44px;min-height:40px;font-size:18px;padding:4px 10px;text-align:center;line-height:1}'
+    + '.rplgrp{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}.rplrow{display:flex;justify-content:flex-end;margin-top:8px}'
+    + '.rplmini{pointer-events:auto;background:rgba(255,255,255,.1);border:1px solid rgba(241,230,204,.35);border-radius:14px;color:#fff;font-size:14px;line-height:1;padding:4px 8px;margin-left:8px;cursor:pointer;vertical-align:middle;min-width:32px;min-height:28px}';
+  document.head.appendChild(css);
+  const sl = Speech.sayList;
+  Speech.sayList = function (parts, onStart, prio = 3, onDone, tag = '') {
+    const ps = (parts || []).filter(p => String(p).trim());
+    if (G.ov && ps.length && prio !== 4 && tag !== 'rpl') { RPL.last = ps.slice(); RPL.t = performance.now(); }
+    return sl.call(this, parts, onStart, prio, onDone, tag);
+  };
+})();
+function rplText(root) {
+  // Every block that holds glossed (target-language) words, in order, leaving out English lines.
+  const seen = new Set(), out = [];
+  root.querySelectorAll('.w').forEach(w => {
+    if (w.closest('.en,button,.opt,.rpl,#gloss')) return;
+    const b = w.closest('p,li,h1,h2,h3,h4,td,div'); if (!b || seen.has(b)) return; seen.add(b);
+    const t = b.textContent.replace(/\s+/g, ' ').trim(); if (t) out.push(t);
+  });
+  return out;
+}
+function rplSay(parts) { if (!parts || !parts.length) return; const v = settings.voice; settings.voice = true; Speech.stop(); Speech.sayList(parts, null, 9, null, 'rpl'); settings.voice = v; }
+function rplOv() {
+  if (ov.hidden || ov.querySelector('.rpl') || /bigmap/.test(ov.className)) return;
+  if (!ov.querySelector('.w')) return;
+  if ([...ov.querySelectorAll('button')].some(b => b.textContent.includes('🔊') && !b.closest('[hidden]'))) return; // the card already has its own listen button
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm rpl'; b.textContent = '🔊'; b.title = L('Hear it again', 'Escuchar otra vez');
+  const t0 = performance.now();
+  b.onclick = e => { e.stopPropagation(); e.preventDefault(); const box = b.closest('.card,.dlg') || ov; rplSay(RPL.last && RPL.t > t0 - 600 ? RPL.last : rplText(box)); };
+  const tr = ov.querySelector('.tr');
+  if (tr) { const g = document.createElement('span'); g.className = 'rplgrp'; tr.before(g); g.append(tr, b); }
+  else {
+    const card = ov.querySelector('.card,.dlg') || ov.firstElementChild || ov; const rows = [...card.querySelectorAll('.row')].filter(r => !r.closest('[hidden]'));
+    if (rows.length) rows[rows.length - 1].appendChild(b); else { const r = document.createElement('div'); r.className = 'rplrow'; r.appendChild(b); card.appendChild(r); }
+  }
+}
+function rplMini(el) {
+  if (el.hidden || el.querySelector('.rplmini')) return; const vi = el.querySelector('.vi'); if (!vi || !vi.querySelector('.w')) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'rplmini'; b.textContent = '🔊';
+  b.onclick = e => { e.stopPropagation(); e.preventDefault(); rplSay([vi.textContent.replace('🔊', '').trim()]); };
+  b.onpointerdown = e => e.stopPropagation(); vi.appendChild(b);
+}
+(() => {
+  let q = false; const run = () => { q = false; try { rplOv(); rplMini($('#sub')); rplMini($('#toast')); } catch (e) { } };
+  const mo = new MutationObserver(() => { if (!q) { q = true; queueMicrotask(run); } });
+  mo.observe(ov, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  ['#sub', '#toast'].forEach(s => { const el = $(s); if (el) mo.observe(el, { childList: true, attributes: true, attributeFilter: ['hidden'] }); });
+})();
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
