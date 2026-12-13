@@ -6658,7 +6658,7 @@ function throwItem(it) {
 }
 function dodge(dir) { if (P.dodgeT > -0.3 || P.stun > 0 || P.veh || P.tea) return; const r = camRight(); P.dodgeT = 0.22; P.dodgeX = r.x * dir; P.dodgeZ = r.z * dir; SFX.play('whoosh'); }
 function updatePlayer(dt) {
-  const a = P.actor; holdGestures(); P.kickT -= dt; P.throwT -= dt; P.dodgeT -= dt; P.slapT = (P.slapT || 0) - dt; P.flapT = (P.flapT || 0) - dt;
+  const a = P.actor; holdGestures(); P.kickT -= dt; P.throwT -= dt; P.dodgeT -= dt; P.slapT = (P.slapT || 0) - dt; P.flapT = (P.flapT || 0) - dt; if (P.flapHold) { if (IN.held.tri && P.air && !P.veh) P.flapT = Math.max(P.flapT, 0.15); else P.flapHold = false; } // the wing glide lasts as long as △ is held from the second tap
   if (P.veh) { updateDrive(dt); return; }
   SFX.engine(null);
   if (P.tea) { a.x = P.tea.x; a.z = P.tea.z; a.y = P.tea.y; a.yaw = P.tea.yaw; a.anim = P.tea.lie ? 'lie' : 'sit'; a.seat = 0; a.roll = 0; a.pitch = P.tea.lie ? -Math.PI / 2 : 0; poseActor(a, dt); drawActor(a); P.speed = 0; return; }
@@ -6695,7 +6695,7 @@ function updatePlayer(dt) {
   P.speed = P.moving && P.stun <= 0 ? spd : 0;
   _vp.x = P.x; _vp.z = P.z; resolve(_vp, 0.34, P.y, 1.6); propsNear(_vp.x, _vp.z, 1.2, p => { const dx = _vp.x - p.x, dz = _vp.z - p.z, d = Math.hypot(dx, dz), rr = p.def.r + 0.3; if (d < rr && d > 1e-4 && P.y < p.y + (p.def.h || 1)) { _vp.x = p.x + dx / d * rr; _vp.z = p.z + dz / d * rr; } });
   P.x = clamp(_vp.x, WORLD.x0, WORLD.x1); P.z = clamp(_vp.z, WORLD.z0, WORLD.z1);
-  const gy = groundY(P.x, P.z); P.vy -= 20 * dt; if (P.flapT > 0 && P.vy < -2.2) P.vy = -2.2; P.y += P.vy * dt; if (P.y <= gy || (P.vy <= 0 && P.y - gy < 0.35)) { P.y += (gy - P.y) * Math.min(1, dt * 25); if (P.y < gy) P.y = gy; P.vy = 0; P.air = false; P.flapped = false; P.flapT = 0; } else P.air = true;
+  const gy = groundY(P.x, P.z); P.vy -= 20 * dt; if (P.flapT > 0 && P.vy < -2.2) P.vy = -2.2; if (P.flapHold && P.vy < -0.35) P.vy = -0.35; P.y += P.vy * dt; if (P.y <= gy || (P.vy <= 0 && P.y - gy < 0.35)) { P.y += (gy - P.y) * Math.min(1, dt * 25); if (P.y < gy) P.y = gy; P.vy = 0; P.air = false; P.flapped = false; P.flapT = 0; } else P.air = true;
   // swimming: in water deeper than your legs you float at the surface and paddle along
   { const deep = SEA - gy; if (deep > 0.75 && P.y < SEA + 0.15) { if (!P.swim) { P.swim = true; splash(P.x, P.z); SFX.play('splash'); P.aim = false; if (!G.flags.tipSwim) { G.flags.tipSwim = 1; toast('Bạn đang bơi. Bơi vào bờ để lên.', 'You are swimming. Swim to the shore to get out.'); } } P.y = SEA - 0.45 - (P.dive || 0); P.vy = 0; P.air = false; P.stance = 'stand'; if (P.moving && Math.random() < dt * 6) fxEmit({ x: P.x + rand(-0.4, 0.4), y: SEA + 0.05, z: P.z + rand(-0.4, 0.4), vy: rand(0.3, 0.8), life: 0.6, s0: 0.3, s1: 0.8, r: 240, g: 250, b: 255, a: 0.6 }); } else if (P.swim && deep < 0.6) P.swim = false; }
   if (grounded && roadDist(P.x, P.z) < 12 && !inWater(P.x, P.z)) { P.safeX = P.x; P.safeZ = P.z; }
@@ -6987,7 +6987,7 @@ function slap() {
   if (hitChests(P.x + fx * 1.1, P.z + fz * 1.1, 2)) hit = true; jobEvent('slap');
   if (hit) G.shake = 0.22;
 }
-function flutter() { if (P.flapped || !P.air || P.veh) return; P.flapped = true; P.vy = Math.max(P.vy, 5.4); P.flapT = 1.1; SFX.play('whoosh'); SFX.play('cluck'); feathers(P.x, P.y + 1, P.z, 6); tutEvent('flap'); }
+function flutter() { if (P.flapped || !P.air || P.veh) return; P.flapped = true; P.vy = Math.max(P.vy, 5.4); P.flapT = 1.1; P.flapHold = true; SFX.play('whoosh'); SFX.play('cluck'); feathers(P.x, P.y + 1, P.z, 6); tutEvent('flap'); }
 function knockPlayer(dx, dz, power, dmg) {
   if (P.veh || P.tea || P.actor.rag) return; const l = Math.hypot(dx, dz) || 1; P.aim = false; SFX.play('thud'); G.shake = 0.3; damagePlayer(dmg); feathers(P.x, P.y + 1.2, P.z, 5);
   if (power >= 5) { tumble(P.actor, dx / l * power * 1.2, 4.5 + power * 0.35, dz / l * power * 1.2, 1.3); P.stun = 9; P.mode = null; P.stance = 'stand'; }
@@ -9202,7 +9202,7 @@ function openHelp(back) {
     ['✕', '✕', 'While aiming or looking through a sight: put the gun away. Otherwise, action: talk, pick up, sit down for tea, get on any vehicle (even a moving one), read shop signs and notices. In a vehicle: hold to drive.', 'Hành động: nói chuyện, nhặt, ngồi uống trà, lên bất kỳ xe nào (kể cả xe đang chạy), đọc biển hiệu và thông báo. Trên xe: giữ để chạy.'],
     ['□', '□', 'Tap once to aim, again to throw or fire what you hold (hold it with the rifle). At a tea stall: answer questions to rest. In a vehicle: brake or reverse; hold it while steering at speed to drift.', 'Bấm một lần để ngắm, lần nữa để ném hoặc bắn (giữ nút với súng trường). Ở quán trà: trả lời câu hỏi để nghỉ. Trên xe: phanh hoặc lùi; giữ nút khi đang đánh lái lúc chạy nhanh để drift.'],
     ['○', '○', 'Throw or set your second weapon (grenade, molotov, smoke, flash bang, sticky bomb, dynamite or mine; choose it in the bag). With none: peck. Press twice quickly to slap with your wings (harder, and it knocks people over). In a car: horn. On a motorbike: hold for a wheelie (tap for the horn). In a wheelie the bike takes off from the smallest bump, and letting go at speed makes it hop.', 'Mổ. Bấm nhanh hai lần để tát bằng cánh (mạnh hơn, làm người ta ngã). Trên ô tô: bóp còi. Trên xe máy: giữ để bốc đầu (bấm nhanh để bóp còi). Khi bốc đầu, xe bay lên ở mọi chỗ gồ ghề, và thả nút khi đang chạy nhanh thì xe nảy lên.'],
-    ['△', '△', 'Jump; press again in the air to flap. Lying down: crouch, then stand, then jump (three quick taps). In a vehicle: get off.', 'Nhảy; bấm lần nữa khi đang nhảy để vỗ cánh. Khi nằm: ngồi dậy, đứng dậy, rồi nhảy (bấm nhanh ba lần). Trên xe: xuống xe.'],
+    ['△', '△', 'Jump; press again in the air to flap, and hold it to keep gliding. Lying down: crouch, then stand, then jump (three quick taps). In a vehicle: get off.', 'Nhảy; bấm lần nữa khi đang nhảy để vỗ cánh. Khi nằm: ngồi dậy, đứng dậy, rồi nhảy (bấm nhanh ba lần). Trên xe: xuống xe.'],
     ['Bag', 'Túi', 'Map, things to use, objects, clothes, letters, word cards.', 'Bản đồ, đồ dùng, đồ vật, quần áo, thư, thẻ từ.']
   ];
   const keys = [
