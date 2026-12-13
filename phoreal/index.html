@@ -16710,6 +16710,7 @@ trabajo|work / I work|lo que haces para ganar dinero
 después|after|más tarde
 vengo|I come|de venir: ir a un lugar donde estás
 solo|only|nada más
+bia hơi|bia hơi, fresh draught beer (Vietnam)|cerveza fresca de barril que se bebe en la calle en Vietnam
 birra|beer (slang)|en la calle: la cerveza
 birras|beers (slang)|en la calle: cervezas
 peña|group of friends (slang)|tu grupo de amigos
@@ -16786,56 +16787,90 @@ const BIA_LINES = [
   [ST('Mañana trabajo, pero hoy bebo.', 'Mai đi làm, nhưng hôm nay cứ uống.'), 'Tomorrow I work, but today I drink.']
 ];
 const BIA_DRINKERS = ['p1', 'p3', 'p8', 's0', 's2', 's3', 's6', 's8', 'p9', 's9', 'p0', 'p4'];
-function biaClear(x, z) { if (inWater(x, z) || !clearAt(x, z, 3.0)) return false; if (roadEdgeDist(x, z) < 3.4) return false; const y = groundY(x, z); for (const [a, b] of [[2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]]) if (Math.abs(groundY(x + a, z + b) - y) > 0.6 || roadEdgeDist(x + a, z + b) < 1.2) return false; for (const t of TEA) if (Math.hypot(t.x - x, t.z - z) < 8) return false; for (const b of BIA) if (Math.hypot(b.x - x, b.z - z) < 30) return false; return true; }
-function biaStall(x, z, yaw, rng) {
-  const y = groundY(x, z), g = wg('det', x, z), T = ATL.t, c = Math.cos(yaw), s = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+// (Dec 13, O: "make them more like big bia halls, obviously bia hơi") Each one is now an open beer hall: a concrete
+// floor under a tin roof on steel posts, a big lit BIA HƠI sign over the front, a counter of steel kegs at the back
+// with stacks of yellow and green beer crates, strings of bunting, and rows of low tables full of drinkers.
+const BH_SIZES = { big: { hw: 6, hd: 4.5, nc: 3, rows: [-1.0, 1.9], max: 11 }, small: { hw: 4.4, hd: 3.6, nc: 2, rows: [-0.6, 1.6], max: 7 } };
+SIGNS.BH = { vi: 'BIA HƠI', sub: ST('Cerveza fresca · 5 monedas', 'Bia tươi · 5 đồng'), en: 'Bia hơi · Fresh draught beer · 5 coins', c: 2 };
+const _paintAtlasBH = paintAtlas;
+paintAtlas = function () {
+  _paintAtlasBH.apply(this, arguments); const s = SIGNS.BH;
+  // row 24, columns 8-15, two rows tall (512 x 128): nothing else uses it
+  ATL.tile('signBH', 8, 24, 8, 2, (c, w, h) => { c.fillStyle = '#d8281e'; c.fillRect(0, 0, w, h); c.fillStyle = grad(c, 0, 0, 0, h, ['rgba(255,255,255,.2)', 'rgba(0,0,0,.18)']); c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#f8d030'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#f8d030'; for (const x of [34, w - 34]) { c.beginPath(); c.arc(x, h / 2, 16, 0, TAU); c.fill(); }
+    fitText(c, s.vi, w / 2, 60, w - 120, 74, '#ffe23a', 'rgba(0,0,0,.45)'); fitText(c, s.sub, w / 2, 104, w - 120, 22, '#fff6d0', null, '800'); glowify(c, 0, 0, w, h, 0.6); });
+};
+function bhCorners(x, z, yaw, hw, hd) { const c = Math.cos(yaw), s = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; return [W(-hw, -hd), W(hw, -hd), W(-hw, hd), W(hw, hd), W(0, hd + 0.3), W(-hw, 0), W(hw, 0), W(0, -hd)]; }
+function biaClear(x, z, yaw, sz) {
+  const { hw, hd } = BH_SIZES[sz]; if (inWater(x, z) || !clearAt(x, z, Math.min(hw, hd) - 0.4)) return false; const y = groundY(x, z);
+  for (const [a, b] of bhCorners(x, z, yaw, hw, hd)) { if (inWater(a, b) || Math.abs(groundY(a, b) - y) > 0.55 || roadEdgeDist(a, b) < 1.4 || !clearAt(a, b, 0.9)) return false; }
+  for (const t of TEA) if (Math.hypot(t.x - x, t.z - z) < hw + 6) return false; for (const b of BIA) if (Math.hypot(b.x - x, b.z - z) < 40) return false; return true;
+}
+function biaStall(x, z, yaw, rng, sz = 'big') {
+  const S = BH_SIZES[sz], { hw, hd } = S, y = groundY(x, z), g = wg('det', x, z), T = ATL.t, c = Math.cos(yaw), s = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
   g.push(x, y, z, yaw);
-  // the tarp on four poles
-  g.tile(T.metal).color(0x8a9096); for (const [a, b] of [[-2.2, -1.9], [2.2, -1.9], [-2.2, 1.9], [2.2, 1.9]]) g.cyl(a, 0, b, 0.04, 0.04, b < 0 ? 2.6 : 2.25, 4, 0);
-  g.tile(rng() < 0.5 ? T.tarpBlue : T.tarpOrange).color(0xffffff); quad2(g, [-2.4, 2.25, 2.1], [2.4, 2.25, 2.1], [2.4, 2.6, -2.1], [-2.4, 2.6, -2.1]);
-  // the keg on a wooden stand, with a tap and a crate of empty glasses
-  g.tile(T.planks).color(0xc8a070); g.box(0, 0.32, -1.5, 1.2, 0.06, 0.6); for (const [a, b] of [[-0.55, -1.75], [0.55, -1.75], [-0.55, -1.25], [0.55, -1.25]]) g.box(a, 0.15, b, 0.05, 0.3, 0.05);
-  g.tile(T.metal).color(0xdce0e4); g.cyl(-0.2, 0.35, -1.5, 0.27, 0.27, 0.62, 12, 2); g.color(0xa8acb0); g.cyl(-0.2, 0.52, -1.5, 0.285, 0.285, 0.04, 12, 0); g.cyl(-0.2, 0.84, -1.5, 0.285, 0.285, 0.04, 12, 0);
-  g.color(0x30343a); g.box(-0.2, 0.75, -1.2, 0.05, 0.12, 0.12); g.tile(T.crate).color(0xffffff); g.box(0.4, 0.5, -1.5, 0.45, 0.3, 0.4);
-  // the sign: yellow letters on red, like a street-corner board
-  g.tile(T.white).color(0xc8281e); g.box(-1.5, 0.55, -1.75, 1.1, 0.5, 0.05); g.color(0xf2c230); g.box(-1.5, 0.62, -1.72, 0.85, 0.12, 0.02); g.box(-1.5, 0.45, -1.72, 0.6, 0.08, 0.02); g.color(0x6a6a6a); for (const a of [-1.95, -1.05]) g.box(a, 0.15, -1.75, 0.04, 0.3, 0.04);
-  // two low tables with glasses of beer and a plate of peanuts
-  const tables = [[-1.1, 0.5], [1.2, 0.3]];
+  g.tile(T.concrete).color(0xb8b0a0); g.box(0, -0.05, 0, hw * 2 + 0.4, 0.16, hd * 2 + 0.4, 'D');
+  // steel posts and a tin roof, with a red fascia along the front
+  g.tile(T.metal).color(0x7a8086); for (const px of [-hw, 0, hw]) for (const pz of [-hd, hd]) g.cyl(px, 0, pz, 0.09, 0.09, 3.6, 6, 0);
+  g.tile(T.tin).color(0xd8dce0); g.box(0, 3.62, 0, hw * 2 + 1, 0.08, hd * 2 + 1); g.tile(T.white).color(0xc8281e); g.box(0, 3.5, hd + 0.5, hw * 2 + 1, 0.34, 0.06); g.box(-hw - 0.5, 3.5, 0, 0.06, 0.34, hd * 2 + 1); g.box(hw + 0.5, 3.5, 0, 0.06, 0.34, hd * 2 + 1);
+  // the big sign over the front, lit at night, and a second one facing the back
+  const sw = sz === 'big' ? 7.6 : 6, sh = sw / 4; g.tile(T.metal).color(0x5a6066); for (const sx of [-sw * 0.38, sw * 0.38]) g.box(sx, 3.66 + 0.2, hd + 0.35, 0.08, 0.4, 0.08);
+  g.tile(T.signBH).color(0xffffff); g.box(0, 3.66 + 0.35 + sh / 2, hd + 0.38, sw, sh, 0.14, '', { N: T.signBH, E: T.dark, W: T.dark, U: T.dark, D: T.dark });
+  // fluorescent tubes under the roof
+  g.tile(T.white).color(0xf4fff8); for (const px of [-hw * 0.5, hw * 0.5]) for (const pz of [-hd * 0.3, hd * 0.5]) g.box(px, 3.5, pz, 1.2, 0.06, 0.08);
+  // the counter at the back: three steel kegs with taps, a cooler, and stacked beer crates in the corners
+  const cw = hw * 2 - 3; g.tile(T.planks).color(0x9a6a40); g.box(0, 0.5, -hd + 0.8, cw, 1.0, 0.7); g.tile(T.white).color(0xc8281e); g.box(0, 0.62, -hd + 1.16, cw, 0.3, 0.02);
+  for (const kx of [-cw * 0.3, 0, cw * 0.3]) { g.tile(T.metal).color(0xdce0e4); g.cyl(kx, 1.0, -hd + 0.75, 0.3, 0.3, 0.68, 12, 2); g.color(0xa8acb0); g.cyl(kx, 1.18, -hd + 0.75, 0.31, 0.31, 0.04, 12, 0); g.cyl(kx, 1.52, -hd + 0.75, 0.31, 0.31, 0.04, 12, 0); g.color(0x30343a); g.box(kx, 1.36, -hd + 1.08, 0.06, 0.14, 0.16); }
+  g.tile(T.white).color(0x3d7fd0); g.box(cw / 2 - 0.4, 1.2, -hd + 0.8, 0.7, 0.4, 0.5); g.color(0xf4f4f0); g.box(cw / 2 - 0.4, 1.42, -hd + 0.8, 0.72, 0.05, 0.52);
+  for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) { g.tile(T.crate).color(k % 2 ? 0x3fae4a : 0xf2c230); g.box(sd * (hw - 0.6) + ((k % 2) - 0.5) * 0.5 * sd, 0.17 + Math.floor(k / 2) * 0.32, -hd + 0.5, 0.48, 0.3, 0.36); }
+  // rows of low tables, each with glasses of beer and a plate of peanuts
+  const tables = []; for (const tz of S.rows) for (let i = 0; i < S.nc; i++) tables.push([S.nc === 1 ? 0 : -hw + 1.7 + i * (hw * 2 - 3.4) / (S.nc - 1), tz]);
   for (const [tx, tz] of tables) {
-    g.tile(T.white).color(0x3d7fd0); g.box(tx, 0.4, tz, 0.62, 0.03, 0.62); for (const [a, b] of [[-0.27, -0.27], [0.27, -0.27], [-0.27, 0.27], [0.27, 0.27]]) g.box(tx + a, 0.2, tz + b, 0.035, 0.4, 0.035);
-    for (let k = 0; k < 3 + Math.floor(rng() * 2); k++) { const gx = tx + (rng() - 0.5) * 0.4, gz = tz + (rng() - 0.5) * 0.4; g.color(0xe8a828); g.cyl(gx, 0.415, gz, 0.045, 0.05, 0.12, 6, 1); g.color(0xfaf6ea); g.cyl(gx, 0.535, gz, 0.05, 0.05, 0.025, 6, 2); }
+    g.tile(T.white).color(0x3d7fd0); g.box(tx, 0.4, tz, 0.66, 0.03, 0.66); for (const [a, b] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) g.box(tx + a, 0.2, tz + b, 0.035, 0.4, 0.035);
+    for (let k = 0; k < 3 + Math.floor(rng() * 3); k++) { const gx = tx + (rng() - 0.5) * 0.44, gz = tz + (rng() - 0.5) * 0.44; g.color(0xe8a828); g.cyl(gx, 0.415, gz, 0.045, 0.05, 0.12, 6, 1); g.color(0xfaf6ea); g.cyl(gx, 0.535, gz, 0.05, 0.05, 0.025, 6, 2); }
     g.color(0xf4f4f0); g.cyl(tx + 0.15, 0.415, tz - 0.15, 0.1, 0.1, 0.015, 8, 2); g.color(0xb07840); g.cyl(tx + 0.15, 0.43, tz - 0.15, 0.07, 0.04, 0.025, 8, 2);
   }
   g.pop();
-  { const [a, b] = W(-0.2, -1.5); addCircle(a, b, 0.65, y + 0.9); } for (const [tx, tz] of tables) { const [a, b] = W(tx, tz); addCircle(a, b, 0.35, y + 0.45); }
-  const vp = W(0.9, -1.8), st = { x, z, yaw, seats: [], vx: vp[0], vz: vp[1], vyaw: yaw, rp: [] };
-  // stools round each table: one or two locals on them, and one or two left free for you
-  const around = [[0, 0.62], [0.62, 0], [0, -0.62], [-0.62, 0]];
+  // a sandwich board out by the road
+  { const [bx, bz] = W(hw - 0.6, hd + 1.4); if (roadEdgeDist(bx, bz) > 0.8) { const b = wg('det', bx, bz); b.push(bx, groundY(bx, bz), bz, yaw); b.tile(T.metal).color(0x5a6066); for (const sx of [-0.9, 0.9]) b.box(sx, 0.45, 0, 0.05, 0.9, 0.05); b.tile(T.signBH).color(0xffffff); b.box(0, 0.95, 0, 2.2, 0.55, 0.06, '', { N: T.signBH, E: T.dark, W: T.dark, U: T.dark, D: T.dark }); b.pop(); addCircle(bx, bz, 0.3, groundY(bx, bz) + 1.2); } }
+  for (const px of [-hw, 0, hw]) for (const pz of [-hd, hd]) { const [a, b] = W(px, pz); addCircle(a, b, 0.15, y + 3.6); }
+  addBox(...W(0, -hd + 0.8), cw / 2, 0.35, yaw, y + 1.1); for (const [tx, tz] of tables) { const [a, b] = W(tx, tz); addCircle(a, b, 0.36, y + 0.45); }
+  for (const lx of [-hw * 0.5, hw * 0.5]) { const [a, b] = W(lx, 0); LAMPS.push([a, y + 3.3, b]); }
+  { const [ax, az] = W(-hw - 0.4, hd + 0.45), [bx, bz] = W(hw + 0.4, hd + 0.45); lanternString(ax, az, bx, bz, y + 3.3, 'bunting'); }
+  const vp = W(0.9, -hd + 0.25), st = { x, z, yaw, sz, hw, hd, seats: [], vx: vp[0], vz: vp[1], vyaw: yaw, rp: [], ab: null };
+  SIGNPTS.push({ x: W(0, hd)[0], z: W(0, hd)[1], i: 'BH' });
+  // stools round every table: locals on most of them, one or two left free for you
+  const around = [[0, 0.64], [0.64, 0], [0, -0.64], [-0.64, 0]]; let drinkers = 0;
   tables.forEach(([tx, tz], ti) => {
-    const free = new Set([(ti * 2 + Math.floor(rng() * 4)) % 4]); if (rng() < 0.5) free.add((Math.floor(rng() * 4) + 1) % 4);
+    const free = new Set([(ti + Math.floor(rng() * 4)) % 4]); if (rng() < 0.35) free.add((Math.floor(rng() * 4) + 1) % 4);
     around.forEach(([a, b], k) => {
-      const [sx, sz] = W(tx + a, tz + b), [cx, cz] = W(tx, tz), face = Math.atan2(cx - sx, cz - sz); prop(rng() < 0.5 ? 'stoolR' : 'stoolB', sx, sz, face);
-      if (free.has(k)) st.seats.push({ x: sx, z: sz, y, yaw: face, bia: st });
-      else if (rng() < 0.8) { st.rp.push('rp' + REGION_PEOPLE.length); CROWD(BIA_DRINKERS[Math.floor(rng() * BIA_DRINKERS.length)], sx, sz, face, 'sit'); }
+      const [sx, sz2] = W(tx + a, tz + b), [cx, cz] = W(tx, tz), face = Math.atan2(cx - sx, cz - sz2); prop(rng() < 0.5 ? 'stoolR' : 'stoolB', sx, sz2, face);
+      if (free.has(k)) st.seats.push({ x: sx, z: sz2, y, yaw: face, bia: st });
+      else if (drinkers < S.max && rng() < 0.75) { drinkers++; st.rp.push('rp' + REGION_PEOPLE.length); CROWD(BIA_DRINKERS[Math.floor(rng() * BIA_DRINKERS.length)], sx, sz2, face, 'sit'); }
+      else st.seats.push({ x: sx, z: sz2, y, yaw: face, bia: st });
     });
   });
-  BIA.push(st); AVOID.push({ x0: x - 5, z0: z - 5, x1: x + 5, z1: z + 5 }); return st;
+  // where Andrew stands: just outside one side of the hall
+  for (const [lx, lz] of [[hw + 2.8, 0.5], [-hw - 2.8, 0.5], [hw + 2.8, -2], [-hw - 2.8, -2], [hw + 2.8, hd + 1.5]]) { const [a, b] = W(lx, lz); if (!inWater(a, b) && clearAt(a, b, 1.9) && roadEdgeDist(a, b) > 2.2) { st.ab = { x: a, z: b, yaw: Math.atan2(x - a, z - b) }; break; } }
+  if (!st.ab) { const [a, b] = W(hw + 2.8, 0.5); st.ab = { x: a, z: b, yaw: Math.atan2(x - a, z - b) }; }
+  BIA.push(st); AVOID.push({ x0: x - hw - 5, z0: z - hw - 5, x1: x + hw + 5, z1: z + hw + 5 }); return st;
 }
 function placeBia() {
-  const rng = RNG(5150);
-  // one in the middle of every town and village (and two in the old town), on the verge, off the tarmac
+  const rng = RNG(5150), roadYaw = (x, z) => { const nr = nearestRoad(x, z, 80); if (!nr) return null; const o = edgePos(nr.e, nr.s, 0, { x: 0, z: 0, yaw: 0 }); return Math.atan2(o.x - x, o.z - z); };
+  // one in every town and village (and two in the old town), facing the nearest road
   const towns = LAND.filter(l => /village|Market|Seaside city|Harbour|Fishing|Island market|The old alleys|School/i.test(l.en));
   towns.push({ x: 60, z: 20 }, { x: -130, z: 30 });
   for (const t of towns) {
-    let ok = null; for (let k = 0; k < 160 && !ok; k++) { const a = k * 2.39996 + rng() * 0.3, d = 6 + Math.sqrt(k) * 3, px = t.x + Math.sin(a) * d, pz = t.z + Math.cos(a) * d; if (biaClear(px, pz)) ok = [px, pz]; }
-    if (!ok) continue; const nr = nearestRoad(ok[0], ok[1], 60), yaw = nr ? (() => { const o = edgePos(nr.e, nr.s, 0, { x: 0, z: 0, yaw: 0 }); return Math.atan2(o.x - ok[0], o.z - ok[1]); })() : rng() * TAU;
-    biaStall(ok[0], ok[1], yaw, rng);
+    let ok = null;
+    for (const sz of ['big', 'small']) { for (let k = 0; k < 200 && !ok; k++) { const a = k * 2.39996, d = 8 + Math.sqrt(k) * 3.4, px = t.x + Math.sin(a) * d, pz = t.z + Math.cos(a) * d, yw = roadYaw(px, pz); const yaw = yw === null ? a : yw; if (biaClear(px, pz, yaw, sz)) ok = [px, pz, yaw, sz]; } if (ok) break; }
+    if (ok) biaStall(ok[0], ok[1], ok[2], rng, ok[3]);
   }
-  // and here and there along the roads, set back on the verge, facing the traffic
+  // and here and there along the roads, set back off the verge, facing the traffic
   const roads = EDGES.filter(e => e.kind !== 'bridge' && e.len > 80), o = { x: 0, z: 0, yaw: 0 };
-  for (const e of roads) for (let s0 = 60 + rng() * 200; s0 < e.len - 40; s0 += 380 + rng() * 420) {
-    if (rng() < 0.3) continue; const side = rng() < 0.5 ? -1 : 1;
-    for (const extra of [4.6, 6, 7.5]) { edgePos(e, s0, side * (e.w / 2 + extra), o); if (biaClear(o.x, o.z)) { edgePos(e, s0, 0, o); const rx = o.x, rz = o.z; edgePos(e, s0, side * (e.w / 2 + extra), o); biaStall(o.x, o.z, Math.atan2(rx - o.x, rz - o.z), rng); break; } }
+  for (const e of roads) for (let s0 = 60 + rng() * 200; s0 < e.len - 40; s0 += 320 + rng() * 360) {
+    if (rng() < 0.15) continue; const side = rng() < 0.5 ? -1 : 1; let done = false;
+    for (const sz of ['big', 'small']) { if (done) break; const hd = BH_SIZES[sz].hd;
+      for (const extra of [hd + 2, hd + 3.5, hd + 5.5]) { edgePos(e, s0, 0, o); const rx = o.x, rz = o.z; edgePos(e, s0, side * (e.w / 2 + extra), o); const yaw = Math.atan2(rx - o.x, rz - o.z); if (biaClear(o.x, o.z, yaw, sz)) { biaStall(o.x, o.z, yaw, rng, sz); done = true; break; } } }
   }
 }
 const _scatterJumpsBH = scatterJumps;
@@ -16845,10 +16880,10 @@ const _initCastBH = initCast;
 initCast = function () { _initCastBH.apply(this, arguments); BIA.forEach((b, i) => { const n = addNPC('bia' + i, 'vendor', ST('El señor de la cerveza', 'Chú bán bia'), { x: b.vx, z: b.vz, yaw: b.vyaw }, 'squat'); n.en = 'the beer seller'; n.mute = true; }); };
 EXTRA_IA.push(add => {
   if (P.veh) return;
-  for (const b of BIA) { if (Math.abs(b.x - P.x) > 6 || Math.abs(b.z - P.z) > 6) continue;
+  for (const b of BIA) { if (Math.abs(b.x - P.x) > b.hw + 4 || Math.abs(b.z - P.z) > b.hw + 4) continue;
     for (const t of b.seats) add('x', t.x, t.z, 1.3, ST('Sentarse a tomar una cerveza', 'Ngồi uống bia hơi'), 'Sit down for a bia hơi', () => sitDown(t), true, 0.35);
     const n = NPCS['bia' + BIA.indexOf(b)]; if (n && n.on && !n.a.rag) add('x', b.vx, b.vz, 2.2, ST('Comprar una cerveza', 'Mua bia hơi'), 'Buy a bia hơi', () => biaMenu(b), true, 0.6);
-    add('x', b.x, b.z, 4.5, ST(`Aprender: jerga de la calle (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`, `Học: tiếng lóng vỉa hè (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`), `Learn: street slang (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`, () => openLessons('biahoi'), !G.ov, -3); }
+    add('x', b.x, b.z, b.hw + 1, ST(`Aprender: jerga de la calle (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`, `Học: tiếng lóng vỉa hè (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`), `Learn: street slang (${lessonCount('biahoi')}/${LESSONS_ES.biahoi.length})`, () => openLessons('biahoi'), !G.ov, -3); }
 });
 const _teaMenuBH = teaMenu;
 teaMenu = function () { if (P.tea && P.tea.bia) return biaMenu(P.tea.bia); return _teaMenuBH.apply(this, arguments); };
@@ -16884,8 +16919,28 @@ function biaUpdate(dt) {
   if (BIAS.drunkT > 0) { BIAS.drunkT = Math.max(0, BIAS.drunkT - dt); const k = Math.min(1, BIAS.drunkT / 20); cam.yaw += Math.sin(G.time * 0.9) * dt * 0.35 * k; if (!P.veh && !P.tea) P.actor.roll = Math.sin(G.time * 1.7) * 0.1 * k; if (!BIAS.drunkT) BIAS.n = 0; }
   for (const b of BIA) { if (pdist(b.x, b.z) > 50) continue; for (const id of b.rp) { const nn = NPCS[id]; if (nn && nn.on && !nn.a.rag) nn.a.roll = Math.sin(G.time * 1.1 + nn.a.x) * 0.06; } }
 }
+// ---------- Andrew is at every bia hơi (O, Dec 13): he waits at whichever hall you come to ----------
+// There is one Andrew (one set of jobs). When you head for a different bia hơi he is already there, standing just outside
+// the hall. He never moves while you're on the beer run with him. Each phone moves its own Andrew, so online everyone
+// finds him at the hall they go to.
+const BH_AB = { t: 0 };
+function biaAndrew(dt) {
+  if ((BH_AB.t -= dt) > 0) return; BH_AB.t = 0.7; if (typeof AB === 'undefined' || !AB.at || AB.run || G.ov) return; const n = NPCS.andrew; if (!n || !n.on || n.a.rag) return;
+  let nb = null, nd = 1e18; for (const b of BIA) { if (!b.ab) continue; const d = dist2(b.x, b.z, P.x, P.z); if (d < nd) { nd = d; nb = b; } }
+  if (!nb || AB.at.b === nb && Math.hypot(n.a.x - nb.ab.x, n.a.z - nb.ab.z) < 1) return;
+  const dNew = Math.sqrt(nd), dOld = pdist(n.a.x, n.a.z); if (dNew < 30 && dOld < 120) return;
+  AB.at = { x: nb.ab.x, z: nb.ab.z, yaw: nb.ab.yaw, b: nb }; const a = n.a; a.x = nb.ab.x; a.z = nb.ab.z; a.y = groundY(a.x, a.z); a.yaw = n.yaw = nb.ab.yaw;
+}
+// the tẩm quất thread's drunk man sits on a stool in the town bia hơi instead of standing beside it
+function biaSeatDrunk() {
+  const n = NPCS.tqDrunk; if (!n || n.biaSat || !n.on || n.seatV || n.a.rag) return; n.biaSat = true;
+  let b = null, bd = 1e18; for (const t of BIA) { const d = dist2(t.x, t.z, 60, 20); if (d < bd) { bd = d; b = t; } } if (!b || !b.seats.length) return;
+  const s = b.seats.splice(b.seats.length - 1, 1)[0]; b.drunkSeat = s; const a = n.a; a.x = s.x; a.z = s.z; a.y = groundY(s.x, s.z); a.yaw = n.yaw = s.yaw; n.anim = a.anim = 'sit';
+}
+const _initCastBH2 = initCast;
+initCast = function () { for (const b of BIA) if (b.drunkSeat) { b.seats.push(b.drunkSeat); b.drunkSeat = null; } return _initCastBH2.apply(this, arguments); };
 const _smokeUpdateBH = smokeUpdate;
-smokeUpdate = function (dt) { _smokeUpdateBH(dt); biaUpdate(dt); };
+smokeUpdate = function (dt) { _smokeUpdateBH(dt); biaUpdate(dt); biaAndrew(dt); biaSeatDrunk(); };
 
 // ---------- street slang lessons at every bia hơi (O, 2026-12-12: "at the bia hơi you should learn slang") ----------
 // The same lesson cards as the bar's slang, but new words: drinking, being broke, friends. Finishing all four gives a lucky glass (free beer).
@@ -16959,7 +17014,7 @@ LESSONS_ES.biahoi = ST([
 LTOPIC.biahoi = { vi: ST('Jerga de la calle', 'Tiếng lóng vỉa hè'), en: 'Street slang', where: [ST('La cervecería', 'Quán bia hơi'), 'the bia hơi'], prize: 'cocbia' };
 ITEMS.cocbia = { vi: ST('El vaso de la suerte', 'Cốc bia may mắn'), en: 'Lucky beer glass: free drinks at every bia hơi', cat: 'o' };
 PRIZE_TXT.cocbia = [ST('el vaso de la suerte', 'cốc bia may mắn'), 'a lucky beer glass: free drinks at every bia hơi'];
-window.__BIAT = BIA_LINES.map(l => l[0]).concat([ST('¡Hola! ¿Quieres una cerveza fría? Un vaso cuesta cinco monedas.', 'Chào cháu! Uống bia hơi không? Một cốc năm đồng.'), ST('No tienes bastante dinero.', 'Không đủ tiền rồi.'), ST('Has bebido mucho. ¡Todo da vueltas!', 'Uống nhiều quá. Say rồi!'), ST('¡Qué fresca está la cerveza!', 'Bia tươi ngon quá!'), ST('¡El calamar está muy rico!', 'Mực nướng ngon quá!'), ST('¡Los cacahuetes están muy buenos!', 'Lạc rang giòn quá!'), ST('¡Salud!', 'Một, hai, ba, dô!'), ST('Sentarse a tomar una cerveza', 'Ngồi uống bia hơi'), ST('Comprar una cerveza', 'Mua bia hơi'), ST('Jerga de la calle', 'Tiếng lóng vỉa hè'), ST('El vaso de la suerte', 'Cốc bia may mắn')]);
+window.__BIAT = BIA_LINES.map(l => l[0]).concat([ST('¡Hola! ¿Quieres una cerveza fría? Un vaso cuesta cinco monedas.', 'Chào cháu! Uống bia hơi không? Một cốc năm đồng.'), ST('No tienes bastante dinero.', 'Không đủ tiền rồi.'), ST('Has bebido mucho. ¡Todo da vueltas!', 'Uống nhiều quá. Say rồi!'), ST('¡Qué fresca está la cerveza!', 'Bia tươi ngon quá!'), ST('¡El calamar está muy rico!', 'Mực nướng ngon quá!'), ST('¡Los cacahuetes están muy buenos!', 'Lạc rang giòn quá!'), ST('¡Salud!', 'Một, hai, ba, dô!'), ST('Sentarse a tomar una cerveza', 'Ngồi uống bia hơi'), ST('Comprar una cerveza', 'Mua bia hơi'), ST('Jerga de la calle', 'Tiếng lóng vỉa hè'), ST('El vaso de la suerte', 'Cốc bia may mắn'), SIGNS.BH.vi, SIGNS.BH.sub]);
 window.__BIA = { BIA, openLessons: t => openLessons(t), BIAS, biaMenu, sitDown: t => sitDown(t), standUp: () => standUp(), roadEdgeDist: (x, z) => roadEdgeDist(x, z) };
 
 // ===================== THE BIG MOSQUE BY FREELAND, AND GAURAV =====================
@@ -19656,12 +19711,11 @@ scatterJumps = function () {
   if (BIA.length) {
     let b = BIA[0], bd = 1e18; for (const t of BIA) { const d = dist2(t.x, t.z, -130, 30); if (d < bd) { bd = d; b = t; } }
     const c = Math.cos(b.yaw), n = Math.sin(b.yaw), W = (lx, lz) => ({ x: b.x + lx * c + lz * n, z: b.z - lx * n + lz * c });
-    for (const [lx, lz] of [[5.2, -1.5], [-5.2, -1.5], [0, -6], [5.5, 2], [-5.5, 2], [7, -4], [-7, -4], [0, -8.5], [8.5, 0], [-8.5, 0]]) {
+    if (b.ab) AB.at = { x: b.ab.x, z: b.ab.z, yaw: b.ab.yaw, b }; else for (const [lx, lz] of [[5.2, -1.5], [-5.2, -1.5], [0, -6], [5.5, 2], [-5.5, 2], [7, -4], [-7, -4], [0, -8.5], [8.5, 0], [-8.5, 0]]) {
       const p = W(lx, lz); if (inWater(p.x, p.z) || !clearAt(p.x, p.z, 1.9) || roadEdgeDist(p.x, p.z) < 2.2) continue;
       AB.at = { x: p.x, z: p.z, yaw: Math.atan2(b.x - p.x, b.z - p.z), b }; break;
     }
     if (!AB.at) { const p = W(0, -6); AB.at = { x: p.x, z: p.z, yaw: b.yaw, b }; }
-    addCircle(AB.at.x, AB.at.z, 1.5, groundY(AB.at.x, AB.at.z) + 5.5);
   }
   return r;
 };
