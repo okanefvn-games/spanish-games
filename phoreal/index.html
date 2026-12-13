@@ -20265,6 +20265,179 @@ EXTRA_IA.push(add => {
   }
 });
 
+// ===================== CHAPTER 2, MISSION 5: THE HOUSE ON FIRE AND THE BODIES OF THE FIGHT =====================
+// When Beni gets home after the raid the house and the barn are burning. He fills a bucket at the big water jar and puts
+// the fires out one by one (✕ at the jar, ✕ at a fire) before the neighbour will talk to him. The yard is full of piles
+// of dead men from the fight: Beni's own men and the Hawks they killed. His mother and son are never shown.
+// Everything is drawn in each player's own compound (m4Home), so it works online with every player's own story.
+const AFT_DEFS = ST(
+`ardiendo|burning|cuando hay fuego en algo
+arde|is burning|tiene fuego
+el fuego|the fire|la luz caliente y roja que quema
+fuego|fire|la luz caliente y roja que quema
+fuegos|fires|más de un fuego
+apaga|put out!|haz que el fuego se termine
+apagar|to put out|hacer que el fuego se termine
+apagado|put out, off|ya no hay fuego, ya no funciona
+coge|take!, grab!|toma algo con la mano
+coger|to take, to grab|tomar algo con la mano
+tinaja|big water jar|un recipiente grande de barro para guardar agua
+agua|water|el líquido que bebes; sale del grifo
+echa|throw!, pour!|tira algo, por ejemplo agua
+echar|to throw, to pour|tirar algo, por ejemplo agua
+quedan|there are … left|todavía hay
+menos|less, fewer|no tanto
+primero|first|antes de todo
+lucharon|they fought|lucharon = pelearon con armas o con las manos
+luchar|to fight|pelear con armas o con las manos
+muertos|dead (people)|personas que ya no viven
+por todas partes|everywhere|en todos los sitios
+partes|parts, places|los sitios, los lados
+mataron|they killed|quitaron la vida a alguien
+quemaron|they burned|pusieron fuego a algo
+eran más|there were more of them|ellos tenían más gente
+cubo|bucket|un recipiente para llevar agua
+halcones|hawks (Dámaso's gang)|los hombres de Dámaso; también son pájaros grandes`,
+`đang cháy|is burning|có lửa ở trên nó
+cháy|to burn, on fire|có lửa
+đám cháy|a fire (that burns a place)|chỗ lửa đang cháy
+lửa|fire|ánh sáng nóng và đỏ, nó đốt mọi thứ
+dập lửa|to put out the fire|làm cho lửa tắt
+dập|to put out, to beat down|làm cho tắt, làm cho xuống
+tắt|to go out, off|không còn cháy, không còn sáng
+lấy|to take, to get|cầm một cái gì về mình
+nước|water|chất lỏng để uống, có ở sông
+chum|big water jar|cái bình to bằng đất để đựng nước
+dội|to pour (water) over|đổ nước mạnh lên một cái gì
+vào|into|đi vào trong
+còn|still, left|vẫn có
+bớt|less, one less|ít đi
+trước đã|first|làm việc này trước
+đánh nhau|to fight|hai người hay hai nhóm dùng tay hoặc súng để hại nhau
+dữ|fierce, hard|rất mạnh, rất ác
+xác chết|dead body|thân người đã chết
+khắp nơi|everywhere|ở mọi chỗ
+nhìn kìa|look over there!|nhìn chỗ đó đi
+giết|to kill|làm cho ai đó chết
+đông hơn|more numerous|có nhiều người hơn
+đốt|to burn, to set on fire|cho lửa vào cái gì
+sau đó|after that|tiếp theo
+xô nước|bucket of water|cái để xách nước`);
+AFT_DEFS.split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; });
+
+// fires: local spots in the compound (lx across, lz away from the gate), h = height (roof fires burn up on the roof)
+const AFT = {
+  spots: [[-7, 4.4, 0], [-3, 4.4, 0], [-6, 8, 3.4], [-2, 8, 3.4], [-8.7, 9, 0], [4.9, 6, 0]],
+  jars: [[-10.5, 2], [11.5, -3]],
+  // piles of the dead: [lx, lz, how many]; a few more lie alone by the gate and the fence
+  piles: [[8, -5, 5], [-7, -3, 4], [-1, -10, 5], [10, -11, 2], [-11, 9, 3]],
+  lone: [[2, -12.5], [-4, -12], [6, -9], [12, 1], [-12, -1]],
+  water: false, list: [], bodies: null, key: '', fT: 0, fl: []
+};
+const aftF = () => G.flags.story || { m: 1, s: 0 };
+const aftFireOn = () => { const f = aftF(); return f.m === 5 && f.s >= 1 && f.s <= 2 && !f.fx; };
+const aftBodiesOn = () => { const f = aftF(); return f.m === 5 && f.s >= 1 && f.s <= 4; };
+const aftLeft = () => { const f = aftF(), m = f.fo || 0; let n = 0; for (let i = 0; i < AFT.spots.length; i++) if (!(m & (1 << i))) n++; return n; };
+function aftFires() {
+  const f = aftF(), m = f.fo || 0;
+  return AFT.spots.map(([lx, lz, h], i) => { const p = m5W(lx, lz); return { i, x: p.x, z: p.z, y: groundY(p.x, p.z) + h, h, out: !!(m & (1 << i)) }; });
+}
+function aftNearest() { let b = null, bd = 1e9; for (const s of aftFires()) if (!s.out) { const d = pdist(s.x, s.z); if (d < bd) { bd = d; b = s; } } return b; }
+function aftJar() { let b = null, bd = 1e9; for (const [lx, lz] of AFT.jars) { const p = m5W(lx, lz), d = pdist(p.x, p.z); if (d < bd) { bd = d; b = p; } } return b; }
+// the dead: built once per compound, the same layout every time (seeded)
+function aftBodies() {
+  const h = m4Home(), key = h.c ? h.c.i : 'x'; if (AFT.bodies && AFT.key === key) return AFT.bodies;
+  AFT.key = key; const out = [], rng = RNG(4711 + (h.c ? h.c.i : 0)), r = (a, b) => a + rng() * (b - a);
+  const hawk = ['mHalcon', 'mHalcon2'], ours = ['s1', 's4', 's7', 'p4', 'p2', 'p6'];
+  const lay = (x, z, layer, yaw, kind) => { const a = newActor(kind, x, z, yaw); a.anim = 'lie'; a.pitch = -Math.PI / 2; a.roll = r(-0.25, 0.25); a.face = 3; a.layer = layer; a.y = groundY(x, z) + 0.18 * (a.sc || 1) + layer * 0.34; out.push(a); };
+  for (const [lx, lz, n] of AFT.piles) {
+    const c = m5W(lx, lz), y0 = r(0, TAU);
+    for (let k = 0; k < n; k++) { const layer = k < 3 ? 0 : k < 5 ? 1 : 2, ang = y0 + (layer === 1 ? Math.PI / 2 : 0) + r(-0.3, 0.3), off = layer === 0 ? (k - 1) * 0.55 : (k - 3.5) * 0.5;
+      lay(c.x + Math.cos(y0) * off, c.z - Math.sin(y0) * off, layer, ang, rng() < 0.5 ? hawk[k % 2] : ours[Math.floor(rng() * ours.length)]); }
+    out.push({ pool: true, x: c.x, z: c.z, s: r(1.2, 1.7), rot: r(0, TAU) });
+  }
+  for (const [lx, lz] of AFT.lone) { const c = m5W(lx + r(-1, 1), lz + r(-1, 1)); lay(c.x, c.z, 0, r(0, TAU), rng() < 0.6 ? hawk[Math.floor(rng() * 2)] : ours[Math.floor(rng() * ours.length)]); out.push({ pool: true, x: c.x + r(-0.3, 0.3), z: c.z + r(-0.3, 0.3), s: r(0.6, 0.9), rot: r(0, TAU) }); }
+  return (AFT.bodies = out);
+}
+// keep the flames going: real FIRES entries (they draw flames and smoke), plus a few big extra flames on each fire
+function aftBurn(dt) {
+  const on = aftFireOn(), h = m4Home();
+  for (const e of AFT.fl) if (!on || e.s.out) e.t = 0;   // FIRES removes entries with t < 0 on its next pass
+  AFT.fl = AFT.fl.filter(e => e.t > 0);
+  if (!on || pdist(h.x, h.z) > 140) return;
+  for (const s of aftFires()) {
+    if (s.out) continue;
+    let mine = AFT.fl.filter(e => e.s.i === s.i);
+    if (mine.length < 3) for (let k = mine.length; k < 3; k++) { const e = { x: s.x + rand(-1.2, 1.2), y: s.y, z: s.z + rand(-1.2, 1.2), t: 3, s }; FIRES.push(e); AFT.fl.push(e); }
+    for (const e of AFT.fl) if (e.s.i === s.i) { e.t = 3; e.s = s; }
+    if (pdist(s.x, s.z) < 100 && Math.random() < dt * 22) fxEmit({ x: s.x + rand(-1.3, 1.3), y: s.y + rand(0, 0.5), z: s.z + rand(-1.3, 1.3), vy: rand(2.5, 4.5), life: rand(0.5, 0.9), s0: 1.7, s1: 0.3, r: 255, g: rand(90, 170), b: 20, a: 1, tile: 'glow', add: true });
+  }
+  AFT.fT -= dt; if (AFT.fT < 0 && pdist(h.x, h.z) < 40) { AFT.fT = rand(1.2, 2.5); SFX.play('whoosh'); }
+}
+function aftThrow(s) {
+  const f = aftF(); AFT.water = false; f.fo = (f.fo || 0) | (1 << s.i); saveGame(); SFX.play('splash');
+  for (let i = 0; i < 26; i++) fxEmit({ x: s.x + rand(-1, 1), y: s.y + rand(0.2, 1), z: s.z + rand(-1, 1), vx: rand(-3, 3), vy: rand(1, 5), vz: rand(-3, 3), life: rand(0.5, 1), s0: 0.35, s1: 0.15, r: 220, g: 240, b: 255, a: 0.9, tile: 'drop', grav: 16 });
+  for (let i = 0; i < 6; i++) fxEmit({ x: s.x + rand(-0.8, 0.8), y: s.y + 0.4, z: s.z + rand(-0.8, 0.8), vy: rand(1.5, 3), life: 2.5, s0: 1, s1: 4, r: 225, g: 225, b: 225, a: 0.6 });
+  const n = aftLeft();
+  if (n > 0) { toast(ST(`¡Bien! Un fuego menos. Quedan ${n}.`, `Tốt! Bớt một đám cháy. Còn ${n}.`), `Good! One fire less. ${n} left.`, 'good'); objectiveChanged(); return; }
+  f.fx = 1; saveGame(); objectiveChanged();
+  stBanner('El fuego está apagado. Habla con ' + VECINA + '.', 'Lửa đã tắt. Nói chuyện với ' + VECINA + '.', 'The fire is out. Talk to ' + ST('Mrs. Paz', 'Mrs. Ngân') + '.');
+}
+EXTRA_IA.push(add => {
+  if (!stOn() || !aftFireOn() || aftF().s !== 2) return;
+  if (!AFT.water) { const j = aftJar(); if (j) add('x', j.x, j.z, 2.4, ST('Coger agua de la tinaja', 'Lấy nước ở chum'), 'Take water from the water jar', () => { AFT.water = true; SFX.play('splash'); toast(ST('Tienes un cubo de agua. ¡Echa el agua al fuego!', 'Bạn có một xô nước. Dội nước vào lửa đi!'), 'You have a bucket of water. Throw the water on the fire!'); objectiveChanged(); }, true, 3); return; }
+  for (const s of aftFires()) if (!s.out) add('x', s.x, s.z, s.h > 0 ? 4.4 : 3.2, ST('Echar agua al fuego', 'Dội nước vào lửa'), 'Throw water on the fire', () => aftThrow(s), true, 3);
+});
+const _storyObjectiveAF = storyObjective;
+storyObjective = function () {
+  if (stOn() && aftFireOn() && aftF().s === 2) {
+    const n = aftLeft();
+    if (!AFT.water) { const j = aftJar() || m4Home(); return { vi: ST(`Coge agua de la tinaja. Quedan ${n} fuegos.`, `Lấy nước ở chum. Còn ${n} đám cháy.`), en: `Take water from the water jar. ${n} fires left.`, t: { x: j.x, z: j.z }, story: true }; }
+    const s = aftNearest() || m4Home(); return { vi: ST('¡Echa el agua al fuego!', 'Dội nước vào lửa!'), en: 'Throw the water on the fire!', t: { x: s.x, z: s.z }, story: true };
+  }
+  return _storyObjectiveAF();
+};
+const AFT_FIGHT = () => [
+  [VECINA, ST('Gracias por apagar el fuego, Beni.', 'Cảm ơn cháu đã dập lửa, Bin.'), 'Thank you for putting out the fire, ' + ME + '.'],
+  [VECINA, ST('Tus hombres lucharon mucho. Mira: hay muertos por todas partes.', 'Người của cháu đã đánh nhau rất dữ. Nhìn kìa: xác chết ở khắp nơi.'), 'Your men fought hard. Look: there are dead men everywhere.'],
+  [VECINA, ST('Mataron a muchos Halcones. Pero Los Halcones eran más.', 'Họ giết được nhiều tên Diều Hâu. Nhưng bọn Diều Hâu đông hơn.'), 'They killed a lot of Hawks. But there were more Hawks.'],
+  [VECINA, ST('Después, quemaron la casa.', 'Sau đó, chúng đốt nhà.'), 'Then they set the house on fire.']
+];
+const _talkToAF = talkTo;
+talkTo = function (id) {
+  if (stOn() && id === 'vecina') {
+    const f = aftF();
+    if (f.m === 5 && f.s === 2 && !f.fx) { dialog([[VECINA, ST('¡Beni, primero el fuego! ¡Coge agua de la tinaja!', 'Bin, dập lửa trước đã! Lấy nước ở chum đi!'), ME + ', the fire first! Take water from the water jar!']]); return; }
+    if (f.m === 5 && f.s === 2 && f.fx) { const L = M5_VECINA(); PRE.pending = id; dialog([L[0], ...AFT_FIGHT(), ...L.slice(1)], () => stSet(3)); return; }
+  }
+  return _talkToAF(id);
+};
+const _questUpdateAF = questUpdate;
+questUpdate = function (dt) {
+  if (stOn()) {
+    const f = aftF();
+    // arriving home: the house is burning (old saves that were already past this point skip the fire)
+    if (f.m === 5 && f.s === 1 && !f.fx && NPCS.vecina) { const h = m4Home(); if (pdist(h.x, h.z) < 22) { AFT.water = false; stSet(2); stBanner('¡La casa está ardiendo! Coge agua de la tinaja y apaga el fuego.', 'Nhà đang cháy! Lấy nước ở chum và dập lửa đi.', 'The house is on fire! Take water from the water jar and put out the fire.'); } }
+    if (f.m === 5 && f.s > 2 && !f.fx) f.fx = 1;
+  }
+  _questUpdateAF(dt);
+  aftBurn(dt);
+};
+const _jobDrawAF = jobDraw;
+jobDraw = function (dt) {
+  _jobDrawAF(dt);
+  if (!stOn() || !aftBodiesOn()) return; const h = m4Home(); if (pdist(h.x, h.z) > 110) return;
+  // the water jars, burnt ground where a fire was, the blood and the dead
+  const jm = propMesh('jar');
+  for (const [lx, lz] of AFT.jars) { const p = m5W(lx, lz); m4trs(PR.m, p.x, groundY(p.x, p.z), p.z, 0, 0, 0, 2.3); R.draw(jm, MAT.prop, PR.m.slice()); }
+  for (const s of aftFires()) if (s.h === 0 && (s.out || !aftFireOn())) flatQuad(false, 'shadow', s.x, groundY(s.x, s.z) + 0.05, s.z, 4, 4, s.i, 20, 16, 12, 0.85);
+  for (const b of aftBodies()) {
+    if (b.pool) { flatQuad(false, 'shadow', b.x, groundY(b.x, b.z) + 0.04, b.z, b.s * 2, b.s * 2, b.rot, 120, 6, 10, 0.9); continue; }
+    if (!R.sphereVisible(b.x, b.y + 0.4, b.z, 1.5)) continue;
+    b.anim = 'lie'; b.pitch = -Math.PI / 2; poseActor(b, dt); b.y = groundY(b.x, b.z) + 0.18 * (b.sc || 1) + b.layer * 0.34; drawActor(b);
+  }
+};
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
