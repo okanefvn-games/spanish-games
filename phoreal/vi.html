@@ -16610,15 +16610,17 @@ const TQH = { on: false };
 const TQ_PAY = 150;
 // ---------- people ----------
 CAST.tqs0 = { f: 19, shirt: 0xd8402a, front: 0xf2c230, pants: 0x24262a, sleeve: 'long', collar: 0xf2c230, scale: 0.9, fat: 1.15 };
-CAST.tqs1 = { f: 17, shirt: 0x2f9a8a, pants: 0x24262a, sleeve: 'long', collar: 0xf4f4f0, scale: 0.86 };
+CAST.tqs1 = { f: 18, skirt: 0xff7ac0, shirt: 0xff9ac8, pants: 0x24262a, collar: 0xf4f4f0, scale: 0.95, hat: 'band', hatC: 0xffd23a };
+CAST.tqs1b = { f: 17, shirt: 0x2f9a8a, pants: 0x24262a, sleeve: 'long', collar: 0xf4f4f0, scale: 0.86 };
 CAST.tqs3 = { f: 16, shirt: 0x2f9a8a, pants: 0x24262a, sleeve: 'long', collar: 0xf4f4f0, scale: 0.87 };
 CAST.tqs2 = { f: 13, shirt: 0x2f9a8a, pants: 0x24262a, sleeve: 'long', collar: 0xf4f4f0, scale: 0.9, fat: 1.15 };
 CAST.tqd0 = { f: 10, shirt: 0xf2c230, front: 0xd8402a, pants: 0x3a3a44, fat: 1.25, belly: true, hat: 'cap', hatC: 0x24262a };
 CAST.tqd1 = { f: 2, shirt: 0xf4f4f0, pants: 0x5a4a3a, fat: 1.3, belly: true, collar: 0xd8402a };
 CAST.tqd2 = { f: 12, shirt: 0xff9ac8, pants: 0x24262a, sleeve: 'long', collar: 0x24262a, fat: 1.1 };
 // the boss is Andrew's Mum (a real person who works at a tẩm quất and asked to be in the game): ordinary, friendly lines only
-const TQ_STAFF = [['La madre de Andrew', 'Mẹ của Andrew'], ['Lupe', 'Chị Hạnh'], ['Nieves', 'Chị Trang']];
-const TQ_STAFF_EN = ["Andrew's Mum", 'Lupe', 'Hạnh', 'Trang'];
+// O's friends at the main tent: Andrew's Mum (the boss), Sam in a dress, and Sam's Mum. Real people: ordinary lines only, never in the sexual content.
+const TQ_STAFF = [['La madre de Andrew', 'Mẹ của Andrew'], ['Sam con vestido', 'Sam mặc váy'], ['La madre de Sam', 'Mẹ của Sam']];
+const TQ_STAFF_EN = ["Andrew's Mum", 'Sam in a dress', "Sam's Mum"];
 const TQ_STAFF2 = [['Rocío', 'Chị Loan'], ['Amparo', 'Chị Vy'], ['Lola', 'Chị Ngọc'], ['Marga', 'Chị Yến'], ['Elena', 'Chị Hương'], ['Sara', 'Chị Nhung'], ['Inma', 'Chị Thủy']];
 const TQ_DEBTOR = () => ST('El cliente', 'Ông khách');
 UG.none = { range: 1, burst: 0, gap: [9, 9], dmg: 0, udmg: 0, acc: 0, mesh: 'none' };
@@ -16711,11 +16713,11 @@ const _initCastTQ = initCast;
 initCast = function () {
   _initCastTQ.apply(this, arguments);
   if (!TQ.s) return; const anims = ['hips', 'wave', 'idle'];
-  TQ_STAFF.forEach((nm, i) => { const p = tqW(-2.6 + i * 2.6, TQ_D / 2 + 2.6 + (i === 1 ? 0.8 : 0)), n = addNPC('tq' + i, 'tqs' + i, ST(nm[0], nm[1]), { x: p.x, z: p.z, yaw: TQ.s.yaw }, anims[i]); n.en = i ? ST(nm[0], nm[1]) : TQ_STAFF_EN[0]; n.tqSi = 0; });
+  TQ_STAFF.forEach((nm, i) => { const p = tqW(-2.6 + i * 2.6, TQ_D / 2 + 2.6 + (i === 1 ? 0.8 : 0)), n = addNPC('tq' + i, 'tqs' + i, ST(nm[0], nm[1]), { x: p.x, z: p.z, yaw: TQ.s.yaw }, anims[i]); n.en = TQ_STAFF_EN[i]; n.tqSi = 0; });
   // the other tents: two women at each door (the first one gives the job)
   TQ.sites.forEach((s, si) => { if (!si) return; for (let k = 0; k < 2; k++) {
     const nm = TQ_STAFF2[(si * 2 + k) % TQ_STAFF2.length], p = tqW(k ? 2.4 : -2.4, TQ_D / 2 + 2.6, s), id = 'tq' + si + '_' + k;
-    const n = addNPC(id, ['tqs1', 'tqs2', 'tqs3'][(si + k) % 3], ST(nm[0], nm[1]), { x: p.x, z: p.z, yaw: s.yaw }, k ? 'wave' : 'hips'); n.en = ST(nm[0], nm[1]); n.tqSi = si; } });
+    const n = addNPC(id, ['tqs1b', 'tqs2', 'tqs3'][(si + k) % 3], ST(nm[0], nm[1]), { x: p.x, z: p.z, yaw: s.yaw }, k ? 'wave' : 'hips'); n.en = ST(nm[0], nm[1]); n.tqSi = si; } });
   TQ.cur = null; TQ.view = null; TQ.key = '';
   tqTaxiCast();
 };
@@ -16746,7 +16748,9 @@ const TQ_ASK = id => { const n = tqName(id || 'tq0', 0); return [
   [n, ST('Cuidado: a veces lleva una pistola.', 'Cẩn thận: đôi khi ông ấy có súng.'), 'Careful: sometimes he carries a gun.']]; };
 const tqName = (id, i) => NPCS[id] ? NPCS[id].name : ST(TQ_STAFF[i][0], TQ_STAFF[i][1]);
 const TQ_WAIT = id => [[tqName(id, 0), ST('¿Tienes el dinero? Busca al hombre de la luz verde.', 'Em lấy được tiền chưa? Tìm ông có đèn xanh đi.'), 'Do you have the money? Look for the man with the green light.']];
-const TQ_HI = id => [[tqName(id, 2), ST('¿Un masaje? Entra en la tienda.', 'Xoa bóp không em? Vào trong đi.'), 'A massage? Come into the tent.']];
+const TQ_HI = id => id === 'tq1' ? [[tqName(id, 1), ST('¡Hola! ¿Te gusta mi vestido?', 'Chào em! Em thấy váy của anh đẹp không?'), 'Hi! Do you like my dress?']]
+  : id === 'tq2' ? [[tqName(id, 2), ST('Hola. Hoy hace calor, ¿verdad?', 'Chào em. Hôm nay trời nóng nhỉ?'), "Hello. It's hot today, isn't it?"]]
+  : [[tqName(id, 2), ST('¿Un masaje? Entra en la tienda.', 'Xoa bóp không em? Vào trong đi.'), 'A massage? Come into the tent.']];
 const _talkToTQ = talkTo;
 talkTo = function (id) {
   if (/^tq(\d+_)?\d$/.test(id)) {
@@ -17085,7 +17089,7 @@ EXTRA_IA.push(add => {
 // every target-language sentence in this module, for the word check
 function tqTexts() {
   const out = [];
-  for (const l of TQ_ASK().concat(TQ_WAIT('tq1'), TQ_HI('tq2'))) out.push(l[1]);
+  for (const l of TQ_ASK().concat(TQ_WAIT('tq1'), TQ_HI('tq1'), TQ_HI('tq2'), TQ_HI('tq3_1'))) out.push(l[1]);
   const j = JOBS.find(o => o.id === 'tqtaxi'); if (j) out.push(j.title[0], j.offer[0][1], j.obj[0], j.win[1]);
   out.push(ST('Masaje tẩm quất', 'Tẩm quất'), SIGNS[TQ_SIGN].vi, SIGNS[TQ_SIGN].sub);
   for (const k of ['hunt', 'drive', 'bag', 'got']) for (const a of [0, 1]) for (const sn of [0, 1]) { const v0 = TQ.view; TQ.view = { ph: k, armed: a, seen: sn, x: 0, z: 0 }; out.push(tqObj()[0]); TQ.view = v0; }
@@ -17093,7 +17097,13 @@ function tqTexts() {
   return out;
 }
 // ---------- words ----------
+const TQ_BASE = new Set(Object.keys(DICT));
 { const raw = STV ? `
+nhỉ|isn't it?, right? (end of a sentence)|Đặt cuối câu khi muốn người kia đồng ý.
+sam|Sam (a name)|Tên một người nói tiếng Anh.
+mẹ của sam|Sam's Mum|Làm ở tiệm tẩm quất. Con trai cô tên là Sam.
+sam mặc váy|Sam in a dress|Sam đang mặc một cái váy.
+váy|dress, skirt|Quần áo của phụ nữ, không có hai ống quần.
 cắm sừng|to cheat on (someone)|Có người yêu khác, phản bội người yêu mình.
 sừng|horn|Bò và dê có sừng trên đầu.
 ngoại tình|to have an affair|Có người tình khi đã có vợ hoặc chồng.
@@ -17179,6 +17189,11 @@ sướng|(feeling) great, pleasure|Rất thích, rất khoái.
 người tình|lover|Người mình yêu, thường là bí mật.
 ông say|the drunk man|Người đàn ông uống quá nhiều rượu bia.
 ` : `
+sam|Sam (a name)|Un nombre de persona en inglés.
+la madre de sam|Sam's Mum|Trabaja en el tẩm quất. Su hijo se llama Sam.
+sam con vestido|Sam in a dress|Sam lleva un vestido.
+vestido|dress|Ropa de una pieza, con falda.
+
 ponerle los cuernos|to cheat on (someone)|Tener sexo con otra persona en secreto.
 ponerle|to put (on him/her)|Del verbo poner.
 cuernos|horns|Los tienen los toros. "Poner los cuernos": tener otra pareja en secreto.
@@ -17305,6 +17320,10 @@ coger|to take; (Mexico, Argentina) to have sex|En España: tomar. En México y A
 estar bueno|to be hot, attractive (slang)|Ser muy atractivo.
 estar buena|to be hot, attractive (slang)|Ser muy atractiva.
 ` ; raw.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = w.normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; }); }
+// the massage words stay inside the tent: they still gloss when tapped, but they are hidden from
+// every random pool of wrong answers (Object.keys/values skip them), so they never turn up in other quizzes
+{ const ks = new Set(); for (const q of TQ_QS) for (const t of [q[0], q[2], q[3], q[4], q[5]]) for (const m of glossHTML(t).matchAll(/data-k="([^"]+)"/g)) ks.add(m[1]);
+  for (const k of ks) if (DICT[k] && !TQ_BASE.has(k)) Object.defineProperty(DICT, k, { value: DICT[k], enumerable: false, writable: true, configurable: true }); }
 // tests only: a page opened with window.__TEST set can look inside
 if (window.__TEST) window.__TQEV = s => eval(s);
 // ===================== LANGUAGE FIXES (Dec 2026) =====================
