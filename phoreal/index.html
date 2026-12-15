@@ -21926,6 +21926,29 @@ EXTRA_IA.push(add => {
       if (m.rg) damDraw(damRingMesh(), a.x, a.y + 0.3, a.z, a.yaw, m.rp || 0, m.rr || 0);
       else if (m.lf) damDraw(damChairMesh(), a.x, a.y + 0.05, a.z, a.yaw); } }; }
 { const _ip = initPlayer; initPlayer = function () { P.ring = null; P.lift = null; return _ip.apply(this, arguments); }; }
+// ===================== WALKING OUT OF A SHOP OR HOUSE DOOR TAKES YOU OUTSIDE (NO 300 M FALL) =====================
+// The rooms are floors floating at y = RY with a gap in the front wall for the door. Walking through that gap used to
+// drop you off the floor and you fell to your death. Now walking out of the door leaves the room, as if you pressed
+// "Go outside", you never fall while inside, and you land on your feet outside with no fall damage.
+const _leaveRoomDS = leaveRoom;
+leaveRoom = function () {
+  const r = INSIDE; if (!r || r.leaving) return; r.leaving = true; P.vy = 0; P.air = false;
+  _leaveRoomDS.apply(this, arguments);
+  setTimeout(() => { if (!INSIDE) { P.vy = 0; P.air = false; P.y = groundY(P.x, P.z); } }, 430);
+};
+const _updatePlayerDS = updatePlayer;
+updatePlayer = function (dt) {
+  const r = INSIDE;
+  if (!r) return _updatePlayerDS(dt);
+  _updatePlayerDS(dt);
+  if (INSIDE !== r) return;
+  const R0 = ROOMS[r.kind]; if (!R0) return;
+  const hw = R0.W / 2, hd = R0.D / 2;
+  // through the door (or over any wall): go outside
+  if (!r.leaving && (P.z > R0.cz + hd + 0.25 || Math.abs(P.x - R0.cx) > hw + 0.6 || P.z < R0.cz - hd - 0.6)) leaveRoom();
+  // never fall while inside: stay on the room's floor
+  if (P.y < RY - 0.5 || r.leaving) { P.x = clamp(P.x, R0.cx - hw - 0.5, R0.cx + hw + 0.5); P.z = clamp(P.z, R0.cz - hd - 0.5, R0.cz + hd + 0.5); if (P.y < RY) P.y = RY; P.vy = Math.max(0, P.vy); P.air = false; }
+};
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
