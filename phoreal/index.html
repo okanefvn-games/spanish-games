@@ -7253,7 +7253,7 @@ function updateDrive(dt) {
   else if (P.driftT) { const t = P.driftT; P.driftT = 0; if (t > 1.5) { const n = Math.min(20, Math.floor(t * 2)); addCoins(n); toast(`¡Derrape de ${t.toFixed(1)} segundos! +${n} monedas`, `Drift for ${t.toFixed(1)} seconds! +${n} coins`); jobEvent('drift', t); } }
   if (!v.air) { const tgt = want && Math.abs(v.v) > 2.5 ? 0.52 + Math.sin(G.time * 3.1) * 0.05 : 0; v.wh = (v.wh || 0) + (tgt - (v.wh || 0)) * Math.min(1, dt * (want ? 5 : 8)); if (v.wh < 0.005) v.wh = 0; }
   if (v.wh > 0.3) { st *= 0.6; if (!v.air) v.whT = (v.whT || 0) + dt; if (Math.random() < dt * 10) puff(v.x - Math.sin(v.yaw) * d.len * 0.4, v.y + 0.05, v.z - Math.cos(v.yaw) * d.len * 0.4, 1, [190, 180, 160], 0.6); tutEvent('wheelie'); }
-  else if (v.whT) { const t = v.whT; v.whT = 0; if (t > 2) { const n = Math.min(20, Math.floor(t)); addCoins(n); toast(`¡Caballito de ${t.toFixed(1)} segundos! +${n} monedas`, `Wheelie for ${t.toFixed(1)} seconds! +${n} coins`); jobEvent('wheelie', t); } }
+  else if (v.whT) { const t = v.whT; v.whT = 0; if (t > 2) { toast(`¡Caballito de ${t.toFixed(1)} segundos!`, `Wheelie for ${t.toFixed(1)} seconds!`); jobEvent('wheelie', t); } }
   // let go of a wheelie at speed and the bike hops
   if (!want && P.whWas && !v.air && Math.abs(v.v) > 7 && v.wh > 0.25) { v.air = true; v.airT = 0; v.vy = 5.4; SFX.play('jump'); }
   P.whWas = want;
@@ -21949,6 +21949,705 @@ updatePlayer = function (dt) {
   // never fall while inside: stay on the room's floor
   if (P.y < RY - 0.5 || r.leaving) { P.x = clamp(P.x, R0.cx - hw - 0.5, R0.cx + hw + 0.5); P.z = clamp(P.z, R0.cz - hd - 0.5, R0.cz + hd + 0.5); if (P.y < RY) P.y = RY; P.vy = Math.max(0, P.vy); P.air = false; }
 };
+// ===================== THE BANK: MONEY WORDS FOR COINS, CUSTOMER PUZZLES, MR BEN'S CHOICES, AND BANK ROBBERIES =====================
+// (Dec 15, O: "remove gaining coins from doing a wheelie. You can gain coins by going to the bank and answering questions on
+// vocabulary relating to finance/banking/economics/business", puzzles where you read about a customer and go and talk to the
+// customers to find them, and puzzles where you read about Mr Ben and choose the right options for him. "You should also be
+// able to rob banks, but an overwhelming number of police are there when you get out".)
+// A white bank with columns in Puerto Nube, near the market. Inside: Sofía at the counter (Chị Thu in vi), four customers and
+// Mr Ben at his desk. Everything here is per-player except the police, which the host makes (guests ask the host with 'bkrob').
+const BK = { s: null, hw: 8, hd: 6, H: 5.2, dw: 1.6, puz: null, rob: 0, robT: -1e9, quizN: 0 };
+const BK_PAY = { quiz: 40, puz: 40, puzLate: 20, ben: 50 };
+const bkW = (lx, lz) => { const s = BK.s, c = Math.cos(s.yaw), n = Math.sin(s.yaw); return { x: s.x + lx * c + lz * n, z: s.z - lx * n + lz * c }; };
+const bkL = (x, z) => { const s = BK.s, c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = x - s.x, dz = z - s.z; return { x: c * dx - n * dz, z: n * dx + c * dz }; };
+const bkYaw = (lx, lz) => { const s = BK.s, c = Math.cos(s.yaw), n = Math.sin(s.yaw); return Math.atan2(lx * c + lz * n, -lx * n + lz * c); };
+const bkInside = (x, z, m = 0) => { if (!BK.s) return false; const l = bkL(x, z); return Math.abs(l.x) < BK.hw + m && Math.abs(l.z) < BK.hd + m; };
+
+// ---------- words ----------
+const BK_DEFS = ST(
+`cuenta|account|un lugar en el banco para guardar tu dinero
+cuentas|accounts|lugares en el banco para guardar dinero
+préstamo|loan|dinero que el banco te da y luego devuelves
+préstamos|loans|dinero que el banco te da y luego devuelves
+ahorrar|to save (money)|guardar dinero para el futuro
+ahorro|I save|de ahorrar: guardar dinero para el futuro
+ahorra|he/she saves|de ahorrar: guardar dinero para el futuro
+ahorros|savings|el dinero que guardas
+tarjeta|card (bank card)|un plástico pequeño para pagar
+efectivo|cash|dinero en billetes y monedas
+billete|banknote|dinero de papel
+billetes|banknotes|dinero de papel
+moneda|coin; currency|dinero de metal, o el dinero de un país
+monedas|coins|dinero de metal
+cajero|cash machine, ATM|una máquina en la calle para sacar dinero
+cajera|cashier, bank clerk (woman)|la mujer que trabaja en la caja del banco
+sacar|to take out, to withdraw|coger dinero de tu cuenta
+saco|I take out|de sacar: coger dinero de tu cuenta
+ingresar|to pay in, to deposit|poner dinero en tu cuenta
+sueldo|salary, wages|el dinero que ganas cada mes en tu trabajo
+interés|interest (on money)|dinero extra que pagas por un préstamo, o que ganas al ahorrar
+deuda|debt|dinero que debes a otra persona
+factura|bill|un papel que dice cuánto debes pagar
+facturas|bills|papeles que dicen cuánto debes pagar
+transferencia|bank transfer|enviar dinero de una cuenta a otra
+cambio|exchange rate; change|dar una moneda y recibir otra
+cambiar|to change, to exchange|dar una cosa y recibir otra
+precio|price|lo que cuesta una cosa
+caro|expensive|que cuesta mucho dinero
+cara|expensive|que cuesta mucho dinero
+ganar|to earn; to win|recibir dinero por tu trabajo
+gano|I earn|de ganar: recibir dinero por tu trabajo
+gana|he/she earns|de ganar: recibir dinero por tu trabajo
+gastar|to spend|usar dinero para comprar cosas
+gasto|I spend|de gastar: usar dinero para comprar cosas
+empresa|company, firm|un negocio con trabajadores
+negocio|business|una actividad para ganar dinero
+jefe|boss|la persona que manda en el trabajo
+cliente|customer|una persona que compra o usa un servicio
+clientes|customers|personas que compran o usan un servicio
+clienta|customer (woman)|una mujer que compra o usa un servicio
+riesgo|risk|la posibilidad de perder algo
+acciones|shares, stocks|partes pequeñas de una empresa que puedes comprar
+impuestos|taxes|dinero que pagas al gobierno
+firma|signature|tu nombre escrito a mano
+contraseña|password, PIN|una palabra o un número secreto
+comisión|fee, bank charge|dinero que el banco cobra por un servicio
+comisiones|fees, bank charges|dinero que el banco cobra por un servicio
+pobre|poor|que tiene muy poco dinero
+rico|rich|que tiene mucho dinero
+vender|to sell|dar una cosa y recibir dinero
+inflación|inflation|cuando los precios suben mucho
+economía|economy|el dinero y el trabajo de un país
+beneficio|profit|el dinero que gana una empresa después de pagar todo
+beneficios|profits|el dinero que gana una empresa después de pagar todo
+presupuesto|budget|un plan para tu dinero
+abrir|to open|lo contrario de cerrar
+pedir|to ask for|decir que quieres algo
+pagar|to pay|dar dinero por una cosa
+pago|payment|dinero que das por una cosa
+automático|automatic|que funciona solo
+cancelar|to cancel, to block|decir que una cosa ya no vale
+nueva|new|que no es vieja
+nuevo|new|que no es viejo
+viajo|I travel, I'm going|de viajar: ir a otro país o ciudad
+viaja|travels, is going|de viajar: ir a otro país o ciudad
+viaje|trip|cuando vas a otro lugar
+japón|Japan|un país de Asia
+francia|France|un país de Europa
+yenes|yen (money of Japan)|el dinero de Japón
+yen|yen (money of Japan)|el dinero de Japón
+euros|euros|el dinero de muchos países de Europa
+euro|euro|el dinero de muchos países de Europa
+dólares|dollars|el dinero de Estados Unidos
+dólar|dollar|el dinero de Estados Unidos
+pesos|pesos|el dinero de México y otros países
+setenta|seventy|el número 70
+nietos|grandchildren|los hijos de tus hijos
+guardar|to keep, to put aside|poner algo en un lugar seguro
+riesgo|risk|la posibilidad de perder algo
+llevar|to carry|tener algo contigo cuando vas a un lugar
+cafetería|café|un lugar para tomar café
+diez mil|ten thousand|el número 10.000
+mil|thousand|el número 1000
+dos mil|two thousand|el número 2000
+ocho mil|eight thousand|el número 8000
+doce mil|twelve thousand|el número 12.000
+doscientos|two hundred|el número 200
+mil doscientos|one thousand two hundred|el número 1200
+cien|a hundred|el número 100
+cuánto|how much|qué cantidad
+falta|is missing, is still needed|de faltar: no tener todo lo que necesitas
+olvido|I forget|de olvidar: no recordar
+olvida|he/she forgets|de olvidar: no recordar
+luz|electricity; light|lo que usas para ver de noche, y la electricidad de la casa
+agua|water|lo que bebes cuando tienes sed
+teléfono|telephone|un aparato para llamar a otras personas
+extra|extra|más de lo normal
+esperar|to wait|estar en un lugar hasta que algo pasa
+pronto|soon|en poco tiempo
+perdí|I lost|de perder: no saber dónde está una cosa
+perdió|he/she lost|de perder: no saber dónde está una cosa
+miedo|fear|lo que sientes cuando algo es peligroso
+alguien|someone|una persona
+usarla|use it|de usar: trabajar con una cosa
+primero|first|antes que todo
+después|afterwards|más tarde
+estudia|studies|de estudiar: aprender en la escuela
+universidad|university|la escuela para estudiar después del colegio
+enviar|to send|mandar una cosa a otro lugar
+carta|letter|un papel escrito que mandas a otra persona
+correo|post, mail|el servicio que lleva cartas
+usan|they use|de usar
+oro|gold|un metal amarillo y caro
+años|years|un año tiene doce meses
+coche|car|un vehículo con cuatro ruedas
+casa|house|el lugar donde vives
+perro|dog|un animal que vive con las personas
+hijos|children (sons and daughters)|tus niños
+hija|daughter|tu niña
+campo|countryside|el lugar fuera de la ciudad, con árboles y animales
+tienda|shop|un lugar donde compras cosas
+madre|mother|tu mamá
+médico|doctor|una persona que cura a los enfermos
+médica|doctor (woman)|una mujer que cura a los enfermos
+profesor|teacher|la persona que enseña en la escuela
+profesora|teacher (woman)|la mujer que enseña en la escuela
+camarero|waiter|la persona que trae la comida en un restaurante
+camarera|waitress|la mujer que trae la comida en un restaurante
+agricultor|farmer|la persona que trabaja en el campo
+agricultora|farmer (woman)|la mujer que trabaja en el campo
+conductor|driver|la persona que lleva un coche o un autobús
+conductora|driver (woman)|la mujer que lleva un coche o un autobús
+autobús|bus|un vehículo grande para muchas personas
+cocinero|cook|la persona que hace la comida
+cocinera|cook (woman)|la mujer que hace la comida
+busco|I'm looking for|de buscar: querer encontrar algo
+persona|person|un hombre, una mujer o un niño
+quién|who|qué persona
+habla|talk!|de hablar: decir palabras
+atraco|robbery, hold-up|cuando alguien roba en un banco o en una tienda
+dispare|shoot (polite: don't shoot)|de disparar: usar un arma
+aquí tiene|here you are|lo que dices cuando das algo a una persona
+policía|police; police officer|las personas que cuidan la ciudad
+rodea|surrounds|de rodear: estar alrededor de algo
+alarma|alarm|un ruido fuerte que dice: ¡peligro!
+mejor|best, better|más bueno
+puede|can|de poder
+puedo|I can|de poder
+debe|must, should|de deber: tener que hacer algo
+necesita|needs|de necesitar: no poder estar sin algo
+necesito|I need|de necesitar: no poder estar sin algo
+prefiere|prefers|de preferir: gustar más
+dice|says|de decir
+le gusta|he/she likes it|de gustar
+mucho|a lot|en gran cantidad
+poco|a little|no mucho
+quiere|wants|de querer
+quiero|I want|de querer
+sí|yes|lo contrario de no
+señor|Mr, sir|un hombre (palabra educada)
+ben|Ben|un nombre de hombre
+ayudarle|help you (polite)|de ayudar: hacer algo bueno por otra persona
+siguiente|next|el que viene después
+otra vez|again|una vez más
+palabras|words|lo que dices o escribes
+dinero|money|lo que usas para comprar cosas
+esta|this|la que está cerca
+banco|bank|donde guardas el dinero
+bancos|banks|lugares donde guardas el dinero
+váyase|go away (polite)|de irse: salir de un lugar
+pista|clue|una ayuda para encontrar la respuesta
+dímelo|tell me (it)|de decir: dime + lo
+decisiones|decisions|lo que eliges hacer
+claro|clear|fácil de entender
+devuelves|you give back|de devolver: dar otra vez una cosa a su dueño
+pido|I ask for|de pedir: decir que quieres algo
+futuro|future|el tiempo que viene
+plástico|plastic|un material ligero para hacer cosas
+máquina|machine|un aparato que hace un trabajo
+actividad|activity|algo que haces
+servicio|service|un trabajo que una persona o una empresa hace para ti
+posibilidad|possibility|cuando algo puede pasar
+gobierno|government|las personas que mandan en un país
+pagamos|we pay|de pagar: dar dinero por una cosa
+escrito|written|de escribir
+cobra|charges|de cobrar: pedir dinero por algo
+recibir|to receive|coger lo que te dan
+precios|prices|lo que cuestan las cosas
+es|is|de ser`,
+`tài khoản|bank account|chỗ để giữ tiền của bạn ở ngân hàng
+vay|to borrow|lấy tiền của người khác rồi trả lại sau
+vay tiền|borrow money, take a loan|lấy tiền của ngân hàng rồi trả lại sau
+khoản vay|loan|tiền bạn vay của ngân hàng
+tiết kiệm|to save (money)|giữ tiền lại để dùng sau
+thẻ|card (bank card)|miếng nhựa nhỏ để trả tiền
+tiền mặt|cash|tiền giấy và tiền xu
+tiền giấy|banknote|tiền làm bằng giấy
+tiền xu|coin|tiền làm bằng kim loại
+tiền tệ|currency|loại tiền của một nước
+cây ATM|cash machine, ATM|máy ở ngoài đường để rút tiền
+atm|cash machine, ATM|máy để rút tiền
+rút tiền|to withdraw money|lấy tiền ra từ tài khoản
+rút|to take out|lấy ra
+gửi tiền|to deposit, to pay in|đưa tiền vào tài khoản
+lương|salary, wages|tiền bạn nhận mỗi tháng khi đi làm
+lãi|interest (on money)|tiền thêm khi bạn vay hoặc gửi tiết kiệm
+nợ|debt; to owe|tiền bạn phải trả cho người khác
+hóa đơn|bill|tờ giấy nói bạn phải trả bao nhiêu
+chuyển khoản|bank transfer|gửi tiền từ tài khoản này sang tài khoản khác
+đổi tiền|to change money|đưa một loại tiền, nhận loại tiền khác
+giá|price|một thứ đáng bao nhiêu tiền
+đắt|expensive|cần nhiều tiền
+kiếm|to earn; to look for|nhận tiền khi làm việc; đi tìm
+kiếm tiền|to earn money|nhận tiền khi làm việc
+tiêu|to spend|dùng tiền để mua đồ
+tiêu hết|spend it all|dùng hết tiền
+công ty|company|nơi nhiều người cùng làm việc để kiếm tiền
+kinh doanh|business; to do business|mua bán để kiếm tiền
+sếp|boss|người chỉ đạo ở chỗ làm
+khách hàng|customer|người mua hoặc dùng dịch vụ
+rủi ro|risk|có thể bị mất
+cổ phiếu|shares, stocks|một phần nhỏ của công ty mà bạn mua được
+thuế|tax|tiền trả cho nhà nước
+đóng thuế|to pay tax|trả tiền thuế cho nhà nước
+chữ ký|signature|tên bạn viết bằng tay
+mật khẩu|password, PIN|số hay chữ bí mật
+phí|fee, bank charge|tiền ngân hàng lấy khi làm dịch vụ
+mất phí|cost a fee|phải trả phí
+nghèo|poor|có rất ít tiền
+giàu|rich|có rất nhiều tiền
+bán|to sell|đưa đồ cho người khác để lấy tiền
+lạm phát|inflation|khi giá cả tăng nhiều
+kinh tế|economy|tiền và việc làm của một nước
+lợi nhuận|profit|tiền công ty còn lại sau khi trả hết
+ngân sách|budget|kế hoạch tiêu tiền
+ngân hàng|bank|nơi giữ tiền và cho vay tiền
+mở|to open|làm cho không đóng
+trả|to pay; to give back|đưa tiền cho người khác
+tự động|automatic|tự làm, không cần người
+trả tiền tự động|automatic payment|ngân hàng tự trả tiền cho bạn mỗi tháng
+khóa|to lock, to block|làm cho không dùng được
+khóa thẻ|block the card|làm cho thẻ không dùng được nữa
+mới|new|không cũ
+đi nhật|go to Japan|đến nước Nhật
+nhật|Japan|nước Nhật Bản, ở châu Á
+pháp|France|một nước ở châu Âu
+yên|yen (money of Japan)|tiền của Nhật
+yên nhật|Japanese yen|tiền của Nhật
+euro|euro|tiền của nhiều nước ở châu Âu
+đô la|dollar|tiền của Mỹ
+đồng|đồng (money of Vietnam)|tiền của Việt Nam
+bảy mươi|seventy|số 70
+cháu|grandchild|con của con bạn
+các cháu|the grandchildren|những đứa con của con bạn
+để dành|to put aside|giữ lại để dùng sau
+mang|to carry|cầm theo khi đi
+quán cà phê|café|nơi bán cà phê
+triệu|million|một nghìn nghìn
+hai trăm|two hundred|số 200
+năm mươi|fifty|số 50
+một trăm năm mươi|one hundred and fifty|số 150
+hai trăm năm mươi|two hundred and fifty|số 250
+hai mươi bốn|twenty-four|số 24
+mười hai|twelve|số 12
+thiếu|to lack, to be short|không có đủ
+bao nhiêu|how much, how many|số lượng là mấy
+hay quên|often forget|thường không nhớ
+quên|to forget|không nhớ
+điện|electricity|cái làm đèn sáng
+tiền điện|electricity bill|tiền trả cho điện
+tiền nước|water bill|tiền trả cho nước
+tiền điện thoại|phone bill|tiền trả cho điện thoại
+mỗi tháng|every month|tháng nào cũng
+thêm|extra, more|nhiều hơn
+chờ|to wait|ở lại cho đến khi có việc gì
+sớm|soon, early|không lâu nữa
+bị mất|to lose (something)|không còn, không tìm thấy
+sợ|to be afraid|thấy lo, thấy nguy hiểm
+có người|someone|một người nào đó
+dùng|to use|làm việc với một cái gì
+trước|first, before|làm đầu tiên
+sau đó|after that|rồi đến
+con gái|daughter|con là con gái
+đại học|university|trường học sau cấp ba
+gửi thư|send a letter|gửi giấy viết qua bưu điện
+qua bưu điện|by post|gửi ở bưu điện
+vàng|gold|kim loại màu vàng, rất đắt
+ô tô|car|xe có bốn bánh
+mua nhà|buy a house|trả tiền để có nhà
+nhà|house|nơi bạn sống
+du lịch|to travel|đi chơi ở nơi khác
+đi du lịch|go travelling|đi chơi ở nơi khác
+con chó|dog|con vật sống với người
+hai con|two children|hai đứa con
+nông thôn|countryside|nơi ngoài thành phố, có ruộng
+cửa hàng|shop|nơi bán đồ
+mẹ|mother|người sinh ra bạn
+bác sĩ|doctor|người chữa bệnh
+giáo viên|teacher|người dạy học
+phục vụ bàn|waiter, waitress|người mang đồ ăn ở nhà hàng
+nông dân|farmer|người làm ruộng
+tài xế|driver|người lái xe
+xe buýt|bus|xe lớn chở nhiều người
+đầu bếp|cook, chef|người nấu ăn
+đang tìm|am looking for|đi tìm bây giờ
+người này|this person|người ở đây
+đó là ai|who is it|người đó là ai
+cướp|robbery; to rob|lấy đồ của người khác bằng sức mạnh
+đừng bắn|don't shoot|không dùng súng
+tiền đây|here's the money|tôi đưa tiền cho bạn
+công an|police|người giữ trật tự
+vây|to surround|đứng xung quanh
+báo động|alarm|tiếng kêu to báo nguy hiểm
+tốt nhất|best|tốt hơn tất cả
+cần|to need|phải có
+phải|must|cần làm
+thích|to like|thấy vui với cái gì
+nói|to say|dùng lời
+ông|Mr; you (to an old man)|người đàn ông lớn tuổi
+ben|Ben|tên một người đàn ông
+giúp|to help|làm việc tốt cho người khác
+lần nữa|again|thêm một lần
+từ|word|chữ có nghĩa
+tiền|money|cái để mua đồ
+sẽ|will|việc ở tương lai
+ngày mai|tomorrow|ngày sau hôm nay
+hôm qua|yesterday|ngày trước hôm nay
+hôm nay|today|ngày bây giờ
+chợ|market|nơi mua bán đồ
+học|to study|đọc sách, nghe thầy để biết
+xin chào|hello|lời chào
+lựa chọn|choice|cái bạn chọn
+nhựa|plastic|chất nhẹ để làm đồ
+khoản|sum, item (of money)|một phần tiền
+khoản nợ|a debt|tiền bạn phải trả lại
+số tiền|amount of money|bao nhiêu tiền
+năm|year; five|mười hai tháng; số 5`);
+BK_DEFS.split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = (w || '').normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (w && e && DICT[k] && !DICT[k].vi && v) DICT[k].vi = v; });
+
+// the bank words quiz: word | English | simple definition | a sentence with the word | the sentence in English
+const BK_WORDS = ST(
+`cuenta|account|Un lugar en el banco para guardar tu dinero.|Quiero abrir una cuenta en el banco.|I want to open an account at the bank.
+préstamo|loan|Dinero que el banco te da y luego devuelves.|Pido un préstamo para comprar una casa.|I'm asking for a loan to buy a house.
+ahorrar|to save (money)|Guardar dinero para el futuro.|Quiero ahorrar dinero para el verano.|I want to save money for the summer.
+tarjeta|card|Un plástico pequeño para pagar.|Pago con tarjeta en la tienda.|I pay by card in the shop.
+efectivo|cash|Dinero en billetes y monedas.|No tengo efectivo, ¿puedo pagar con tarjeta?|I have no cash, can I pay by card?
+billete|banknote|Dinero de papel.|Tengo un billete de veinte euros.|I have a twenty-euro note.
+moneda|currency; coin|Dinero de metal, o el dinero de un país.|El yen es la moneda de Japón.|The yen is the currency of Japan.
+cajero|cash machine|Una máquina en la calle para sacar dinero.|Saco dinero del cajero.|I take money out of the cash machine.
+sueldo|salary|El dinero que ganas cada mes en tu trabajo.|Mi sueldo llega el día uno.|My salary arrives on the first.
+interés|interest|Dinero extra que pagas por un préstamo, o que ganas al ahorrar.|El préstamo tiene un interés muy alto.|The loan has a very high interest rate.
+deuda|debt|Dinero que debes a otra persona.|Tengo una deuda con el banco.|I have a debt with the bank.
+factura|bill|Un papel que dice cuánto debes pagar.|La factura de la luz es muy cara.|The electricity bill is very expensive.
+transferencia|bank transfer|Enviar dinero de una cuenta a otra.|Hago una transferencia a mi hija.|I make a transfer to my daughter.
+precio|price|Lo que cuesta una cosa.|El precio del arroz sube.|The price of rice is going up.
+gastar|to spend|Usar dinero para comprar cosas.|No quiero gastar mucho este mes.|I don't want to spend much this month.
+empresa|company|Un negocio con trabajadores.|Mi empresa tiene cien trabajadores.|My company has a hundred workers.
+negocio|business|Una actividad para ganar dinero.|Mi madre tiene un negocio de café.|My mother has a coffee business.
+jefe|boss|La persona que manda en el trabajo.|Mi jefe es muy simpático.|My boss is very nice.
+cliente|customer|Una persona que compra o usa un servicio.|El banco tiene muchos clientes hoy.|The bank has a lot of customers today.
+riesgo|risk|La posibilidad de perder algo.|Las acciones tienen mucho riesgo.|Shares carry a lot of risk.
+acciones|shares|Partes pequeñas de una empresa que puedes comprar.|Compro acciones de una empresa de coches.|I'm buying shares in a car company.
+impuestos|taxes|Dinero que pagas al gobierno.|Todos pagamos impuestos.|We all pay taxes.
+ahorros|savings|El dinero que guardas.|Tengo mis ahorros en el banco.|I keep my savings in the bank.
+firma|signature|Tu nombre escrito a mano.|Necesito su firma aquí, por favor.|I need your signature here, please.
+contraseña|password|Una palabra o un número secreto.|No digas tu contraseña a nadie.|Don't tell anyone your password.
+comisión|fee|Dinero que el banco cobra por un servicio.|Esta cuenta no tiene comisión.|This account has no fee.
+vender|to sell|Dar una cosa y recibir dinero.|Quiero vender mi moto vieja.|I want to sell my old motorbike.
+inflación|inflation|Cuando los precios suben mucho.|Con la inflación, todo es más caro.|With inflation, everything is more expensive.
+economía|economy|El dinero y el trabajo de un país.|La economía del país va bien.|The country's economy is doing well.
+beneficio|profit|El dinero que gana una empresa después de pagar todo.|La tienda tiene un buen beneficio.|The shop makes a good profit.
+presupuesto|budget|Un plan para tu dinero.|Mi presupuesto para la comida es pequeño.|My food budget is small.
+rico|rich|Que tiene mucho dinero.|Mi tío es muy rico.|My uncle is very rich.
+pobre|poor|Que tiene muy poco dinero.|Esa familia es pobre.|That family is poor.`,
+`tài khoản|account|Chỗ để giữ tiền của bạn ở ngân hàng.|Tôi muốn mở tài khoản ở ngân hàng.|I want to open an account at the bank.
+vay tiền|borrow money|Lấy tiền của ngân hàng rồi trả lại sau.|Tôi vay tiền để mua nhà.|I'm borrowing money to buy a house.
+tiết kiệm|to save (money)|Giữ tiền lại để dùng sau.|Tôi muốn tiết kiệm tiền cho mùa hè.|I want to save money for the summer.
+thẻ|card|Miếng nhựa nhỏ để trả tiền.|Tôi trả bằng thẻ ở cửa hàng.|I pay by card in the shop.
+tiền mặt|cash|Tiền giấy và tiền xu.|Tôi không có tiền mặt, trả bằng thẻ được không?|I have no cash, can I pay by card?
+tiền tệ|currency|Loại tiền của một nước.|Yên là tiền tệ của Nhật.|The yen is the currency of Japan.
+cây ATM|cash machine|Máy ở ngoài đường để rút tiền.|Tôi rút tiền ở cây ATM.|I take money out at the cash machine.
+lương|salary|Tiền bạn nhận mỗi tháng khi đi làm.|Lương của tôi về ngày mùng một.|My salary arrives on the first.
+lãi|interest|Tiền thêm khi bạn vay hoặc gửi tiết kiệm.|Khoản vay này lãi rất cao.|This loan has very high interest.
+nợ|debt|Tiền bạn phải trả cho người khác.|Tôi còn nợ ngân hàng.|I still owe the bank.
+hóa đơn|bill|Tờ giấy nói bạn phải trả bao nhiêu.|Hóa đơn tiền điện rất đắt.|The electricity bill is very expensive.
+chuyển khoản|bank transfer|Gửi tiền từ tài khoản này sang tài khoản khác.|Tôi chuyển khoản cho con gái.|I make a transfer to my daughter.
+giá|price|Một thứ đáng bao nhiêu tiền.|Giá gạo đang tăng.|The price of rice is going up.
+tiêu|to spend|Dùng tiền để mua đồ.|Tháng này tôi không muốn tiêu nhiều.|I don't want to spend much this month.
+công ty|company|Nơi nhiều người cùng làm việc để kiếm tiền.|Công ty tôi có một trăm nhân viên.|My company has a hundred staff.
+kinh doanh|business|Mua bán để kiếm tiền.|Mẹ tôi kinh doanh cà phê.|My mother does business in coffee.
+sếp|boss|Người chỉ đạo ở chỗ làm.|Sếp của tôi rất tốt.|My boss is very nice.
+khách hàng|customer|Người mua hoặc dùng dịch vụ.|Hôm nay ngân hàng có nhiều khách hàng.|The bank has a lot of customers today.
+rủi ro|risk|Có thể bị mất.|Cổ phiếu có nhiều rủi ro.|Shares carry a lot of risk.
+cổ phiếu|shares|Một phần nhỏ của công ty mà bạn mua được.|Tôi mua cổ phiếu của một công ty ô tô.|I'm buying shares in a car company.
+thuế|tax|Tiền trả cho nhà nước.|Ai cũng phải đóng thuế.|Everyone has to pay tax.
+chữ ký|signature|Tên bạn viết bằng tay.|Tôi cần chữ ký của anh ở đây.|I need your signature here.
+mật khẩu|password|Số hay chữ bí mật.|Đừng nói mật khẩu cho ai.|Don't tell anyone your password.
+phí|fee|Tiền ngân hàng lấy khi làm dịch vụ.|Tài khoản này không mất phí.|This account has no fee.
+bán|to sell|Đưa đồ cho người khác để lấy tiền.|Tôi muốn bán xe máy cũ.|I want to sell my old motorbike.
+lạm phát|inflation|Khi giá cả tăng nhiều.|Vì lạm phát, cái gì cũng đắt hơn.|Because of inflation, everything is more expensive.
+kinh tế|economy|Tiền và việc làm của một nước.|Kinh tế đất nước đang tốt.|The country's economy is doing well.
+lợi nhuận|profit|Số tiền còn lại của công ty sau khi trả hết.|Cửa hàng có lợi nhuận tốt.|The shop makes a good profit.
+ngân sách|budget|Kế hoạch tiêu tiền.|Ngân sách ăn uống của tôi rất ít.|My food budget is very small.
+giàu|rich|Có rất nhiều tiền.|Chú tôi rất giàu.|My uncle is very rich.
+nghèo|poor|Có rất ít tiền.|Gia đình đó nghèo.|That family is poor.`).split('\n').map(l => { const [w, en, def, s, se] = l.split('|'); return { w, en, def, s, se }; });
+function bkQuizItems(n) {
+  const pool = shuffle(BK_WORDS.slice()).slice(0, n), others = w => shuffle(BK_WORDS.filter(o => o !== w));
+  return pool.map((w, i) => {
+    const k = i % 3, wr = others(w).slice(0, 3);
+    if (k === 0) return { type: 'word', prompt: w.w, answer: w.en, options: shuffle([w.en, ...wr.map(o => o.en)]), vi: w.s, en: w.se };
+    if (k === 1) return { type: 'def', prompt: w.def, answer: w.w, enWord: w.en, options: shuffle([w.w, ...wr.map(o => o.w)]), vi: w.s, en: w.se };
+    const re = new RegExp('(^|[^\\p{L}])' + w.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'iu'), m = w.s.match(re);
+    if (!m) return { type: 'word', prompt: w.w, answer: w.en, options: shuffle([w.en, ...wr.map(o => o.en)]), vi: w.s, en: w.se };
+    return { type: 'fill', prompt: w.s.replace(re, (a, b) => b + '___'), answer: w.w, options: shuffle([w.w, ...wr.map(o => o.w)]), vi: w.s, en: w.se };
+  });
+}
+
+// ---------- the people ----------
+CAST.bkTeller = { f: 9, swim: { top: 0x1f4f98, bot: 0x1f4f98, one: true, hip: 1.1, bust: 1.1 }, fat: 1.2, scale: 0.88, hat: 'band', hatC: 0xf2c230 };
+CAST.bkBen = { f: 4, shirt: 0x24262a, front: 0xf4f4f0, tie: 0x2f8f6e, pants: 0x24262a, sleeve: 'long', collar: 0xf4f4f0, fat: 1.18, belly: true, shoes: 0x0c0a08 };
+CAST.bkC0 = { f: 16, swim: { top: 0xe85a8a, bot: 0x24262a, hip: 1.15, bust: 1.1, belly: 0.5 }, fat: 1.25, scale: 0.88 };
+CAST.bkC1 = { f: 12, shirt: 0x3d7fd0, pants: 0x35507a, fat: 1.1, hat: 'cap', hatC: 0xf4f4f0 };
+CAST.bkC2 = { f: 23, swim: { top: 0xf2c230, bot: 0x7a5aa0, hip: 1.2, bust: 1.15, belly: 0.8 }, fat: 1.3, scale: 0.86, hat: 'non' };
+CAST.bkC3 = { f: 19, shirt: 0xe8e2d0, pants: 0x5a4a3a, sleeve: 'long', fat: 1.2, belly: true };
+const BK_TELLER = ST('Sofía', 'Chị Thu'), BK_BEN = ST('Señor Ben', 'Ông Ben');
+const BK_CUST = [{ id: 'bkC0', name: ST('Lola', 'Hằng'), f: true, at: [-5.2, -0.6, 0.5] }, { id: 'bkC1', name: ST('Hugo', 'Tuấn'), f: false, at: [-2.4, 1.8, 2.6] },
+  { id: 'bkC2', name: ST('Rosa', 'Thảo'), f: true, at: [1.8, 2.4, -2.8] }, { id: 'bkC3', name: ST('Mateo', 'Minh'), f: false, at: [-5.6, 3.4, 1.2] }];
+SPEAKER[BK_TELLER] = 'bkTeller'; SPEAKER[BK_BEN] = 'bkBen'; for (const c of BK_CUST) SPEAKER[c.name] = c.id;
+// what customers can be, want and have; the puzzle mixes them so that only one person fits two facts
+const BK_JOB = [['médico', 'médica', 'bác sĩ', 'a doctor'], ['profesor', 'profesora', 'giáo viên', 'a teacher'], ['camarero', 'camarera', 'phục vụ bàn', 'a waiter'],
+  ['agricultor', 'agricultora', 'nông dân', 'a farmer'], ['conductor de autobús', 'conductora de autobús', 'tài xế xe buýt', 'a bus driver'], ['cocinero', 'cocinera', 'đầu bếp', 'a cook']];
+const BK_WANT = [['abrir una cuenta', 'mở tài khoản', 'open an account'], ['pedir un préstamo', 'vay tiền', 'ask for a loan'], ['cambiar dinero', 'đổi tiền', 'change money'],
+  ['sacar dinero', 'rút tiền', 'take out money'], ['ingresar dinero', 'gửi tiền vào tài khoản', 'pay money in'], ['pagar una factura', 'trả hóa đơn', 'pay a bill'], ['hacer una transferencia', 'chuyển khoản', 'make a bank transfer']];
+const BK_HAS = [['Tengo dos hijos.', 'tiene dos hijos', 'có hai con', 'I have two children.', 'has two children'], ['Vivo en el campo.', 'vive en el campo', 'sống ở nông thôn', 'I live in the countryside.', 'lives in the countryside'],
+  ['Tengo una tienda.', 'tiene una tienda', 'có một cửa hàng', 'I have a shop.', 'has a shop'], ['Ahorro para un coche.', 'ahorra para un coche', 'tiết kiệm để mua ô tô', 'I am saving for a car.', 'is saving for a car'],
+  ['Mañana viajo a Japón.', 'mañana viaja a Japón', 'sẽ đi Nhật vào ngày mai', 'Tomorrow I am going to Japan.', 'is going to Japan tomorrow'], ['Tengo un perro.', 'tiene un perro', 'có một con chó', 'I have a dog.', 'has a dog'],
+  ['No tengo mucho dinero.', 'no tiene mucho dinero', 'không có nhiều tiền', 'I do not have much money.', 'does not have much money'], ['Vivo con mi madre.', 'vive con su madre', 'sống với mẹ', 'I live with my mother.', 'lives with their mother']];
+const bkCap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function bkFact(c, k) {   // [target language (3rd person), English (3rd person)]
+  const p = c.p;
+  if (k === 'job') { const j = BK_JOB[p.job]; return [ST('es ' + (c.f ? j[1] : j[0]), 'là ' + j[2]), 'is ' + j[3]]; }
+  if (k === 'want') { const w = BK_WANT[p.want]; return [ST('quiere ' + w[0], 'muốn ' + w[1]), 'wants to ' + w[2]]; }
+  const h = BK_HAS[p.has]; return [ST(h[1], h[2]), h[4]];
+}
+function bkSelf(c) {   // what a customer says about themselves
+  const p = c.p, j = BK_JOB[p.job], w = BK_WANT[p.want], h = BK_HAS[p.has];
+  return [[c.name, ST(`Hola, me llamo ${c.name}. Soy ${c.f ? j[1] : j[0]}.`, `Xin chào, tôi tên là ${c.name}. Tôi là ${j[2]}.`), `Hello, my name is ${c.name}. I am ${j[3]}.`],
+    [c.name, ST(`Quiero ${w[0]}. ${h[0]}`, `Tôi muốn ${w[1]}. Tôi ${h[2]}.`), `I want to ${w[2]}. ${h[3]}`]];
+}
+// a fresh set of facts for everyone, and the clue: two facts that only the right customer has
+function bkNewPuzzle() {
+  const R = (n, not = []) => { let v; do v = Math.floor(Math.random() * n); while (not.includes(v)); return v; };
+  const kinds = shuffle(['job', 'want', 'has']), k1 = kinds[0], k2 = kinds[1], k3 = kinds[2], N = { job: BK_JOB.length, want: BK_WANT.length, has: BK_HAS.length };
+  const t = Math.floor(Math.random() * BK_CUST.length), tp = { job: R(N.job), want: R(N.want), has: R(N.has) }, order = shuffle([0, 1, 2, 3].filter(i => i !== t));
+  BK_CUST[t].p = tp;
+  order.forEach((i, j) => { const p = {}; p[k3] = R(N[k3]);
+    if (j === 0) { p[k1] = tp[k1]; p[k2] = R(N[k2], [tp[k2]]); } else if (j === 1) { p[k2] = tp[k2]; p[k1] = R(N[k1], [tp[k1]]); } else { p[k1] = R(N[k1], [tp[k1]]); p[k2] = R(N[k2], [tp[k2]]); }
+    BK_CUST[i].p = p; });
+  const c = BK_CUST[t], a = bkFact(c, k1), b = bkFact(c, k2);
+  BK.puz = { t, tries: 0, vi: ST(`Busco a una persona. ${bkCap(a[0])} y ${b[0]}. ¿Quién es?`, `Tôi đang tìm một khách hàng. Người này ${a[0]} và ${b[0]}. Đó là ai?`), en: `I'm looking for someone. This person ${a[1]} and ${b[1]}. Who is it?` };
+}
+
+// Mr Ben: what he tells you, then questions about what is best for him
+const BK_BENS = [
+  { say: [['Tengo setenta años. No me gusta el riesgo.', 'Tôi bảy mươi tuổi. Tôi không thích rủi ro.', "I am seventy. I don't like risk."], ['Quiero guardar dinero para mis nietos.', 'Tôi muốn để dành tiền cho các cháu.', 'I want to put money aside for my grandchildren.']],
+    qs: [[['¿Qué es mejor para el señor Ben?', 'Cái gì tốt nhất cho ông Ben?', 'What is best for Mr Ben?'], ['una cuenta de ahorros', 'một tài khoản tiết kiệm', 'a savings account'], [['comprar acciones', 'mua cổ phiếu'], ['pedir un préstamo', 'vay tiền'], ['gastar todo el dinero', 'tiêu hết tiền']]],
+      [['¿Le gusta el riesgo al señor Ben?', 'Ông Ben có thích rủi ro không?', 'Does Mr Ben like risk?'], ['No, no le gusta.', 'Không, ông không thích.', "No, he doesn't."], [['Sí, mucho.', 'Có, rất thích.'], ['Sí, un poco.', 'Có, hơi thích.']]]] },
+  { say: [['Mañana viajo a Japón.', 'Ngày mai tôi đi Nhật.', 'Tomorrow I am going to Japan.'], ['No me gusta llevar mucho efectivo.', 'Tôi không thích mang nhiều tiền mặt.', "I don't like carrying a lot of cash."]],
+    qs: [[['¿Qué moneda necesita el señor Ben?', 'Ông Ben cần tiền tệ nào?', 'Which currency does Mr Ben need?'], ['yenes', 'yên Nhật', 'yen'], [['euros', 'euro'], ['dólares', 'đô la'], ['pesos', 'đồng']]],
+      [['¿Cómo prefiere pagar en Japón?', 'Ông thích trả tiền thế nào ở Nhật?', 'How does he prefer to pay in Japan?'], ['con tarjeta', 'bằng thẻ', 'by card'], [['con mucho efectivo', 'bằng nhiều tiền mặt'], ['con oro', 'bằng vàng']]]] },
+  { say: [['Quiero abrir una cafetería.', 'Tôi muốn mở một quán cà phê.', 'I want to open a café.'], ['Necesito diez mil euros, pero solo tengo dos mil.', 'Tôi cần hai trăm triệu, nhưng chỉ có năm mươi triệu.', 'I need ten thousand euros, but I only have two thousand.']],
+    qs: [[['¿Qué necesita el señor Ben?', 'Ông Ben cần gì?', 'What does Mr Ben need?'], ['un préstamo', 'vay tiền', 'a loan'], [['una tarjeta nueva', 'một cái thẻ mới'], ['cambiar dinero', 'đổi tiền'], ['pagar una factura', 'trả hóa đơn']]],
+      [['¿Cuánto dinero le falta?', 'Ông còn thiếu bao nhiêu tiền?', 'How much money is he short?'], ['ocho mil euros', 'một trăm năm mươi triệu', 'eight thousand euros'], [['diez mil euros', 'hai trăm triệu'], ['dos mil euros', 'năm mươi triệu'], ['doce mil euros', 'hai trăm năm mươi triệu']]]] },
+  { say: [['Siempre olvido pagar la factura de la luz.', 'Tôi hay quên trả hóa đơn tiền điện.', 'I always forget to pay the electricity bill.'], ['No quiero ir al banco cada mes.', 'Tôi không muốn đến ngân hàng mỗi tháng.', "I don't want to go to the bank every month."]],
+    qs: [[['¿Qué es mejor para el señor Ben?', 'Cái gì tốt nhất cho ông Ben?', 'What is best for Mr Ben?'], ['un pago automático', 'trả tiền tự động', 'an automatic payment'], [['más efectivo', 'thêm tiền mặt'], ['un préstamo grande', 'một khoản vay lớn'], ['comprar acciones', 'mua cổ phiếu']]],
+      [['¿Qué factura olvida?', 'Ông hay quên hóa đơn nào?', 'Which bill does he forget?'], ['la factura de la luz', 'tiền điện', 'the electricity bill'], [['la factura del agua', 'tiền nước'], ['la factura del teléfono', 'tiền điện thoại']]]] },
+  { say: [['Tengo dinero extra y me gusta el riesgo.', 'Tôi có thêm tiền và tôi thích rủi ro.', 'I have extra money and I like risk.'], ['Puedo esperar muchos años.', 'Tôi có thể chờ nhiều năm.', 'I can wait many years.']],
+    qs: [[['¿Qué puede comprar el señor Ben?', 'Ông Ben có thể mua gì?', 'What can Mr Ben buy?'], ['acciones', 'cổ phiếu', 'shares'], [['una factura', 'một hóa đơn'], ['impuestos', 'thuế'], ['una deuda', 'một khoản nợ']]],
+      [['¿Necesita el dinero pronto?', 'Ông có cần tiền sớm không?', 'Does he need the money soon?'], ['No, puede esperar.', 'Không, ông có thể chờ.', 'No, he can wait.'], [['Sí, mañana.', 'Có, ngày mai.'], ['Sí, hoy.', 'Có, hôm nay.']]]] },
+  { say: [['Ayer perdí mi tarjeta en el mercado.', 'Hôm qua tôi bị mất thẻ ở chợ.', 'Yesterday I lost my card at the market.'], ['Tengo miedo: alguien puede usarla.', 'Tôi sợ: có người có thể dùng nó.', 'I am scared: someone could use it.']],
+    qs: [[['¿Qué debe hacer primero?', 'Ông phải làm gì trước?', 'What should he do first?'], ['cancelar la tarjeta', 'khóa thẻ', 'block the card'], [['comprar acciones', 'mua cổ phiếu'], ['pedir un préstamo', 'vay tiền'], ['ir al mercado otra vez', 'đi chợ lần nữa']]],
+      [['¿Qué necesita después?', 'Sau đó ông cần gì?', 'What does he need afterwards?'], ['una tarjeta nueva', 'một cái thẻ mới', 'a new card'], [['una casa nueva', 'một ngôi nhà mới'], ['un perro', 'một con chó']]]] },
+  { say: [['Mi hija estudia en Francia.', 'Con gái tôi học ở Pháp.', 'My daughter studies in France.'], ['Necesita dinero para la universidad.', 'Con cần tiền để học đại học.', 'She needs money for university.']],
+    qs: [[['¿Cómo puede enviar el dinero?', 'Ông có thể gửi tiền thế nào?', 'How can he send the money?'], ['con una transferencia', 'chuyển khoản', 'by bank transfer'], [['con una carta', 'gửi thư'], ['en efectivo por correo', 'gửi tiền mặt qua bưu điện']]],
+      [['¿Qué moneda usan en Francia?', 'Ở Pháp người ta dùng tiền gì?', 'What currency do they use in France?'], ['el euro', 'euro', 'the euro'], [['el yen', 'yên'], ['el dólar', 'đô la']]]] },
+  { say: [['Gano poco dinero.', 'Tôi kiếm ít tiền.', 'I earn little money.'], ['No quiero pagar comisiones al banco.', 'Tôi không muốn trả phí cho ngân hàng.', "I don't want to pay the bank any fees."]],
+    qs: [[['¿Qué cuenta es mejor para él?', 'Tài khoản nào tốt nhất cho ông?', 'Which account is best for him?'], ['una cuenta sin comisiones', 'tài khoản không mất phí', 'an account with no fees'], [['una cuenta cara', 'tài khoản đắt'], ['una cuenta con muchas comisiones', 'tài khoản nhiều phí']]],
+      [['¿Gana mucho el señor Ben?', 'Ông Ben kiếm nhiều tiền không?', 'Does Mr Ben earn a lot?'], ['No, gana poco.', 'Không, ông kiếm ít.', 'No, he earns little.'], [['Sí, gana mucho.', 'Có, ông kiếm nhiều.']]]] },
+  { say: [['Quiero comprar un coche en dos años.', 'Tôi muốn mua ô tô sau hai năm.', 'I want to buy a car in two years.'], ['Cada mes puedo ahorrar cien euros.', 'Mỗi tháng tôi tiết kiệm được hai triệu.', 'Every month I can save a hundred euros.']],
+    qs: [[['¿Cuánto puede ahorrar en un año?', 'Một năm ông tiết kiệm được bao nhiêu?', 'How much can he save in a year?'], ['mil doscientos euros', 'hai mươi bốn triệu', 'one thousand two hundred euros'], [['cien euros', 'hai triệu'], ['doscientos euros', 'mười hai triệu'], ['diez mil euros', 'hai trăm triệu']]],
+      [['¿Para qué ahorra?', 'Ông tiết kiệm để làm gì?', 'What is he saving for?'], ['para un coche', 'để mua ô tô', 'for a car'], [['para una casa', 'để mua nhà'], ['para un viaje', 'để đi du lịch']]]] }
+];
+const bkT = a => ST(a[0], a[1]);
+
+// ---------- where it goes, and the building ----------
+function bkPlan() {
+  const cx = 0, cz = -10, { hw, hd } = BK; let best = null, bs = 1e9;
+  for (const e of EDGES) {
+    if (e.kind === 'bridge' || e.kind === 'dirt') continue;
+    for (let k = 1; k < e.pts.length; k++) {
+      const p = e.pts[k], q = e.pts[k - 1];
+      for (const f of [0, 0.5]) {
+        const px = lerp(q[0], p[0], f), pz = lerp(q[1], p[1], f), d = Math.hypot(px - cx, pz - cz); if (d < 25 || d > 300) continue;
+        const dx = p[0] - q[0], dz = p[1] - q[1], l = Math.hypot(dx, dz) || 1;
+        for (const sd of [-1, 1]) for (const off of [hd + 7, hd + 9, hd + 11, hd + 14]) {
+          const nx = -dz / l * sd, nz = dx / l * sd, x = px + nx * off, z = pz + nz * off, yaw = Math.atan2(-nx, -nz);
+          if (inWater(x, z) || avoided(x, z, 4)) continue;
+          let lo = 1e9, hi = -1e9; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const h = terrainH0(x + a * (hw + 2), z + b * (hd + 2)); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+          if (lo < SEA + 0.8 || hi - lo > 1.6) continue;
+          if (typeof TQ !== 'undefined' && TQ.sites.some(o => Math.hypot(o.x - x, o.z - z) < 30)) continue;
+          if (!mqClear(x, z, Math.hypot(hw, hd) + 2.5)) continue;
+          const c = Math.cos(yaw), s = Math.sin(yaw); let ok = true;
+          for (const [a, b] of [[-hw - 1, -hd - 1], [hw + 1, -hd - 1], [-hw - 1, hd + 2.5], [hw + 1, hd + 2.5], [0, 0], [0, -hd - 1], [-hw - 1, 0], [hw + 1, 0]]) { const wx = x + a * c + b * s, wz = z - a * s + b * c; if (inWater(wx, wz) || roadDist(wx, wz) < 5.5) { ok = false; break; } }
+          if (!ok) continue;
+          const sc = d + (hi - lo) * 30 + off * 2; if (sc < bs) { bs = sc; best = { x, z, yaw, h: (lo + hi) / 2 }; }
+        }
+      }
+    }
+  }
+  return best || { x: TOWN.x + 60, z: TOWN.z + 90, yaw: 0, h: terrainH0(TOWN.x + 60, TOWN.z + 90) };
+}
+function bkBuild() {
+  const s = BK.s, T = ATL.t, { hw, hd, H, dw } = BK, y = groundY(s.x, s.z), g = wg('atl', s.x, s.z), WALL = 0xf2ead8, COLM = 0xfaf6ec, GOLD = 0xd8b040, WOOD = 0x7a4a24;
+  s.y = y; g.push(s.x, y, s.z, s.yaw);
+  // floor, front steps and a red carpet to the counter
+  g.tile(T.stone).color(0xe8e2d6); g.box(0, -0.06, 0.6, hw * 2 + 0.6, 0.2, hd * 2 + 1.8); g.color(0xd8d0c0); g.box(0, -0.1, hd + 2.2, 7, 0.16, 1.6);
+  g.tile(T.white).color(0xa82a2a); g.box(0, 0.05, 0.4, 2, 0.02, hd * 2 - 3);
+  // walls, with a doorway in the middle of the front
+  g.tile(T.white).color(WALL); g.box(0, H / 2, -hd, hw * 2, H, 0.3); for (const sx of [-1, 1]) g.box(sx * hw, H / 2, 0, 0.3, H, hd * 2);
+  for (const sx of [-1, 1]) g.box(sx * (dw + hw) / 2, H / 2, hd, hw - dw, H, 0.3); g.box(0, H - 0.75, hd, dw * 2, 1.5, 0.3);
+  g.color(0xc8bea8); g.box(0, 0.25, -hd + 0.2, hw * 2 - 0.3, 0.5, 0.1); for (const sx of [-1, 1]) g.box(sx * (hw - 0.2), 0.25, 0, 0.1, 0.5, hd * 2 - 0.3);
+  // windows on the front, the sides and the back
+  g.color(0x5a7a98); for (const sx of [-1, 1]) { g.box(sx * 5.1, 2.4, hd + 0.17, 2.4, 1.9, 0.06); g.box(sx * 5.1, 2.4, hd - 0.17, 2.4, 1.9, 0.06); for (const lz of [-2.5, 2.5]) { g.box(sx * (hw + 0.17), 2.6, lz, 0.06, 1.7, 2.2); g.box(sx * (hw - 0.17), 2.6, lz, 0.06, 1.7, 2.2); } }
+  g.color(0xf8f4ea); for (const sx of [-1, 1]) g.box(sx * 5.1, 1.38, hd + 0.3, 2.8, 0.16, 0.3);
+  // the roof, a gold band, a portico on four columns
+  g.color(0xe0d8c8); g.box(0, H + 0.15, 0.7, hw * 2 + 0.8, 0.3, hd * 2 + 2.6); g.color(GOLD); g.box(0, H + 0.45, hd + 2.05, hw * 2 + 0.8, 0.3, 0.12);
+  g.color(WALL); g.box(0, H + 0.95, hd + 1.9, 9, 0.7, 0.4); g.color(COLM); for (const cx of [-6.4, -2.6, 2.6, 6.4]) { g.cyl(cx, 0, hd + 1.7, 0.34, 0.3, H, 12, 0); g.box(cx, 0.15, hd + 1.7, 0.9, 0.3, 0.9); g.box(cx, H - 0.1, hd + 1.7, 0.85, 0.2, 0.85); }
+  // inside: the counter, the vault, Mr Ben's desk, benches, plants, a clock
+  g.tile(T.planks).color(WOOD); g.box(0, 0.55, -hd + 2.3, hw * 2 - 3.6, 1.1, 0.7); g.color(0x9a6a3a); g.box(0, 1.14, -hd + 2.3, hw * 2 - 3.4, 0.08, 0.9);
+  g.tile(T.white).color(0xbcd8e4); for (let k = -5; k <= 5; k += 2.5) g.box(k, 1.75, -hd + 2.2, 0.05, 1.1, 0.5);
+  g.tile(T.metal).color(0x8a9096); g.box(4.2, 1.5, -hd + 0.2, 2.4, 2.8, 0.2); g.color(0x5a6068); g.cyl(4.2, 1.5, -hd + 0.4, 0.75, 0.75, 0.08, 14, 0); g.color(0xd8b040); for (const a of [0, 1.05, 2.1]) { g.push(4.2, 1.5, -hd + 0.45, 0, 0, a); g.box(0, 0, 0, 1.2, 0.08, 0.06); g.pop(); }
+  g.tile(T.planks).color(0x4a2a14); g.box(hw - 2, 0.4, -0.8, 1.8, 0.8, 1.0); g.color(0x24262a); g.box(hw - 2.3, 0.95, -0.9, 0.5, 0.3, 0.05);
+  g.color(0x6a4a2a); for (const lz of [-0.8, 2.8]) g.box(-hw + 0.7, 0.25, lz, 0.6, 0.5, 2.4);
+  g.tile(T.white).color(0x8a5a3a); for (const [a, b] of [[-hw + 0.7, -hd + 0.7], [hw - 0.7, hd - 0.7], [-hw + 0.7, hd - 0.7]]) { g.cyl(a, 0, b, 0.3, 0.25, 0.6, 8, 0); g.color(0x3f8a3a); g.sph(a, 1.0, b, 0.5, 0.6, 0.5, 8, 5); g.color(0x8a5a3a); }
+  g.color(0xf4f4f0); g.cyl(-3, 3.6, -hd + 0.2, 0.45, 0.45, 0.06, 14, 0);
+  // the sign over the door
+  g.tile(T.sign26).color(0xffffff); g.box(0, H + 0.95, hd + 2.14, 5.6, 1.4, 0.1, '', { E: T.dark, W: T.dark, U: T.dark, D: T.dark, N: T.dark });
+  g.pop();
+  // what you bump into
+  const B = (lx, lz, a, b, h = H) => { const p = bkW(lx, lz); addBox(p.x, p.z, a, b, s.yaw, y + h, y - 2); };
+  B(0, -hd, hw, 0.2); for (const sx of [-1, 1]) { B(sx * hw, 0, 0.2, hd); B(sx * (dw + hw) / 2, hd, (hw - dw) / 2, 0.2); }
+  B(0, -hd + 2.3, hw - 1.8, 0.4, 1.15); B(hw - 2, -0.8, 0.9, 0.5, 0.8);
+  for (const cx of [-6.4, -2.6, 2.6, 6.4]) { const p = bkW(cx, hd + 1.7); addCircle(p.x, p.z, 0.35, y + H, y - 2); }
+  const sp = bkW(0, hd + 3); SIGNPTS.push({ x: sp.x, z: sp.z, i: 26 });
+  LAND.push({ x: s.x, z: s.z, vi: ST('El banco', 'Ngân hàng'), en: 'Bank' });
+}
+const _buildHamletsBK = buildHamlets;
+buildHamlets = function () {
+  _buildHamletsBK.apply(this, arguments);
+  const s = bkPlan(); BK.s = s;
+  BASINS.push({ k: 'bank', x: s.x, z: s.z, rx: 13, rz: 13, h: s.h, rough: 0 });
+  AVOID.push({ x0: s.x - 12, z0: s.z - 12, x1: s.x + 12, z1: s.z + 12 });
+  bkBuild();
+};
+const _initCastBK = initCast;
+initCast = function () {
+  _initCastBK.apply(this, arguments); if (!BK.s) return;
+  const put = (id, kind, name, lx, lz, yaw, en) => { const p = bkW(lx, lz), n = addNPC(id, kind, name, { x: p.x, z: p.z, yaw }, 'idle'); n.en = en; n.mute = true; n.bk = true; return n; };
+  put('bkTeller', 'bkTeller', BK_TELLER, 0, -BK.hd + 1.4, bkYaw(0, 1), 'Sofía');
+  put('bkBen', 'bkBen', BK_BEN, BK.hw - 2, -1.9, bkYaw(0, 1), 'Mr Ben');
+  for (const c of BK_CUST) put(c.id, c.id, c.name, c.at[0], c.at[1], bkYaw(Math.sin(c.at[2]), Math.cos(c.at[2])), c.name);
+  if (!BK.puz) bkNewPuzzle();
+};
+
+// ---------- talking ----------
+function bkTellerMenu() {
+  if (G.ov) return; const rob = BK.rob;
+  if (rob) { dialog([[BK_TELLER, ST('¡Ya tiene el dinero! ¡Váyase, por favor!', 'Anh lấy tiền rồi! Làm ơn đi đi!'), 'You have the money! Please go!']]); return; }
+  const P1 = BK.puz, robOK = G.time - BK.robT > 300;
+  const greet = ST('Hola, ¿en qué puedo ayudarle?', 'Xin chào, tôi có thể giúp gì cho bạn?');
+  openOv(`<div class="card story"><div class="eyebrow">${L('Bank', ST('Banco', 'Ngân hàng'))} · ${esc(BK_TELLER)}</div><p>${glossHTML(greet)}</p><p class="en">Hello, how can I help you?</p>
+  <div class="col" style="display:flex;flex-direction:column;gap:8px">
+  <button class="btn pri" id="bkQ">📚 ${L(`Money words: answer 6 questions (+${BK_PAY.quiz} 🪙)`, ST(`Palabras del dinero: 6 preguntas (+${BK_PAY.quiz} 🪙)`, `Từ về tiền: 6 câu hỏi (+${BK_PAY.quiz} 🪙)`))}</button>
+  <button class="btn" id="bkP">🧩 ${P1 && P1.on ? L('Hear the customer clue again', ST('Escuchar otra vez la pista', 'Nghe lại gợi ý')) : L(`Find a customer: read the clue, talk to the customers (+${BK_PAY.puz} 🪙)`, ST(`Busca a un cliente (+${BK_PAY.puz} 🪙)`, `Tìm khách hàng (+${BK_PAY.puz} 🪙)`))}</button>
+  <p class="small">👔 ${L(`Mr Ben is at the desk on the right. Talk to him and choose what is best for him (+${BK_PAY.ben} 🪙).`, ST('El señor Ben está en la mesa de la derecha.', 'Ông Ben ngồi ở bàn bên phải.'))}</p>
+  <button class="btn" id="bkR" style="background:#5a1414;color:#ffd8d0"${robOK ? '' : ' disabled'}>🔫 ${robOK ? L('Rob the bank', ST('Robar el banco', 'Cướp ngân hàng')) : L('Rob the bank (the safe is empty, come back later)', ST('Robar el banco (más tarde)', 'Cướp ngân hàng (để sau)'))}</button>
+  <div class="row"><button class="btn sm" id="bkX">${L('Close', ST('Cerrar', 'Đóng'))}</button>${transBtn()}</div></div></div>`);
+  wireTrans(ov); Speech.say(greet, 3);
+  $('#bkX').onclick = () => { Speech.stop(); closeOv(); };
+  $('#bkQ').onclick = () => { Speech.stop(); bkQuiz(); };
+  $('#bkP').onclick = () => { Speech.stop(); closeOv(); bkClue(); };
+  $('#bkR').onclick = () => { if (!robOK) return; Speech.stop(); closeOv(); bkRob(); };
+}
+function bkQuiz() {
+  runQs(bkQuizItems(6), { title: L('Bank words', ST('Palabras del banco', 'Từ ngân hàng')), sub: L('Money, banks, business and the economy.', ST('Dinero, bancos, negocios y economía.', 'Tiền, ngân hàng, kinh doanh và kinh tế.')) }, () => {
+    closeOv(); addCoins(BK_PAY.quiz); BK.quizN++; G.flags.bankQ = (G.flags.bankQ || 0) + 1; saveGame();
+    dialog([[BK_TELLER, ST('¡Muy bien! Aquí tiene su dinero.', 'Giỏi lắm! Tiền của bạn đây.'), 'Very good! Here is your money.']]); toast(`+${BK_PAY.quiz} 🪙`, `+${BK_PAY.quiz} coins`, 'good');
+  });
+}
+function bkClue() {
+  if (!BK.puz || BK.puz.done) bkNewPuzzle(); const z = BK.puz; z.on = true;
+  dialog([[BK_TELLER, z.vi, z.en], [BK_TELLER, ST('Habla con los clientes. Cuando la encuentres, dímelo.', 'Hãy nói chuyện với các khách hàng. Tìm được thì chọn người đó nhé.'), 'Talk to the customers. When you find the right one, choose them.']],
+    () => toast(ST('Habla con los clientes del banco.', 'Nói chuyện với khách hàng trong ngân hàng.'), 'Talk to the customers in the bank.', 'good'));
+}
+function bkCust(i) {
+  if (G.ov) return; const c = BK_CUST[i]; if (!c.p) bkNewPuzzle();
+  dialog(bkSelf(c), () => { const z = BK.puz; if (z && z.on && !z.done) bkAsk(i); });
+}
+function bkAsk(i) {
+  const z = BK.puz, c = BK_CUST[i];
+  openOv(`<div class="card story"><div class="eyebrow">🧩 ${L('Find the customer', ST('Busca al cliente', 'Tìm khách hàng'))}</div><p>${glossHTML(z.vi)}</p><p class="en">${esc(z.en)}</p>
+  <div class="col" style="display:flex;flex-direction:column;gap:8px"><button class="btn pri" id="bkYes">✔ ${L(`It's ${c.name}!`, ST(`¡Es ${c.name}!`, `Là ${c.name}!`))}</button><button class="btn" id="bkNo">${L('No, talk to someone else', ST('No, hablar con otra persona', 'Không, nói chuyện với người khác'))}</button>${transBtn()}</div></div>`);
+  wireTrans(ov); $('#bkNo').onclick = () => closeOv();
+  $('#bkYes').onclick = () => {
+    closeOv();
+    if (i === z.t) { z.done = true; z.on = false; const n = z.tries ? BK_PAY.puzLate : BK_PAY.puz; addCoins(n); SFX.play('ok'); G.flags.bankP = (G.flags.bankP || 0) + 1; saveGame();
+      dialog([[c.name, ST('¡Sí, soy yo!', 'Vâng, là tôi!'), "Yes, that's me!"], [BK_TELLER, ST('¡Muy bien! Aquí tiene su dinero.', 'Giỏi lắm! Tiền của bạn đây.'), 'Very good! Here is your money.']]); toast(`+${n} 🪙`, `+${n} coins`, 'good'); }
+    else { z.tries++; SFX.play('bad'); dialog([[c.name, ST('No, no soy yo. Lee otra vez la pista.', 'Không, không phải tôi. Đọc lại gợi ý đi.'), "No, it isn't me. Read the clue again."]]); }
+  };
+}
+function bkBenTalk() {
+  if (G.ov) return; const i = (G.flags.bkBen || 0) % BK_BENS.length, S = BK_BENS[i], said = S.say.map(bkT).join(' ');
+  dialog(S.say.map(l => [BK_BEN, bkT(l), l[2]]).concat([[BK_BEN, ST('¿Qué es mejor para mí? Ayúdame, por favor.', 'Cái gì tốt nhất cho tôi? Giúp tôi với.'), 'What is best for me? Please help me.']]), () => {
+    const qs = S.qs.map(([q, a, w]) => { const ans = bkT(a); return { type: 'q', prompt: `${ST('El señor Ben dice', 'Ông Ben nói')}: "${said}" ${bkT(q)}`, answer: ans, options: shuffle([ans, ...w.map(bkT)]), vi: `${bkT(q)} ${ans}`, en: `${q[2]} ${a[2]}` }; });
+    runQs(qs, { title: L("Mr Ben's choices", ST('Las decisiones del señor Ben', 'Lựa chọn của ông Ben')), sub: L('Read what Mr Ben says and choose what is best for him.', ST('Lee lo que dice el señor Ben.', 'Đọc lời ông Ben nói.')) }, () => {
+      closeOv(); G.flags.bkBen = i + 1; addCoins(BK_PAY.ben); saveGame();
+      dialog([[BK_BEN, ST('¡Gracias! Ahora todo está claro.', 'Cảm ơn! Giờ tôi hiểu rồi.'), 'Thank you! Now it is all clear.']]); toast(`+${BK_PAY.ben} 🪙`, `+${BK_PAY.ben} coins`, 'good');
+    });
+  });
+}
+EXTRA_IA.push(add => {
+  if (G.mode !== 'play' || !BK.s || pdist(BK.s.x, BK.s.z) > 16) return;
+  const T = NPCS.bkTeller; if (T && T.on && !T.a.rag) add('x', T.a.x, T.a.z, 3.2, 'Hablar con ' + BK_TELLER, 'Talk to ' + T.en + ' (bank)', bkTellerMenu, true, 3);
+  const Bn = NPCS.bkBen; if (Bn && Bn.on && !Bn.a.rag && !BK.rob) add('x', Bn.a.x, Bn.a.z, 2.4, ST('Hablar con el señor Ben', 'Nói chuyện với ông Ben'), 'Talk to Mr Ben', bkBenTalk, true, 3);
+  if (!BK.rob) BK_CUST.forEach((c, i) => { const n = NPCS[c.id]; if (n && n.on && !n.a.rag) add('x', n.a.x, n.a.z, 2.2, ST('Hablar con ', 'Nói chuyện với ') + c.name, 'Talk to ' + c.name, () => bkCust(i), true, BK.puz && BK.puz.on ? 2.5 : 1); });
+});
+const _objectiveBK = objective;
+objective = function () {
+  if (BK.rob === 1 && BK.s) { const d = bkW(0, BK.hd + 4); return { vi: ST('¡Sal del banco con el dinero!', 'Ra khỏi ngân hàng với tiền!'), en: 'Get out of the bank with the money!', t: { x: d.x, z: d.z } }; }
+  if (BK.puz && BK.puz.on && !BK.puz.done && BK.s) return { vi: BK.puz.vi, en: BK.puz.en, t: { x: BK.s.x, z: BK.s.z } };
+  return _objectiveBK();
+};
+
+// ---------- robbing the bank ----------
+function bkRob() {
+  BK.rob = 1; BK.robT = G.time; SFX.play('red');
+  for (const c of BK_CUST) { const n = NPCS[c.id]; if (n) n.a.anim = n.anim = 'squat'; }
+  const n = 450 + Math.floor(Math.random() * 300);
+  dialog([[ME, ST('¡Esto es un atraco! ¡El dinero, ya!', 'Cướp đây! Đưa tiền ngay!'), 'This is a robbery! The money, now!'],
+    [BK_TELLER, ST('¡No dispare, por favor! Aquí tiene.', 'Xin đừng bắn! Tiền đây.'), "Please don't shoot! Here you are."],
+    [BK_TELLER, ST('Pero la alarma ya suena... La policía viene.', 'Nhưng chuông báo động đã kêu rồi... Công an đang đến.'), 'But the alarm is already ringing... The police are coming.']], () => {
+    addCoins(n); G.flags.bankRob = (G.flags.bankRob || 0) + 1; saveGame();
+    toast(ST(`+${n} monedas. ¡Sal del banco!`, `+${n} xu. Ra khỏi ngân hàng!`), `+${n} coins. Get out of the bank!`, 'danger');
+  });
+}
+// everyone outside: police on foot all round the door, more police cars and the riot police on the way
+function bkSwarm(x, z) {
+  if (!BK.s) return; const yawIn = BK.s.yaw + Math.PI;
+  if (!G.chase) startChase(3); else escalate(3); G.chase = true;
+  const guns = ['rifle', 'smg', 'pistol', 'shotgun', 'rifle', 'smg'];
+  for (let k = 0; k < 22; k++) {
+    const row = k < 12 ? 0 : 1, a = (row ? (k - 12) / 9 : k / 11) - 0.5, lx = a * (row ? 34 : 26) + rand(-1, 1), lz = BK.hd + (row ? 22 : 12) + rand(-1.5, 1.5) + Math.abs(a) * -6;
+    const p = bkW(lx, lz), u = spawnUnit(k % 3 ? 3 : 2, p.x, p.z, guns[k % guns.length]); u.alert = true; u.a.yaw = yawIn;
+  }
+  for (const lx of [-1, 1]) for (const lz of [-0.5, 0.5]) { const p = bkW(lx * (BK.hw + 8), lz * BK.hd * 2); const u = spawnUnit(3, p.x, p.z, 'rifle'); u.alert = true; }
+  for (const off of [30, -35, 60, -70, 100, -110]) spawnCopVehicle(3, off);
+  if (typeof tellAll === 'function') tellAll(ST('¡La policía rodea el banco!', 'Công an đã vây ngân hàng!'), 'The police have surrounded the bank!', 'danger');
+}
+const _warLocalBK = warLocal;
+warLocal = function (dt) {
+  _warLocalBK(dt);
+  if (!BK.s || BK.rob !== 1 || G.mode !== 'play') return;
+  const x = P.veh ? P.veh.x : P.x, z = P.veh ? P.veh.z : P.z;
+  if (bkInside(x, z, 0.6)) return;
+  BK.rob = 2; SFX.play('red'); SFX.play('whistle');
+  toast(ST('¡Cuidado! ¡La policía rodea el banco!', 'Cẩn thận! Công an vây ngân hàng!'), 'Look out! The police have surrounded the bank!', 'danger');
+  if (NET.on && !NET.host) NET.send({ t: 'bkrob' }); else bkSwarm(x, z);
+  setTimeout(() => { BK.rob = 0; for (const c of BK_CUST) { const n = NPCS[c.id]; if (n) n.a.anim = n.anim = 'idle'; } }, 60000);
+};
+{ const _onGuestBK = NET.onGuest; NET.onGuest = function (pid, m) { if (m && m.t === 'bkrob') { bkSwarm(); return; } return _onGuestBK.apply(this, arguments); }; }
+window.__BK = { BK, BK_CUST, BK_BENS, BK_WORDS, bkW, bkL, bkTellerMenu, bkQuiz, bkClue, bkCust, bkAsk, bkBenTalk, bkRob, bkSwarm, bkNewPuzzle, bkQuizItems, bkInside, bkSelf, bkFact };
+
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
