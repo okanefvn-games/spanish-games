@@ -5083,7 +5083,9 @@ function propMesh(k) { if (PMESH[k]) return PMESH[k]; const g = new Geo(); g.til
 const SEA = -0.9;
 const RIVER = [[-1236, 132], [-1130, 112], [-1010, 90], [-890, 70], [-770, 54], [-640, 30], [-460, 40], [-330, 50], [-230, 72], [-120, 88], [0, 96], [110, 92], [200, 106], [300, 124], [460, 136]];
 // the world reaches west to the mountains: Bến Mây by the sea in the east, then the plain, then the high range
-const WORLD = { x0: -3600, x1: 1450, z0: -2000, z1: 1750 };
+const WORLD = { x0: -8000, x1: 1450, z0: -2000, z1: 1750 };
+// the old western edge of the map (Dec 2026 the world grew west into the Great Jungle; things placed before then keep using this)
+const WX0 = -3600;
 // four regions beyond the mountains, each reached by a pass: the land inside a basin is levelled to its height,
 // and a pass is a road-wide cut through the peaks whose floor climbs and falls along its points [x, z, height]
 const BASINS = [
@@ -5162,7 +5164,7 @@ function terrainH0(x, z) {
   // the river channel
   if (z > -20 && z < 190 && x > -1250) { const d = pathDist(RIVER, x, z); if (d < 30) h -= 3.6 * sstep(28, 10, d); }
   // the edge of the map: a wall of cliffs and peaks too steep to climb (the sea is the edge in the east)
-  { const eb = Math.min(x - WORLD.x0, z - WORLD.z0, WORLD.z1 - z); if (eb < 200 && x < coastX(z) - 40) { const k = sstep(200, 30, eb); if (k > 0) h = Math.max(h, lerp(h, 240 + fbm(x / 45 + 3, z / 45 + 8) * 120, k)); } }
+  { const eb = Math.min(x - WX0, z - WORLD.z0, WORLD.z1 - z); if (eb < 200 && x < coastX(z) - 40) { const k = sstep(200, 30, eb); if (k > 0) h = Math.max(h, lerp(h, 240 + fbm(x / 45 + 3, z / 45 + 8) * 120, k)); } }
   // islands out in the bay
   if (x > 450) for (const q of ISLANDS) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r * 1.4) { const ih = -6 + (q.h + 6) * sstep(q.r * 1.4, q.r * 0.7, d) + (fbm(x / 30, z / 30) - 0.5) * 1.6 * sstep(q.r, q.r * 0.5, d); if (ih > h) h = ih; } }
   return h;
@@ -5301,7 +5303,7 @@ function nearestRoad(x, z, maxD = 1e9) {
   return best;
 }
 // rough distance to the nearest road, from a grid filled in once (used to paint dirt verges and to keep trees off roads)
-const RD = { nx: 880, nz: 650, minx: -3700, minz: -2080, cs: 6, d: null };
+const RD = { nx: 1615, nz: 650, minx: -8110, minz: -2080, cs: 6, d: null };
 function buildRoadDist() {
   const nx = RD.nx, nz = RD.nz, D = RD.d = new Float32Array(nx * nz).fill(99);
   for (const e of EDGES) for (let j = 1; j < e.pts.length; j++) {
@@ -5381,11 +5383,12 @@ function buildTerrain() { const T0 = terrainH, TC = new Map(); terrainH = (x, z)
 function buildTerrain0() {
   // land in 96 m squares; out in the high mountains, where nobody drives, four of them are drawn as one coarser square
   const col = [0, 0, 0, 0], tiles = [];
-  for (let sz = -11; sz < 10; sz++) for (let sx = -19; sx < 9; sx++) {
+  for (let sz = -11; sz < 10; sz++) for (let sx = -42; sx < 9; sx++) {
     const X0 = sx * 192, Z0 = sz * 192; let lo = 1e9, hi = -1e9, road = 1e9, special = false;
     for (let j = 0; j <= 6; j++) for (let i = 0; i <= 6; i++) { const x = X0 + i * 32, z = Z0 + j * 32, h = terrainH(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); road = Math.min(road, roadDist(x, z)); if (basinAt(x, z)) special = true; }
     for (const p of PASSES) if (X0 < p.x1 && X0 + 192 > p.x0 && Z0 < p.z1 && Z0 + 192 > p.z0) special = true;
     for (const q of ISLANDS) if (Math.abs(X0 + 96 - q.x) < 96 + q.r * 1.4 && Math.abs(Z0 + 96 - q.z) < 96 + q.r * 1.4) special = true;
+    if (typeof gjSpecial === 'function') { const sp = gjSpecial(X0, Z0, lo, hi); if (sp === 1) special = true; else if (sp === -1) special = false; }
     if ((lo > 16 || hi < SEA - 4) && road > 60 && !special) tiles.push([sx, sz, 192]); else for (let k = 0; k < 4; k++) tiles.push([sx * 2 + (k & 1), sz * 2 + (k >> 1), 96]);
   }
   for (const [cx, cz, span] of tiles) {
@@ -5409,7 +5412,7 @@ function buildWater() {
   const shore = (x, z) => clamp(1 - (SEA - terrainH(x, z)) / 2.4, 0, 1);
   const flushW = () => { for (const q of parts.values()) if (q.ni) R.addStatic(q.mesh(), MAT.water, 1100, false); if (g.ni) R.addStatic(g.mesh(), MAT.water, 1e9, false); };
   let gg = g;
-  for (let z = WORLD.z0 - 60; z < WORLD.z1 + 60; z += C) for (let x = WORLD.x0 - 60; x < 760; x += C) {
+  for (let z = WORLD.z0 - 60; z < WORLD.z1 + 60; z += C) for (let x = WX0 - 60; x < 760; x += C) {
     if (x < -420 && !(z > -20 && z < 260 && x > -1320) && terrainH(x + C / 2, z + C / 2) > SEA + 4) continue;
     const h0 = terrainH(x, z), h1 = terrainH(x + C, z), h2 = terrainH(x, z + C), h3 = terrainH(x + C, z + C); if (Math.min(h0, h1, h2, h3) > SEA + 0.25) continue;
     const key = Math.floor((x + 3000) / W) + '|' + Math.floor((z + 1500) / W); gg = parts.get(key); if (!gg) parts.set(key, gg = new Geo());
@@ -5434,7 +5437,7 @@ function buildBackdrop() {
   for (const [x, z, r, h] of [[430, -120, 26, 54], [470, 40, 34, 78], [520, -260, 30, 66], [410, 210, 22, 44]]) { karst(x, z, r, h); addCircle(x, z, r * 0.7); }
   R.addStatic(g.mesh(), MAT.veg, 1e9, false);
   // the far mountains beyond the edge of the land (the box is exactly the land squares of buildTerrain0, so this sheet never covers land you can reach): high in the west, lower to the north and south, seen through the haze
-  const S = 96, TX0 = -3648, TX1 = 1728, TZ0 = -2112, TZ1 = 1920, uv = DYN.t.white, uu = (uv[0] + uv[2]) / 2, vv = (uv[1] + uv[3]) / 2, col = [0, 0, 0, 0];
+  const S = 96, TX0 = -8064, TX1 = 1728, TZ0 = -2112, TZ1 = 1920, uv = DYN.t.white, uu = (uv[0] + uv[2]) / 2, vv = (uv[1] + uv[3]) / 2, col = [0, 0, 0, 0];
   const farH = (x, z) => { const west = sstep(-2600, -3300, x), n = fbm(x / 260 + 4, z / 260 + 2), n2 = fbm(x / 90 + 1, z / 90 + 7); return (60 + 140 * n + 30 * n2) * (1 - west) + (230 + 330 * n + 70 * n2) * west; };
   const H = (x, z) => { const bx = clamp(x, TX0, TX1), bz = clamp(z, TZ0, TZ1), d = Math.hypot(x - bx, z - bz); return d < 1 ? terrainH(x, z) : lerp(terrainH(bx, bz), farH(x, z), sstep(0, 500, d)); };
   const parts = new Map();
@@ -6291,7 +6294,7 @@ function scatterJumps() {
   }
   // 2. humps, mounds and earth ramps across the open country
   for (let t = 0; t < 9000 && field < 420; t++) {
-    const x = wrand(WORLD.x0 + 60, WORLD.x1 - 60), z = wrand(WORLD.z0 + 60, WORLD.z1 - 60), h = terrainH(x, z);
+    const x = wrand(WX0 + 60, WORLD.x1 - 60), z = wrand(WORLD.z0 + 60, WORLD.z1 - 60), h = terrainH(x, z);
     if (h < SEA + 0.6 || h > 80 || roadDist(x, z) < 7 || avoided(x, z, 4) || onPaddy(x, z, 4) || inWater(x, z) || flatMask(x, z) < 0.6) continue;
     if (Math.abs(terrainH(x + 5, z) - terrainH(x - 5, z)) + Math.abs(terrainH(x, z + 5) - terrainH(x, z - 5)) > 3.2 || !clearAt(x, z, 4.5)) continue;
     const a = wr() * TAU, L = wrand(5, 10), b = basinAt(x, z), k = b && b.k === 'desert' ? 'sand' : b && b.k === 'jungle' ? 'dirt' : wpick(KIND);
@@ -6622,8 +6625,8 @@ function buildNewLands() {
   village(-1000, -1700, 6, 'Área de descanso norte', 'North rest stop', {}); village(-3330, 400, 6, 'Área de descanso oeste', 'West rest stop', { tree: 'pine' }); village(-1700, 1490, 6, 'Área de descanso sur', 'South rest stop', { tree: 'palm' });
   village(-2600, -1700, 5, 'Pueblo Nube del norte', 'North cloud village', {}); village(-2500, 1500, 5, 'Pueblo de Arena', 'Sand village', { tree: 'palm' });
   // the jungle wall in the far west: bamboo too thick to get through, in front of the cliffs
-  for (let z = -1500; z < 1350; z += 4.5) { const x = WORLD.x0 + 175 + Math.sin(z / 37) * 6; tree('bamboo', x + rand(-1, 1), z, wrand(1.2, 1.7), false); if (Math.random() < 0.5) tree('round', x - 4 + rand(-1, 1), z + 2, wrand(1.1, 1.5), false); }
-  for (let z = -1500; z < 1350; z += 30) addBox(WORLD.x0 + 175, z + 15, 3, 15.5, 0, 60, -20);
+  for (let z = -1500; z < 1350; z += 4.5) { if (typeof gjGap === 'function' && gjGap(z)) continue; const x = WX0 + 175 + Math.sin(z / 37) * 6; tree('bamboo', x + rand(-1, 1), z, wrand(1.2, 1.7), false); if (Math.random() < 0.5) tree('round', x - 4 + rand(-1, 1), z + 2, wrand(1.1, 1.5), false); }
+  for (let z = -1500; z < 1350; z += 30) { if (typeof gjGap === 'function' && (gjGap(z) || gjGap(z + 15) || gjGap(z + 30))) continue; addBox(WX0 + 175, z + 15, 3, 15.5, 0, 60, -20); }
 }
 function newBoatSpot(x, z) { if (!inWater(x + 10, z)) return null; PARKED.push({ type: 'boat', v: Math.floor(rand(0, 4)), x: x + 14, z, yaw: Math.PI / 2 }); return true; }
 
@@ -8723,7 +8726,7 @@ function sinkVehicle(v, dt) {
 const HUNT = [], HUNT_ZONES = [];
 function placeHunting() {
   const cands = [];
-  for (let x = WORLD.x0 + 150; x < 300; x += 60) for (let z = WORLD.z0 + 150; z < WORLD.z1 - 150; z += 60) {
+  for (let x = WX0 + 150; x < 300; x += 60) for (let z = WORLD.z0 + 150; z < WORLD.z1 - 150; z += 60) {
     const h = terrainH(x, z); if (h < 1 || h > 45 || flatMask(x, z) < 1 || roadDist(x, z) < 30 || avoided(x, z, 30) || basinAt(x, z) && basinAt(x, z).k === 'desert') continue;
     let ok = 0; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, px = x + Math.sin(a) * 40, pz = z + Math.cos(a) * 40; if (!inWater(px, pz) && clearAt(px, pz, 2) && Math.abs(terrainH(px, pz) - h) < 6) ok++; } if (ok >= 11) cands.push([x, z]);
   }
@@ -8811,7 +8814,7 @@ function placeLoot() {
   for (const l of LAND) for (let k = 0; k < 2; k++) addLoot(l.x + rand(-30, 30), l.z + rand(-30, 30));
   // along the dirt tracks and in the fields
   for (const e of EDGES) if (e.kind === 'dirt') { const o = { x: 0, z: 0, yaw: 0 }; for (let s = 40; s < e.len; s += 140) { edgePos(e, s, (Math.random() < 0.5 ? -1 : 1) * (e.w / 2 + 6), o); addLoot(o.x, o.z); } }
-  for (let t = 0, n = 0; t < 3000 && n < 50; t++) { const x = wrand(WORLD.x0 + 80, 400), z = wrand(WORLD.z0 + 80, WORLD.z1 - 80); if (terrainH(x, z) < 0.6 || inWater(x, z) || terrainH(x, z) > 60) continue; addLoot(x, z); n++; }
+  for (let t = 0, n = 0; t < 3000 && n < 50; t++) { const x = wrand(WX0 + 80, 400), z = wrand(WORLD.z0 + 80, WORLD.z1 - 80); if (terrainH(x, z) < 0.6 || inWater(x, z) || terrainH(x, z) > 60) continue; addLoot(x, z); n++; }
   for (const r of ROCKETS) addLoot(r[0] + 6, r[1] + 3);
 }
 function lootUpdate(dt) {
@@ -8849,7 +8852,7 @@ const HAMLETS = [];
   for (const [a, b, , mid] of EDGE_DEF) { const pts = [NODES[a], ...(mid || []), NODES[b]]; for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]]); }
   const near = (x, z) => { let bd = 1e9, bs = null, bt = 0; for (const s of segs) { const dx = s[2] - s[0], dz = s[3] - s[1], l2 = dx * dx + dz * dz || 1, t = clamp(((x - s[0]) * dx + (z - s[1]) * dz) / l2, 0, 1), d = Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t); if (d < bd) { bd = d; bs = s; bt = t; } } return { d: bd, x: bs[0] + (bs[2] - bs[0]) * bt, z: bs[1] + (bs[3] - bs[1]) * bt }; };
   for (let t = 0; t < 6000 && HAMLETS.length < 34; t++) {
-    const x = WORLD.x0 + 120 + rng() * (WORLD.x1 - WORLD.x0 - 240), z = WORLD.z0 + 120 + rng() * (WORLD.z1 - WORLD.z0 - 240);
+    const x = WX0 + 120 + rng() * (WORLD.x1 - WX0 - 240), z = WORLD.z0 + 120 + rng() * (WORLD.z1 - WORLD.z0 - 240);
     if (x > coastX(z) - 90) continue; const h = terrainH0(x, z); if (h < 1 || h > 38 || flatMask(x, z) < 1) continue;
     if (Math.abs(terrainH0(x + 16, z) - terrainH0(x - 16, z)) + Math.abs(terrainH0(x, z + 16) - terrainH0(x, z - 16)) > 5) continue;
     const n = near(x, z); if (n.d < 50 || n.d > 190 || HAMLETS.some(q => Math.hypot(q.x - x, q.z - z) < 200)) continue;
@@ -9463,6 +9466,7 @@ function drawMap() {
     for (const h of HILLS) { c.fillStyle = 'rgba(60,90,50,.5)'; c.beginPath(); c.arc(X(h.x), Z(h.z), h.r1 * k, 0, TAU); c.fill(); }
     c.fillStyle = 'rgba(120,110,90,.8)'; c.beginPath(); c.arc(X(CLIFF.x), Z(CLIFF.z), CLIFF.r1 * k * 1.4, 0, TAU); c.fill();
     c.fillStyle = '#3f8fa8'; c.beginPath(); c.arc(X(LAKE.x), Z(LAKE.z), LAKE.r * k, 0, TAU); c.fill(); for (const q of LAKES2) { c.beginPath(); c.arc(X(q.x), Z(q.z), q.r * k, 0, TAU); c.fill(); }
+    if (typeof gjMapDraw === 'function') gjMapDraw(c, X, Z, k);
   }
   // sea, river, hills
   c.fillStyle = '#3f8fa8'; c.beginPath(); c.moveTo(S, 0); for (let z = W.z0 - 60; z <= W.z1 + 60; z += 10) c.lineTo(X(coastX(z) - 16), Z(z)); c.lineTo(S, S); c.fill();
@@ -12303,10 +12307,10 @@ const C_COLLECT = [
 ];
 function countrySpots() {
   const rng = RNG(9191), out = [], far = (x, z, d) => out.every(o => Math.hypot(o.x - x, o.z - z) > d);
-  const okAt = (x, z) => !inWater(x, z) && Math.hypot(x - TOWN.x, z - TOWN.z) > TOWN.r + 30 && !inFarm(x, z, 30) && x > WORLD.x0 + 60 && x < WORLD.x1 - 60 && z > WORLD.z0 + 60 && z < WORLD.z1 - 60;
+  const okAt = (x, z) => !inWater(x, z) && Math.hypot(x - TOWN.x, z - TOWN.z) > TOWN.r + 30 && !inFarm(x, z, 30) && x > WX0 + 60 && x < WORLD.x1 - 60 && z > WORLD.z0 + 60 && z < WORLD.z1 - 60;
   for (const q of HAMLETS) for (let k = 0; k < 3; k++) { const a = q.yaw + k * 2.1 + rng(), x = q.x + Math.sin(a) * (6 + rng() * 6), z = q.z + Math.cos(a) * (6 + rng() * 6); if (okAt(x, z)) out.push({ x, z, yaw: rng() * TAU, at: q.kind === 'shrine' ? 'el santuario' : 'la granja' }); }
   for (let t = 0; t < 9000 && out.length < 3 * HAMLETS.length + 150; t++) {
-    const x = WORLD.x0 + rng() * (WORLD.x1 - WORLD.x0), z = WORLD.z0 + rng() * (WORLD.z1 - WORLD.z0); if (!okAt(x, z)) continue;
+    const x = WX0 + rng() * (WORLD.x1 - WX0), z = WORLD.z0 + rng() * (WORLD.z1 - WORLD.z0); if (!okAt(x, z)) continue;
     const nr = nearestRoad(x, z, 120); if (!nr) continue; const o = { x: 0, z: 0, yaw: 0 }; edgePos(nr.e, nr.s, nr.e.w / 2 + 2.2 + rng() * 2, o);
     if (!okAt(o.x, o.z) || !far(o.x, o.z, 70)) continue; out.push({ x: o.x, z: o.z, yaw: o.yaw + (rng() < 0.5 ? Math.PI / 2 : -Math.PI / 2), at: 'la carretera' });
   }
@@ -12933,7 +12937,7 @@ applyShot = function (h, dx, dz, dmg) {
 // fields, little roadside shrines, farm huts with chickens and ducks, carts, scarecrows, fences, buffalo and farmers.
 const VALLEY = { cells: [], huts: [] };
 function valleyOK(x, z, m = 3) {
-  if (x < WORLD.x0 + 220 || z < WORLD.z0 + 220 || z > WORLD.z1 - 220 || x > coastX(z) - 45) return false;
+  if (x < WX0 + 220 || z < WORLD.z0 + 220 || z > WORLD.z1 - 220 || x > coastX(z) - 45) return false;
   const h = terrainH(x, z); if (h < 0.15 || h > 18) return false; const b = basinAt(x, z); if (b && (b.k === 'desert' || b.k === 'city')) return false;
   if (roadDist(x, z) < 7 || avoided(x, z, m) || inWater(x, z) || onPaddy(x, z, 3) || BLOCKS.some(q => x > q.x0 - 4 && x < q.x1 + 4 && z > q.z0 - 4 && z < q.z1 + 4)) return false;
   if (Math.abs(terrainH(x + 3, z) - h) > 2.2 || Math.abs(terrainH(x, z + 3) - h) > 2.2) return false;
@@ -12963,7 +12967,7 @@ function farmHut(x, z, rot, rng) {
 function buildValley() {
   const rng = RNG(5150), T = ATL.t, people = ['p1', 'p3', 'p8', 's0', 's2', 's3', 'p9', 'p0', 'p4'];
   let n = { grove: 0, tree: 0, rock: 0, hay: 0, tomb: 0, shrine: 0, hut: 0, cart: 0, crow: 0, fence: 0, buff: 0, folk: 0 };
-  for (let cz = WORLD.z0 + 220; cz < WORLD.z1 - 220; cz += 56) for (let cx = WORLD.x0 + 220; cx < 300; cx += 56) {
+  for (let cz = WORLD.z0 + 220; cz < WORLD.z1 - 220; cz += 56) for (let cx = WX0 + 220; cx < 300; cx += 56) {
     const x = cx + rng() * 56, z = cz + rng() * 56; if (!valleyOK(x, z, 4) || nearHouse(x, z, 16)) continue; VALLEY.cells.push({ x, z });
     // a grove or a line of trees
     { const kind = ['bamboo', 'banana', 'round', 'round', 'palm', 'phuong', 'bush', 'banyan'][Math.floor(rng() * 8)], k = kind === 'banyan' ? 1 : 4 + Math.floor(rng() * 7), line = rng() < 0.3, a = rng() * TAU;
@@ -13270,7 +13274,7 @@ function tunSurfaceNodes(rng) {
 function tunPlan() {
   const rng = RNG(4207), nx = TUN.nx, nz = TUN.nz, cheb = (a, b) => Math.max(Math.abs(a.i - b.i), Math.abs(a.j - b.j));
   const nodes = tunSurfaceNodes(rng);
-  for (const n of nodes) { let i = clamp(Math.floor((n.x - WORLD.x0) * TUN.k / TUN.c), 3, nx - 4), j = clamp(Math.floor((n.z - WORLD.z0) * TUN.k / TUN.c), 3, nz - 4);
+  for (const n of nodes) { let i = clamp(Math.floor((n.x - WX0) * TUN.k / TUN.c), 3, nx - 4), j = clamp(Math.floor((n.z - WORLD.z0) * TUN.k / TUN.c), 3, nz - 4);
     // keep the ladders apart: look for the nearest free cell
     search: for (let r = 0; r < 12; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const a = clamp(i + di, 3, nx - 4), b = clamp(j + dj, 3, nz - 4); if (TUN_NODES.every(q => cheb(q, { i: a, j: b }) >= 4)) { i = a; j = b; break search; } }
     n.i = i; n.j = j; n.r = 1; TUN_NODES.push(n); }
@@ -13470,7 +13474,7 @@ drawMap = function () {
 // up in the world, the tunnels belong to the area above them (and a cave hall to its mountain). Patrols never spawn down here.
 const _zoneOfAB = zoneOf;
 zoneOf = function (x, z) {
-  if (x > TUN.x0 && x < TUN.x1 && z > TUN.z0 && z < TUN.z1) return _zoneOfAB(WORLD.x0 + (x - TUN.x0) / TUN.k, WORLD.z0 + (z - TUN.z0) / TUN.k);
+  if (x > TUN.x0 && x < TUN.x1 && z > TUN.z0 && z < TUN.z1) return _zoneOfAB(WX0 + (x - TUN.x0) / TUN.k, WORLD.z0 + (z - TUN.z0) / TUN.k);
   for (const H of HALLS) if (Math.abs(x - H.x) < 40 && Math.abs(z - H.z) < 30) return _zoneOfAB(H.cave.x, H.cave.z);
   return _zoneOfAB(x, z);
 };
@@ -14643,7 +14647,7 @@ function planCompounds() {
   const flat = (x, z) => { let lo = 1e9, hi = -1e9; for (const a of [-16, 0, 16]) for (const b of [-16, 0, 16]) { const h = terrainH0(x + a, z + b); lo = Math.min(lo, h); hi = Math.max(hi, h); } return [lo, hi]; };
   for (let t = 0; t < 40000 && out.length < 10; t++) {
     const a = rng() * TAU, r = 160 + Math.sqrt(rng()) * 700, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
-    if (x > coastX(z) - 45 || x < WORLD.x0 + 80 || z < WORLD.z0 + 80 || z > WORLD.z1 - 80) continue;
+    if (x > coastX(z) - 45 || x < WX0 + 80 || z < WORLD.z0 + 80 || z > WORLD.z1 - 80) continue;
     const [lo, hi] = flat(x, z); if (lo < 1.2 || hi > 42 || hi - lo > 4.5) continue;
     const rd = roadDist(x, z); if (rd < 24 || rd > 150) continue;
     if (basinAt(x, z) || inFarm(x, z, 120)) continue;
@@ -21926,6 +21930,760 @@ EXTRA_IA.push(add => {
       if (m.rg) damDraw(damRingMesh(), a.x, a.y + 0.3, a.z, a.yaw, m.rp || 0, m.rr || 0);
       else if (m.lf) damDraw(damChairMesh(), a.x, a.y + 0.05, a.z, a.yaw); } }; }
 { const _ip = initPlayer; initPlayer = function () { P.ring = null; P.lift = null; return _ip.apply(this, arguments); }; }
+// ===================== THE GREAT JUNGLE: TEN TIMES MORE JUNGLE IN THE FAR WEST, LOST TEMPLES WITH RIDDLE DOORS, SPIKE PITS AND ROPE SWINGS =====================
+// The map now reaches 4.4 km further west, past the old wall of cliffs. Three passes cut through the cliffs from the west
+// ring road (north, middle and south) into the Great Jungle (La Gran Selva / Đại Ngàn): wide jungle valleys winding
+// between big mountains. Far in the west, at the end of narrow valleys (some of them curved), stand four lost temples.
+// The way up each valley is full of traps: spike pits to jump over (some hidden under leaves) and deep chasms that you
+// cross by jumping and grabbing a rope (✕), swinging, and letting go (✕ again). Wings do not work in these valleys.
+// A temple door opens when you solve three riddles in the language you are learning; inside is treasure: gold,
+// armour, a weapon and magic potions. Every other temple has a riddle stone too: two riddles give you 1 to 3 potions.
+// The land is only ever lowered here (min of the old land and the new valleys), and the old world is unchanged.
+const GJ = { box: [-8064, -2000, -3250, 1750], cs: 8, cap: null, F0: null };
+// the valley floor: about 36 m by the passes, rising slowly to about 60 m in the far west, with soft humps
+const gjFloor = (x, z) => 36 + Math.max(0, -3700 - x) * 0.0055 + (fbm(x / 95 + 21, z / 95 + 4) - 0.5) * 9 + (fbm(x / 31 + 2, z / 31 + 9) - 0.5) * 1.6;
+// the mountains between the valleys
+const gjMount = (x, z) => 175 + 190 * fbm(x / 330 + 13, z / 330 + 7) + 45 * fbm(x / 85 + 3, z / 85 + 1);
+// the wide valleys: [half width of the floor, points]. Passes: [ring road node, points]; their floor climbs from the road to the jungle.
+const GJ_VALLEYS = [
+  [170, [[-4150, -1560], [-4000, -1150], [-4100, -700], [-4050, -250], [-4150, 200], [-4050, 700], [-4150, 1150], [-4320, 1400]]],
+  [165, [[-4050, -1000], [-4500, -1150], [-5000, -1350], [-5500, -1300], [-6000, -1150], [-6500, -1250], [-7000, -1350], [-7420, -1250]]],
+  [185, [[-4050, -250], [-4600, -150], [-5100, -50], [-5600, -300], [-6100, -350], [-6600, -150], [-7100, -250], [-7420, -120]]],
+  [165, [[-4100, 700], [-4600, 850], [-5100, 950], [-5600, 800], [-6100, 700], [-6600, 950], [-7100, 1000], [-7420, 850]]],
+  [125, [[-5550, -310], [-5700, -750], [-5600, -1300]]],
+  [135, [[-5050, -30], [-5000, 400], [-5100, 950]]],
+  [125, [[-6600, -150], [-6700, 300], [-6600, 950]]],
+  [115, [[-7000, -1350], [-7150, -800], [-7100, -250]]],
+  [250, [[-5300, 430]]], [210, [[-6300, -760]]], [175, [[-4600, -620]]], [190, [[-6150, 330]]]];
+const GJ_PASSES = [
+  ['RW1', 'GJN', [[-3450, -905], [-3600, -930], [-3760, -960]], [-3960, -985]],
+  ['RW2', 'GJC', [[-3420, -268], [-3600, -252], [-3800, -240]], [-3990, -235]],
+  ['RW3', 'GJS', [[-3450, 410], [-3650, 430], [-3840, 455]], [-3990, 470]]];
+const GJ_GAPS = [[-985, -880], [-310, -200], [370, 480]];   // where the old bamboo wall opens for a pass
+function gjGap(z) { return GJ_GAPS.some(g => z > g[0] && z < g[1]); }
+// a smooth path through control points (Catmull-Rom), as points about `step` metres apart, with their distance along it
+function gjSpline(P, step) {
+  const out = [];
+  for (let i = 0; i < P.length - 1; i++) { const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)], L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), n = Math.max(1, Math.ceil(L / step));
+    for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); } }
+  out.push(P[P.length - 1].slice()); const cum = [0]; for (let j = 1; j < out.length; j++) cum.push(cum[j - 1] + Math.hypot(out[j][0] - out[j - 1][0], out[j][1] - out[j - 1][1]));
+  return { pts: out, cum, len: cum[cum.length - 1] };
+}
+// the cap grid: lowest of the mountains and every valley's cut (floor + banks that steepen as they rise)
+const gjBank = e => e <= 0 ? 0 : 0.013 * e * e + 0.32 * e;
+function gjBuildCap(T0) {
+  const t0 = performance.now();
+  const [x0, z0, x1, z1] = GJ.box, cs = GJ.cs, nx = Math.ceil((x1 - x0) / cs) + 1, nz = Math.ceil((z1 - z0) / cs) + 1, C = new Float32Array(nx * nz), F = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * cs, z = z0 + j * cs, k = j * nx + i; F[k] = gjFloor(x, z); C[k] = gjMount(x, z); }
+  const cut = (px, pz, w, R, val) => {   // val(d, k) -> height at cell k, d metres from the point
+    const i0 = Math.max(0, Math.floor((px - R - x0) / cs)), i1 = Math.min(nx - 1, Math.ceil((px + R - x0) / cs)), j0 = Math.max(0, Math.floor((pz - R - z0) / cs)), j1 = Math.min(nz - 1, Math.ceil((pz + R - z0) / cs));
+    for (let jj = j0; jj <= j1; jj++) { const dz = z0 + jj * cs - pz; for (let ii = i0; ii <= i1; ii++) { const dx = x0 + ii * cs - px, d = Math.sqrt(dx * dx + dz * dz); if (d > R) continue; const k = jj * nx + ii, v = val(d, k); if (v < C[k]) C[k] = v; } }
+  };
+  for (const [w, P] of GJ_VALLEYS) {
+    const S = P.length > 1 ? gjSpline(P, 40).pts : P, step = 12;
+    for (let i = 0; i < S.length; i++) {
+      const a = S[i], b = S[Math.min(S.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / step));
+      for (let k = 0; k < (i === S.length - 1 ? 1 : n); k++) { const px = lerp(a[0], b[0], k / n), pz = lerp(a[1], b[1], k / n), ww = w * (0.85 + 0.3 * fbm(px / 160 + 5, pz / 160 + 1));
+        cut(px, pz, ww, ww + 175, (d, kk) => F[kk] + gjBank(d - ww)); }
+    }
+  }
+  // the passes: a road-wide gorge through the old cliffs, its floor climbing evenly from the ring road to the jungle
+  for (const [a, b, mid, end] of GJ_PASSES) {
+    const P = [NODES[a], ...mid, end], sp = gjSpline(P, 10), h0 = T0(NODES[a][0], NODES[a][1]), h1 = gjFloor(end[0], end[1]);
+    for (let j = 0; j < sp.pts.length; j++) { const [px, pz] = sp.pts[j], t = sp.cum[j] / sp.len, h = lerp(h0, h1, sstep(0, 1, t)), w = 16 + 50 * sstep(0.55, 1, t);
+      cut(px, pz, w, w + 175, d => h + (d < w ? 0 : 0.012 * (d - w) * (d - w) + 0.55 * (d - w))); }
+  }
+  GJ.cap = { C, nx, nz }; GJ.F0 = F; GJ.tCap = performance.now() - t0;
+}
+function gjCapAt(x, z) {
+  const [x0, z0, x1, z1] = GJ.box, { C, nx, nz } = GJ.cap, fx = (x - x0) / GJ.cs, fz = (z - z0) / GJ.cs, i = Math.min(nx - 2, Math.max(0, Math.floor(fx))), j = Math.min(nz - 2, Math.max(0, Math.floor(fz))), tx = fx - i, tz = fz - j, k = j * nx + i;
+  const c = (C[k] * (1 - tx) + C[k + 1] * tx) * (1 - tz) + (C[k + nx] * (1 - tx) + C[k + nx + 1] * tx) * tz, e = Math.min(x - x0, x1 - x, z - z0, z1 - z);
+  return c + (1 - sstep(0, 90, e)) * 900;
+}
+// ---------- the temple valleys: narrow, with cliffs for walls, the floor climbing gently to a bowl where the temple stands ----------
+const GJ_TEMPLES = [
+  { id: 'sol', es: 'Templo del Sol', vi: 'Đền Mặt Trời', en: 'Temple of the Sun', pts: [[-6250, -1225], [-6285, -1400], [-6400, -1560], [-6620, -1655], [-6850, -1640]], coins: 400, w: 'katana', col: 0xf2c230 },
+  { id: 'luna', es: 'Templo de la Luna', vi: 'Đền Mặt Trăng', en: 'Temple of the Moon', pts: [[-7420, -180], [-7570, -330], [-7640, -560], [-7580, -760], [-7460, -900]], coins: 500, w: 'crossbow', col: 0xc8d8ff },
+  { id: 'jaguar', es: 'Templo del Jaguar', vi: 'Đền Báo Đốm', en: 'Temple of the Jaguar', pts: [[-6350, 830], [-6380, 1050], [-6500, 1250], [-6750, 1360], [-7000, 1330]], coins: 450, w: 'rpg', col: 0xe8902a },
+  { id: 'serp', es: 'Templo de la Serpiente', vi: 'Đền Rắn Thần', en: 'Temple of the Serpent', pts: [[-5700, -1280], [-5705, -1480], [-5700, -1690]], coins: 350, w: 'deagle', col: 0x5ad06a }];
+// the cave: up a short side valley off the southern valley, its mouth in the cliff at the end
+const GJ_CAVEV = { id: 'cave', pts: [[-4900, 900], [-4885, 1120], [-4790, 1290]], cave: true };
+const GJ_BOWL = 46, GJ_TRAP_SEQ = ['pit', 'pit', 'pitH', 'chasm', 'pit', 'pitH', 'pit', 'chasm', 'pit', 'pitH', 'chasm'];
+const gjWall = e => e <= 0 ? 0 : 36 * sstep(0, 7, e) + 1.0 * e;
+function gjCanyonInit(c) {
+  const sp = gjSpline(c.pts, 6); c.P = sp.pts; c.cum = sp.cum; c.L = sp.len; c.f0 = gjFloor(c.pts[0][0], c.pts[0][1]) - 1; c.rise = c.cave ? 8 : 14;
+  const xs = c.P.map(p => p[0]), zs = c.P.map(p => p[1]), m = 170; c.bb = [Math.min(...xs) - m, Math.min(...zs) - m, Math.max(...xs) + m, Math.max(...zs) + m];
+  c.end = c.P[c.P.length - 1]; const pe = c.P[c.P.length - 4]; c.dir = Math.atan2(c.end[0] - pe[0], c.end[1] - pe[1]);   // the way you walk up to the temple
+  c.traps = [];
+  if (!c.cave) { let s = Math.min(200, c.L * 0.35), i = 0;
+    for (const k of GJ_TRAP_SEQ) { const chasm = k === 'chasm'; s += chasm ? 48 : (c.traps.length && c.traps[c.traps.length - 1].k === 'chasm' ? 48 : 26); if (s > c.L - GJ_BOWL - 50) break;
+      c.traps.push({ k, s, l: chasm ? 12 : [3.6, 4.2, 3.9][i % 3], hid: k === 'pitH', id: c.id + i, c }); i++; if (chasm) s += 6; } }
+}
+for (const c of GJ_TEMPLES) gjCanyonInit(c); gjCanyonInit(GJ_CAVEV);
+const GJ_CANYONS = [...GJ_TEMPLES, GJ_CAVEV];
+const gjW = (c, s) => c.cave ? lerp(40, 22, sstep(0, 120, s)) : lerp(42, 13, sstep(0, 160, s));
+const gjFl = (c, s) => c.f0 + c.rise * sstep(0, 1, s / c.L);
+// where a point is along a valley: s (metres from the mouth), d (from the middle line), u (signed, to the right), and the nearest point
+function gjLocate(c, x, z, o) {
+  const P = c.P, n = P.length - 1; let bd = 1e18, bi = 0, bt = 0, ci = 0;
+  for (let i = 0; i <= n; i += 8) { const dx = x - P[i][0], dz = z - P[i][1], d = dx * dx + dz * dz; if (d < bd) { bd = d; ci = i; } }   // the nearest of every 8th point, then the segments round it
+  bd = 1e18;
+  for (let i = Math.max(0, ci - 9), i1 = Math.min(n, ci + 9); i < i1; i++) { const ax = P[i][0], az = P[i][1], dx = P[i + 1][0] - ax, dz = P[i + 1][1] - az, l2 = dx * dx + dz * dz, t = clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = ex * ex + ez * ez; if (d < bd) { bd = d; bi = i; bt = t; } }
+  const ax = P[bi][0], az = P[bi][1], dx = P[bi + 1][0] - ax, dz = P[bi + 1][1] - az, l = Math.hypot(dx, dz) || 1;
+  o.s = c.cum[bi] + (c.cum[bi + 1] - c.cum[bi]) * bt; o.d = Math.sqrt(bd); o.u = ((x - ax) * dz - (z - az) * dx) / l * -1; o.tx = dx / l; o.tz = dz / l; return o;
+}
+const _gjo = {};
+function gjCanyonH(x, z) {
+  let best = 1e9;
+  for (const c of GJ_CANYONS) {
+    if (x < c.bb[0] || x > c.bb[2] || z < c.bb[1] || z > c.bb[3]) continue; const o = gjLocate(c, x, z, _gjo), w = gjW(c, o.s), f = gjFl(c, o.s);
+    let h = f + gjWall(o.d - w);
+    const de = Math.hypot(x - c.end[0], z - c.end[1]); h = Math.min(h, c.f0 + c.rise + gjWall(de - GJ_BOWL));
+    if (o.d < w + 8) for (const t of c.traps) { if (Math.abs(o.s - t.s) > t.l / 2 || o.d > w + (t.k === 'chasm' ? 8 : 2)) continue; h = Math.min(h, gjFl(c, t.s) - (t.k === 'chasm' ? 24 : 3.2)); }
+    if (h < best) best = h;
+  }
+  return best;
+}
+// far beyond the old edge the old land was only ever a wall of peaks: a quick stand-in for it (blended in near the old edge)
+const gjFar = (x, z) => Math.max(Math.pow(380 / 55, 1.45) * 16 * (0.55 + fbm(x / 95 + 5, z / 95 + 1) * 1.05) + 44, 240 + fbm(x / 45 + 3, z / 45 + 8) * 120);
+{ const T0 = terrainH0;
+  terrainH0 = function (x, z) {
+    const B = GJ.box; if (x < B[0] || x > B[2] || z < B[1] || z > B[3]) return T0(x, z);
+    if (!GJ.cap) gjBuildCap(T0); let c = gjCapAt(x, z);
+    if (x < -3700) { const k = gjCanyonH(x, z); if (k < c) c = k; const v = c <= 240 ? c : Math.min(c, gjFar(x, z)); return x > -3760 ? lerp(Math.min(T0(x, z), c), v, sstep(-3700, -3760, x)) : v; }
+    const h = T0(x, z); if (c >= h && x > -3560) return h;
+    const k = gjCanyonH(x, z); if (k < c) c = k; return c < h ? c : h;
+  }; }
+// land squares: the jungle valleys get the finer squares (the bare peaks stay coarse); the trap squares are finer still
+function gjSpecial(X0, Z0, lo, hi) { if (X0 + 192 < GJ.box[0] || X0 > -3560 || Z0 + 192 < GJ.box[1] || Z0 > GJ.box[3]) return 0; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) if (GJ_CANYON_CH.has(Math.floor(X0 / 96 + a) + '|' + Math.floor(Z0 / 96 + b))) return 1; return lo < 80 ? 1 : 0; }
+// the land squares the temple valleys run through are drawn finer (4 m), so their cliffs stay sharp
+const GJ_CANYON_CH = new Set();
+for (const c of GJ_CANYONS) { for (const p of c.P) for (const [a, b] of [[-40, -40], [40, -40], [-40, 40], [40, 40], [0, 0]]) GJ_CANYON_CH.add(Math.floor((p[0] + a) / 96) + '|' + Math.floor((p[1] + b) / 96));
+  for (let a = -60; a <= 60; a += 30) for (let b = -60; b <= 60; b += 30) GJ_CANYON_CH.add(Math.floor((c.end[0] + a) / 96) + '|' + Math.floor((c.end[1] + b) / 96)); }
+const GJ_FINE = new Set();
+for (const c of GJ_TEMPLES) for (const t of c.traps) { const o = {}; gjPt(c, t.s, 0, o); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) GJ_FINE.add(Math.floor((o.x + a * 22) / 96) + '|' + Math.floor((o.z + b * 22) / 96)); }
+function gjPt(c, s, u, o) {   // the point s metres up a valley and u metres to the right of its middle line
+  s = clamp(s, 0, c.L); let j = 1; while (j < c.cum.length - 1 && c.cum[j] < s) j++;
+  const a = c.P[j - 1], b = c.P[j], t = (s - c.cum[j - 1]) / ((c.cum[j] - c.cum[j - 1]) || 1), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+  o.tx = dx / l; o.tz = dz / l; o.x = a[0] + dx * t - o.tz * u; o.z = a[1] + dz * t + o.tx * u; o.yaw = Math.atan2(o.tx, o.tz); return o;
+}
+{ const _tc = terrainChunk; terrainChunk = function (cx, cz, N, span = 96) { if (span === 96 && N === 16) { if (GJ_FINE.has(cx + '|' + cz)) N = 48; else if (GJ_CANYON_CH.has(cx + '|' + cz)) N = 24; else if (cx * 96 < -3800) N = 12; } return _tc.call(this, cx, cz, N, span); }; }
+// ---------- dirt roads through the passes, and one along the eastern valley joining them ----------
+Object.assign(NODES, { GJN: GJ_PASSES[0][3], GJC: GJ_PASSES[1][3], GJS: GJ_PASSES[2][3], GJW: [-4620, -150] });
+{ const even = P => { const out = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const n = Math.max(1, Math.round(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) / 14)); for (let k = 1; k <= n; k++) out.push([lerp(P[i][0], P[i + 1][0], k / n), lerp(P[i][1], P[i + 1][1], k / n)]); } return out.slice(1, -1); };
+  for (const [a, b, mid] of GJ_PASSES) EDGE_DEF.push([a, b, 'dirt', even([NODES[a], ...mid, NODES[b]])]);
+  EDGE_DEF.push(['GJN', 'GJC', 'dirt', even([NODES.GJN, [-4060, -760], [-4090, -480], NODES.GJC])], ['GJC', 'GJS', 'dirt', even([NODES.GJC, [-4120, 0], [-4140, 230], NODES.GJS])],
+    ['GJC', 'GJW', 'dirt', even([NODES.GJC, [-4250, -215], [-4450, -165], NODES.GJW])]); }
+AVOID.push({ x0: -4660, z0: -190, x1: -4580, z1: -110 });
+// ---------- the jungle itself ----------
+const GJ_RNG = RNG(90917);
+const gjR = () => GJ_RNG(), gjRand = (a, b) => a + gjR() * (b - a), gjPick = a => a[Math.floor(gjR() * a.length)];
+function gjNearCanyon(x, z, pad) { for (const c of GJ_CANYONS) { if (x < c.bb[0] || x > c.bb[2] || z < c.bb[1] || z > c.bb[3]) continue; const o = gjLocate(c, x, z, {}); if (o.s > 60 && o.d < gjW(c, o.s) + pad) return o; if (Math.hypot(x - c.end[0], z - c.end[1]) < GJ_BOWL + 6) return o; } return null; }
+// a light jungle tree (a trunk and two or three blobs of leaves): cheap, so there can be thousands of them
+function gjTree(x, z, s) {
+  const y = groundY(x, z), g = wg('veg', x, z), h = gjRand(7, 15) * s, gr = gjPick(GREENS).map(v => v * gjRand(0.62, 0.9)), r = gjRand(3.8, 6.5) * s;
+  g.aux = 0; g.color([98, 78, 56]); g.cyl(x, y - 0.3, z, 0.45 * s, 0.25 * s, h + 0.3, 5, 0);
+  g.aux = 60; g.color(gr); g.sph(x, y + h + r * 0.3, z, r, r * 0.7, r, 6, 3); g.color(gr.map(v => v * 1.12)); g.sph(x + r * 0.5, y + h + r * 0.75, z - r * 0.3, r * 0.7, r * 0.55, r * 0.7, 5, 3);
+  if (gjR() < 0.5) { g.color(gr.map(v => v * 0.88)); g.sph(x - r * 0.6, y + h - r * 0.1, z + r * 0.4, r * 0.75, r * 0.55, r * 0.75, 5, 3); }
+  if (s > 1.1) addCircle(x, z, 0.35 * s, y + h);
+}
+function gjBush(x, z, s) { const y = groundY(x, z), g = wg('veg', x, z), gr = gjPick(GREENS).map(v => v * gjRand(0.7, 0.95)); g.aux = 40; g.color(gr); g.sph(x, y + 0.7 * s, z, 2.6 * s, 1.6 * s, 2.6 * s, 6, 3); }
+GJ.trees = 0;
+function plantGreatJungle() {
+  const t0 = performance.now();
+  if (MAT && MAT.veg && !MAT.veg2) MAT.veg2 = MAT.veg;
+  const _wg = wg; wg = (m, x, z) => _wg(m === 'veg' ? 'veg2' : m === 'cut' ? 'cut2' : m, x, z); if (MAT && MAT.cut && !MAT.cut2) MAT.cut2 = MAT.cut; FARCULL.cut2 = 330;
+  try {
+    const kinds = ['banana', 'bamboo', 'round', 'palm', 'banyan', 'bamboo', 'banana', 'round'];
+    const [X0, Z0] = [-7790, -1770], [X1, Z1] = [-3620, 1540];
+    let big = 0, light = 0, bush = 0;
+    for (let t = 0; t < 14000; t++) {
+      const x = X0 + gjR() * (X1 - X0), z = Z0 + gjR() * (Z1 - Z0), h = groundY(x, z), f = gjFloor(x, z), up = h - f;
+      if (up > 60 || h > 150) continue; if (up > 25 && gjR() < (up - 25) / 40) continue;
+      if (roadDist(x, z) < 7 || avoided(x, z, 3)) continue;
+      const cn = gjNearCanyon(x, z, 3); if (cn && (cn.s > 150 || gjR() < 0.7)) continue;
+      const r = gjR();
+      if (r < 0.12) { tree(gjPick(kinds), x, z, gjRand(0.9, 1.6)); big++; } else if (r < 0.78) { gjTree(x, z, gjRand(0.8, 1.35)); light++; } else { gjBush(x, z, gjRand(0.8, 1.5)); bush++; }
+    }
+    // the temple valleys: a few trees clinging along the foot of the cliffs, never in the way of the traps
+    for (const c of GJ_TEMPLES) for (let s = 160; s < c.L - GJ_BOWL; s += 9) { const sd = gjR() < 0.5 ? -1 : 1, o = {}; gjPt(c, s, sd * (gjW(c, s) - gjRand(1, 2.5)), o); if (c.traps.some(t => Math.abs(t.s - s) < t.l / 2 + 4)) continue; if (gjR() < 0.6) gjBush(o.x, o.z, gjRand(0.6, 1)); else gjTree(o.x, o.z, gjRand(0.6, 0.9)); light++; }
+    GJ.trees = big + light; GJ.bush = bush; GJ.tPlant = performance.now() - t0;
+  } finally { wg = _wg; }
+}
+// ---------- the lost temples ----------
+const GJ_DOOR = { w: 2.3, h: 5.6 };   // half width of the doorway; height of the stone slab
+function gjTW(c, lx, lz) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); return [c.qx + lx * cs + lz * sn, c.qz - lx * sn + lz * cs]; }
+function gjTempleSite(c) {
+  c.yaw = c.dir; c.qx = c.end[0] + Math.sin(c.yaw) * 6; c.qz = c.end[1] + Math.cos(c.yaw) * 6; c.y = c.f0 + c.rise;
+  const door = gjTW(c, 0, -13); c.door = { x: door[0], z: door[1] };
+  const st = gjTW(c, -4.2, -15.2); c.stone = { x: st[0], z: st[1] };
+  const ch = gjTW(c, 0, 2.5); c.chest = { x: ch[0], z: ch[1] };
+}
+function gjTempleBuild(c) {
+  const T = ATL.t, y = c.y, g = wg('atl', c.qx, c.qz); g.push(c.qx, y, c.qz, c.yaw);
+  const moss = 0x8a9a6a, stone = 0xb8ae98, dark = 0x8a826e;
+  // flagstones, then the walls of the courtyard (26 x 26 m), with a doorway in the front wall
+  g.tile(T.stone).color(0xa89e88); g.box(0, -0.1, 0, 27, 0.4, 27); g.box(0, -0.1, -16, 9, 0.3, 6);
+  g.tile(T.stone).color(stone);
+  const wall = (x, z, w, d, h) => { g.box(x, h / 2, z, w, h, d); g.color(moss); g.box(x, h + 0.25, z, w + 0.4, 0.5, d + 0.4); g.color(stone); };
+  wall(-(GJ_DOOR.w + 5.35), -13, 10.7, 1.2, 7); wall(GJ_DOOR.w + 5.35, -13, 10.7, 1.2, 7); wall(-13, 0, 1.2, 27, 7); wall(13, 0, 1.2, 27, 7); wall(0, 13, 27, 1.2, 7);
+  // the gate: two tall posts and a lintel with the temple's colour
+  g.color(dark); for (const s of [-1, 1]) g.box(s * (GJ_DOOR.w + 0.6), 4, -13.2, 1.2, 8, 1.8); g.box(0, 8.4, -13.2, GJ_DOOR.w * 2 + 3.2, 1.2, 2); g.tile(T.white).color(c.col); g.box(0, 8.4, -14.25, 1.4, 0.8, 0.1);
+  // two guardian statues by the gate
+  g.tile(T.stone).color(0x9a9282); for (const s of [-1, 1]) { g.box(s * 5, 0.8, -15.5, 1.6, 1.6, 1.6); g.box(s * 5, 2.4, -15.5, 1.2, 1.8, 1.1); g.sph(s * 5, 3.9, -15.6, 0.8, 0.75, 0.8, 7, 5); g.tile(T.white).color(c.col); g.sph(s * 5 - 0.3, 4.05, -16.3, 0.12, 0.12, 0.08, 5, 3); g.sph(s * 5 + 0.3, 4.05, -16.3, 0.12, 0.12, 0.08, 5, 3); g.tile(T.stone).color(0x9a9282); }
+  // a stepped pyramid at the back of the courtyard, with a little shrine on top
+  g.color(stone); let ty = 0; for (let i = 0; i < 4; i++) { const w = 20 - i * 4.2, d = 9 - i * 1.6, h = 2.4; g.box(0, ty + h / 2, 7.5 + i * 0.6, w, h, d); g.color(i % 2 ? stone : 0xaea48e); ty += h; }
+  g.color(dark); g.box(0, ty + 1.6, 9.6, 4, 3.2, 3.4); g.tile(T.dark).color(0x100c08); g.box(0, ty + 1.3, 7.88, 1.4, 2.2, 0.1); g.tile(T.white).color(c.col); g.sph(0, ty + 3.6, 9.6, 0.6, 0.6, 0.6, 8, 5);
+  g.tile(T.stone).color(0xa89e88); for (let k = 0; k < 6; k++) g.box(0, k * 0.42 + 0.2, 2.6 + k * 0.42 - 0.2, 4, 0.42, 0.85);   // steps
+  // the altar, with gold heaped round it
+  g.color(dark); g.box(0, 0.5, 1.2, 3.6, 1, 1.6); g.tile(T.white).color(0xf2c230); for (let k = 0; k < 9; k++) { const a = k * 2.1, r = 2.2 + (k % 3) * 0.5; g.sph(Math.sin(a) * r, 0.15, 1.2 + Math.cos(a) * r * 0.6, 0.55, 0.3, 0.55, 6, 3); }
+  // vines and moss hanging over the walls
+  g.tile(T.leafA || T.white).color(0x3f7a2a); const rr = RNG(c.id.length * 77 + 5); for (let k = 0; k < 26; k++) { const side = k % 4, t = rr() * 2 - 1, p = side === 0 ? [t * 13, -13] : side === 1 ? [13, t * 13] : side === 2 ? [-13, t * 13] : [t * 13, 13]; if (side === 0 && Math.abs(p[0]) < GJ_DOOR.w + 1.5) continue; g.sph(p[0], 5 + rr() * 2.5, p[1], 0.8 + rr() * 1.4, 1.6 + rr() * 2.4, 0.8 + rr() * 1.2, 6, 4); }
+  // torches either side of the gate
+  g.tile(T.white).color(0x6a4a2a); for (const s of [-1, 1]) { g.cyl(s * (GJ_DOOR.w + 2), 0, -14.6, 0.12, 0.12, 2.4, 6, 1); g.color(0x2a2018); g.cyl(s * (GJ_DOOR.w + 2), 2.4, -14.6, 0.25, 0.18, 0.4, 6, 1); g.color(0x6a4a2a); }
+  // the riddle stone by the gate: a tall carved slab with a gem
+  gjStoneMesh(g, -4.2, -15.2, Math.PI, c.col, 1.25);
+  g.pop();
+  c.torches = [-1, 1].map(s => { const p = gjTW(c, s * (GJ_DOOR.w + 2), -14.6); return { x: p[0], y: y + 2.95, z: p[1] }; }); for (const t of c.torches) LAMPS.push([t.x, t.y, t.z]);
+  // walls you cannot walk through (the doorway is handled separately: it is shut until you solve the riddles)
+  const box = (lx, lz, hw, hd, h) => { const p = gjTW(c, lx, lz); addBox(p[0], p[1], hw, hd, c.yaw, y + h, y - 3); };
+  box(-(GJ_DOOR.w + 5.35), -13, 5.35, 0.6, 7.5); box(GJ_DOOR.w + 5.35, -13, 5.35, 0.6, 7.5); box(-13, 0, 0.6, 13.5, 7.5); box(13, 0, 0.6, 13.5, 7.5); box(0, 13, 13.5, 0.6, 7.5); box(0, 7.5, 10, 4.5, 10);
+  for (const s of [-1, 1]) { box(s * 5, -15.5, 0.8, 0.8, 4.5); box(s * (GJ_DOOR.w + 0.6), -13.2, 0.6, 0.9, 8.5); }
+  box(-4.2, -15.2, 0.7, 0.35, 3); box(0, 1.2, 1.8, 0.8, 1.2);
+  LAND.push({ x: c.qx, z: c.qz, vi: ST(c.es, c.vi), en: c.en });
+}
+// a riddle stone: a carved slab on a plinth, glyphs, and a gem on top (lx, lz in the frame the Geo is in)
+function gjStoneMesh(g, lx, lz, yaw, col, s = 1) {
+  const T = ATL.t; g.push(lx, 0, lz, yaw); g.tile(T.stone).color(0x8a8270); g.box(0, 0.2, 0, 1.6 * s, 0.4, 0.9 * s); g.color(0x9a927e); g.box(0, 1.5 * s + 0.4, 0, 1.2 * s, 2.6 * s, 0.4 * s);
+  g.tile(T.dark).color(0x2a241c); for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) g.box((k - 1) * 0.32 * s, (0.9 + r * 0.5) * s + 0.4, 0.21 * s, 0.18 * s, 0.22 * s, 0.02);
+  g.tile(T.white).color(col); g.sph(0, 2.95 * s + 0.4, 0, 0.26 * s, 0.3 * s, 0.26 * s, 7, 5); g.pop();
+}
+// ---------- the traps: spikes in the pits, logs at their edges, and a fallen tree over each chasm for the rope ----------
+function gjTrapsBuild(c) {
+  const T = ATL.t;
+  for (const t of c.traps) {
+    const o = {}; gjPt(c, t.s, 0, o); const w = gjW(c, t.s), y = gjFl(c, t.s), g = wg('atl', o.x, o.z); t.x = o.x; t.z = o.z; t.yaw = o.yaw; t.y = y; t.w = w; t.tx = o.tx; t.tz = o.tz;
+    g.push(o.x, y, o.z, o.yaw);
+    if (t.k === 'chasm') {
+      // a dead tree jammed across the canyon between the cliffs, high above the chasm; the rope hangs from it
+      g.tile(T.white).color(0x6a5238); g.push(0, 15.4, 0, 0, 0, Math.PI / 2); g.cyl(0, -(w + 9), 0, 0.7, 0.55, (w + 9) * 2, 8, 1); g.pop();
+      g.color(0x4a3a28); for (const s of [-1, 1]) g.box(s * 0.9, 15.4, 0.4, 0.3, 0.3, 1.8);
+      // warning stakes with skulls at the near edge
+      for (const s of [-1, 1]) { g.color(0x7a5a3a); g.cyl(s * (w - 2), 0, -t.l / 2 - 1.2, 0.09, 0.07, 1.6, 5, 1); g.color(0xe8e0cc); g.sph(s * (w - 2), 1.75, -t.l / 2 - 1.2, 0.2, 0.18, 0.2, 6, 4); }
+      // the dark below, and rock faces at both edges (the land squares are too coarse to show a clean edge)
+      g.tile(T.dark).color(0x050403); g.box(0, -1.8, 0, (w + 10) * 2, 0.05, t.l + 1.6); g.tile(T.stone).color(0x5a544a); for (const s of [-1, 1]) g.box(0, -0.88, s * (t.l / 2 + 0.75), (w + 10) * 2, 1.85, 0.1);
+      t.rope = { px: o.x, py: y + 15, pz: o.z, L: 14, th: 0, om: 1.1, A: Math.asin(5.4 / 14), fx: o.tx, fz: o.tz, user: null };
+    } else {
+      // a pit across the whole floor: black inside, with sharpened stakes poking up (hidden pits keep theirs out of sight under the leaves)
+      g.tile(T.dark).color(0x060504); g.box(0, 0.03, 0, (w + 3) * 2, 0.02, t.l + 1.0);
+      g.tile(T.white).color(0xc8b898); const n = Math.round(w * 2 / 1.1), top = t.hid ? -0.25 : 0.4; for (let i = 0; i <= n; i++) for (let j = 0; j < 3; j++) { const lx = -w + i * 1.1 + (j % 2) * 0.5, lz = (j - 1) * t.l * 0.3; g.cyl(lx, top - 1.6, lz, 0.12, 0.01, 1.6, 4, 1); }
+      if (!t.hid) { g.color(0x6a5238); for (const s of [-1, 1]) { g.push(0, 0.2, s * (t.l / 2 + 0.85), 0, 0, Math.PI / 2); g.cyl(0, -w, 0, 0.22, 0.22, w * 2, 6, 1); g.pop(); } }
+    }
+    g.pop();
+  }
+}
+// the leafy cover of a hidden pit, drawn while it holds (it gives way under you, then grows back a minute later)
+let GJ_COVER_MESH = null;
+function gjCoverMesh() { if (GJ_COVER_MESH) return GJ_COVER_MESH; const g = new Geo(); g.tile(DYN.t.white); const rr = RNG(31);
+  g.color(0x7a6a3a); g.box(0, -0.02, 0, 1, 0.06, 1); g.color(0x5a7a2a); for (let k = 0; k < 40; k++) g.sph(rr() - 0.5, 0.03, rr() - 0.5, 0.09, 0.03, 0.07, 4, 2); g.color(0x8a7a40); for (let k = 0; k < 14; k++) g.box(rr() - 0.5, 0.05, rr() - 0.5, 0.25, 0.02, 0.04);
+  return GJ_COVER_MESH = g.mesh(); }
+// ---------- the cave at the end of its little valley ----------
+{ const c = GJ_CAVEV, e = c.end, fx = Math.sin(c.dir), fz = Math.cos(c.dir), i = HALLS.length;
+  const cv = { x: e[0] + fx * (GJ_BOWL + 0.3), z: e[1] + fz * (GJ_BOWL + 0.3), dx: fx, dz: fz, yaw: Math.atan2(-fx, -fz), hall: i, gj: true }; CAVES.push(cv);
+  HALLS.push({ i, x: 1200 + (i % 4) * 70, z: 1400 + Math.floor(i / 4) * 90, y: 420, W: 46, D: 34, falls: null, cave: cv, temple: null, gj: true }); GJ.cave = cv; }
+// ---------- the riddle stones at every other temple (and one in the jungle cave) ----------
+const GJ_STONES = [];
+function gjStonesBuild() {
+  for (const t of TEMPLES2) {
+    const s = Math.sin(t.rot), c = Math.cos(t.rot), busy = (x, z) => (typeof TUNNELS !== 'undefined' && TUNNELS.some(h => Math.hypot(h.x - x, h.z - z) < 8)) || (!t.inHall && inWater(x, z));
+    let x = 0, z = 0; for (const [a, b] of [[6.5, 5], [6.5, -5], [-2, 8], [-2, -8], [9, 0]]) { x = t.x + s * a + c * b; z = t.z + c * a - s * b; if (!busy(x, z)) break; }
+    const y = t.y !== undefined ? t.y : groundY(x, z);
+    GJ_STONES.push({ id: 'st_' + t.id, x, z, y, name: t.fact && t.fact[0], hall: t.inHall });
+    const g = wg('atl', x, z); g.push(x, y, z, 0); gjStoneMesh(g, 0, 0, t.rot, 0x5ad0f0); g.pop(); addBox(x, z, 0.8, 0.45, t.rot, y + 3, y - 1);
+  }
+  const H = HALLS.find(h => h.gj); if (H) { const x = H.x - 8, z = H.z + H.D / 2 - 3; GJ_STONES.push({ id: 'st_gjcave', x, z, y: H.y, hall: true }); const g = wg('atl', x, z); g.push(x, H.y, z, 0); gjStoneMesh(g, 0, 0, Math.PI, 0xc070ff); g.pop(); addBox(x, z, 0.8, 0.45, 0, H.y + 3, H.y - 1); }
+}
+// ---------- building it all (after the other temples, so their riddle stones can stand beside them) ----------
+const _buildHamletsGJ = buildHamlets;
+buildHamlets = function () {
+  _buildHamletsGJ.apply(this, arguments);
+  try {
+    for (const c of GJ_TEMPLES) { gjTempleSite(c); gjTempleBuild(c); gjTrapsBuild(c); }
+    gjStonesBuild(); plantGreatJungle();
+    LAND.push({ x: -5300, z: 430, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: -6300, z: -760, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: -4620, z: -150, vi: ST('Campamento de la selva', 'Trại trong rừng'), en: 'Jungle camp' });
+    gjCamp();
+    // wild creatures all over the new valleys
+    let n = 0; for (const [w, P] of GJ_VALLEYS) { const S = P.length > 1 ? gjSpline(P, 300).pts : P; for (const p of S) WILD_ZONES.push({ k: 'gj' + (n++), x: p[0], z: p[1], rx: w + 40, rz: w + 40, n: 2 }); }
+  } catch (e) { console.warn('great jungle', e); }
+};
+// a camp at the end of the road in: tents, a fire and a tea stall to rest at
+function gjCamp() {
+  const T = ATL.t, X = -4620, Z = -150, g = wg('atl', X, Z);
+  for (const [dx, dz, r, col] of [[-14, -8, 0.4, 0x4a6a3a], [-6, -16, -0.3, 0x8a6a3a], [10, -12, 0.9, 0x3a5a6a]]) { const x = X + dx, z = Z + dz, y = groundY(x, z); g.push(x, y, z, r); g.tile(T.white).color(col); g.push(0, 0, 0, 0, 0, 0.62); g.box(1.1, 0, 0, 2.6, 0.08, 4); g.pop(); g.push(0, 0, 0, 0, 0, -0.62); g.box(-1.1, 0, 0, 2.6, 0.08, 4); g.pop(); g.pop(); addBox(x, z, 1.6, 2, r, y + 2, y - 1); }
+  { const y = groundY(X, Z); g.push(X, y, Z, 0); g.tile(T.stone).color(0x6a6258); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; g.sph(Math.sin(a) * 1.2, 0.1, Math.cos(a) * 1.2, 0.35, 0.25, 0.35, 5, 3); } g.tile(T.white).color(0x5a3a20); g.box(0, 0.15, 0, 1.6, 0.2, 0.25); g.box(0, 0.15, 0, 0.25, 0.2, 1.6); g.pop(); SMOKE.push({ x: X, y: y + 0.3, z: Z, k: 'chimney' }); }
+  teaStall(X + 14, Z + 8, -0.8);
+}
+// ---------- the big map: the valleys of the Great Jungle in dark green, the mountains round them grey ----------
+let GJ_MAPC = null;
+function gjMapCanvas() {
+  if (GJ_MAPC) return GJ_MAPC; const [x0, z0, x1, z1] = [-8000, -2000, -3560, 1750], S = 20, W = Math.ceil((x1 - x0) / S), H = Math.ceil((z1 - z0) / S);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), im = c.createImageData(W, H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = x0 + i * S, z = z0 + j * S, h = terrainH(x, z), up = h - gjFloor(x, z), k = (j * W + i) * 4, t = clamp(up / 160, 0, 1);
+    im.data[k] = lerp(58, 140, t); im.data[k + 1] = lerp(104, 130, t); im.data[k + 2] = lerp(52, 110, t); im.data[k + 3] = 255; }
+  c.putImageData(im, 0, 0); return GJ_MAPC = { cv, x0, z0, x1, z1 };
+}
+function gjMapDraw(c, X, Z, k) {
+  const m = gjMapCanvas(); c.save(); c.imageSmoothingEnabled = true; c.drawImage(m.cv, X(m.x0), Z(m.z0), (m.x1 - m.x0) * k, (m.z1 - m.z0) * k);
+  c.strokeStyle = '#3e6a34'; c.lineCap = c.lineJoin = 'round'; for (const v of GJ_CANYONS) { c.lineWidth = Math.max(2, 26 * k); c.beginPath(); v.P.forEach((p, i) => i ? c.lineTo(X(p[0]), Z(p[1])) : c.moveTo(X(p[0]), Z(p[1]))); c.stroke(); c.fillStyle = '#3e6a34'; c.beginPath(); c.arc(X(v.end[0]), Z(v.end[1]), Math.max(3, GJ_BOWL * k), 0, TAU); c.fill(); }
+  for (const v of GJ_TEMPLES) { c.fillStyle = '#' + v.col.toString(16).padStart(6, '0'); c.beginPath(); c.arc(X(v.qx || v.end[0]), Z(v.qz || v.end[1]), Math.max(3.5, 9 * k), 0, TAU); c.fill(); }
+  c.restore();
+}
+// ---------- the riddles: [Spanish, answer, Vietnamese, answer, English, answer]. Easy words; every word can be tapped for its meaning ----------
+const GJ_RIDDLES = [
+  ['Tengo agujas, pero no coso. ¿Qué soy?', 'el reloj', 'Tôi có kim, nhưng tôi không may. Tôi là gì?', 'cái đồng hồ', 'I have hands (needles), but I do not sew. What am I?', 'a clock'],
+  ['Tengo dientes, pero no como. ¿Qué soy?', 'el peine', 'Tôi có răng, nhưng tôi không ăn. Tôi là gì?', 'cái lược', 'I have teeth, but I do not eat. What am I?', 'a comb'],
+  ['Subo y bajo, pero no me muevo. ¿Qué soy?', 'la escalera', 'Người ta đi lên đi xuống trên tôi, nhưng tôi không đi đâu cả. Tôi là gì?', 'cái cầu thang', 'I go up and down, but I do not move. What am I?', 'the stairs'],
+  ['Vuelo sin alas y lloro sin ojos. ¿Qué soy?', 'la nube', 'Tôi bay mà không có cánh, tôi khóc mà không có mắt. Tôi là gì?', 'đám mây', 'I fly without wings and I cry without eyes. What am I?', 'a cloud'],
+  ['Soy blanca y fría. Caigo del cielo en invierno. ¿Qué soy?', 'la nieve', 'Tôi màu trắng và lạnh. Tôi rơi từ trên trời vào mùa đông. Tôi là gì?', 'tuyết', 'I am white and cold. I fall from the sky in winter. What am I?', 'snow'],
+  ['Soy amarillo y caliente. Estoy en el cielo de día. ¿Qué soy?', 'el sol', 'Tôi màu vàng và nóng. Ban ngày tôi ở trên trời. Tôi là gì?', 'mặt trời', 'I am yellow and hot. I am in the sky in the daytime. What am I?', 'the sun'],
+  ['Salgo de noche. Soy blanca y redonda. ¿Qué soy?', 'la luna', 'Tôi ra vào ban đêm. Tôi màu trắng và tròn. Tôi là gì?', 'mặt trăng', 'I come out at night. I am white and round. What am I?', 'the moon'],
+  ['Tengo cuatro patas, pero no camino. ¿Qué soy?', 'la mesa', 'Tôi có bốn chân, nhưng tôi không đi. Tôi là gì?', 'cái bàn', 'I have four legs, but I do not walk. What am I?', 'a table'],
+  ['Tengo cuello, pero no tengo cabeza. ¿Qué soy?', 'la botella', 'Tôi có cổ, nhưng tôi không có đầu. Tôi là gì?', 'cái chai', 'I have a neck, but I have no head. What am I?', 'a bottle'],
+  ['Tengo ciudades, pero no casas. Tengo ríos, pero no agua. ¿Qué soy?', 'el mapa', 'Tôi có thành phố, nhưng không có nhà. Tôi có sông, nhưng không có nước. Tôi là gì?', 'bản đồ', 'I have cities, but no houses. I have rivers, but no water. What am I?', 'a map'],
+  ['Todos me pisan, pero yo no piso a nadie. ¿Qué soy?', 'el suelo', 'Ai cũng đi trên tôi, nhưng tôi không đi trên ai. Tôi là gì?', 'mặt đất', 'Everyone steps on me, but I step on nobody. What am I?', 'the ground'],
+  ['Llevo mi casa en la espalda. ¿Qué animal soy?', 'la tortuga', 'Tôi mang nhà trên lưng. Tôi là con gì?', 'con rùa', 'I carry my house on my back. What animal am I?', 'the turtle'],
+  ['Soy un animal pequeño. Digo «miau». ¿Qué soy?', 'el gato', 'Tôi là một con vật nhỏ. Tôi kêu «meo meo». Tôi là con gì?', 'con mèo', 'I am a small animal. I say "miaow". What am I?', 'the cat'],
+  ['Tengo una nariz muy larga y orejas grandes. ¿Qué animal soy?', 'el elefante', 'Tôi có cái vòi rất dài và tai to. Tôi là con gì?', 'con voi', 'I have a very long nose and big ears. What animal am I?', 'the elephant'],
+  ['Soy verde, salto mucho y vivo cerca del agua. ¿Qué soy?', 'la rana', 'Tôi màu xanh, tôi nhảy nhiều và sống gần nước. Tôi là con gì?', 'con ếch', 'I am green, I jump a lot and I live near water. What am I?', 'the frog'],
+  ['Doy leche y digo «muu». ¿Qué animal soy?', 'la vaca', 'Tôi cho sữa và kêu «ò ò». Tôi là con gì?', 'con bò', 'I give milk and I say "moo". What animal am I?', 'the cow'],
+  ['Pongo huevos y vivo en la granja. ¿Qué animal soy?', 'la gallina', 'Tôi đẻ trứng và sống ở trang trại. Tôi là con gì?', 'con gà mái', 'I lay eggs and I live on the farm. What animal am I?', 'the hen'],
+  ['Soy un gato muy grande con rayas negras. ¿Qué soy?', 'el tigre', 'Tôi là một con mèo rất to, có sọc đen. Tôi là con gì?', 'con hổ', 'I am a very big cat with black stripes. What am I?', 'the tiger'],
+  ['Soy verde por fuera y roja por dentro. ¿Qué fruta soy?', 'la sandía', 'Bên ngoài tôi màu xanh, bên trong tôi màu đỏ. Tôi là quả gì?', 'quả dưa hấu', 'I am green outside and red inside. What fruit am I?', 'the watermelon'],
+  ['Soy amarillo y largo. Los monos me comen. ¿Qué fruta soy?', 'el plátano', 'Tôi màu vàng và dài. Con khỉ ăn tôi. Tôi là quả gì?', 'quả chuối', 'I am yellow and long. Monkeys eat me. What fruit am I?', 'the banana'],
+  ['Tengo corona, pero no soy rey. ¿Qué fruta soy?', 'la piña', 'Tôi có vương miện, nhưng tôi không phải là vua. Tôi là quả gì?', 'quả dứa', 'I have a crown, but I am not a king. What fruit am I?', 'the pineapple'],
+  ['Siempre llega, pero nunca está aquí. ¿Qué es?', 'mañana', 'Nó luôn luôn đến, nhưng không bao giờ ở đây. Nó là gì?', 'ngày mai', 'It always comes, but it is never here. What is it?', 'tomorrow'],
+  ['Me pones en la cabeza cuando hace sol. ¿Qué soy?', 'el sombrero', 'Khi trời nắng, bạn đội tôi trên đầu. Tôi là gì?', 'cái nón', 'You put me on your head when it is sunny. What am I?', 'a hat'],
+  ['Me abres cuando llueve. ¿Qué soy?', 'el paraguas', 'Khi trời mưa, bạn mở tôi ra. Tôi là gì?', 'cái ô', 'You open me when it rains. What am I?', 'an umbrella'],
+  ['Tengo dos ruedas y no tengo motor. ¿Qué soy?', 'la bicicleta', 'Tôi có hai bánh và không có động cơ. Tôi là gì?', 'xe đạp', 'I have two wheels and no engine. What am I?', 'a bicycle'],
+  ['Tengo muchos números. Me usas para llamar. ¿Qué soy?', 'el teléfono', 'Tôi có nhiều số. Bạn dùng tôi để gọi. Tôi là gì?', 'điện thoại', 'I have lots of numbers. You use me to call. What am I?', 'a telephone'],
+  ['Tengo siete días. ¿Qué soy?', 'la semana', 'Tôi có bảy ngày. Tôi là gì?', 'một tuần', 'I have seven days. What am I?', 'a week'],
+  ['Tengo doce meses. ¿Qué soy?', 'el año', 'Tôi có mười hai tháng. Tôi là gì?', 'một năm', 'I have twelve months. What am I?', 'a year'],
+  ['Tengo hojas, pero no soy un árbol. Me lees. ¿Qué soy?', 'el libro', 'Tôi có nhiều trang. Bạn đọc tôi. Tôi là gì?', 'quyển sách', 'I have leaves (pages), but I am not a tree. You read me. What am I?', 'a book'],
+  ['Cuanto más seco, más mojada estoy. ¿Qué soy?', 'la toalla', 'Tôi lau khô cho bạn, và tôi bị ướt. Tôi là gì?', 'cái khăn', 'The more I dry, the wetter I get. What am I?', 'a towel'],
+  ['Soy de agua, pero si me calientas, desaparezco. Soy fría y dura. ¿Qué soy?', 'el hielo', 'Tôi làm bằng nước. Tôi lạnh và cứng. Nếu nóng, tôi biến mất. Tôi là gì?', 'nước đá', 'I am made of water. I am cold and hard. If you warm me up, I disappear. What am I?', 'ice'],
+  ['Corro y corro, pero no tengo piernas. Tengo peces dentro. ¿Qué soy?', 'el río', 'Tôi chảy mãi, nhưng tôi không có chân. Tôi có cá ở bên trong. Tôi là gì?', 'dòng sông', 'I run and run, but I have no legs. I have fish inside. What am I?', 'a river'],
+  ['Me ves en el espejo, pero no me puedes tocar. ¿Qué soy?', 'tu cara', 'Bạn thấy tôi trong gương, nhưng bạn không thể chạm vào. Tôi là gì?', 'khuôn mặt của bạn', 'You see me in the mirror, but you cannot touch me. What am I?', 'your face'],
+  ['Doy luz por la noche en la casa. ¿Qué soy?', 'la lámpara', 'Ban đêm tôi cho ánh sáng trong nhà. Tôi là gì?', 'cái đèn', 'I give light at night in the house. What am I?', 'a lamp'],
+  ['Estoy llena de agujeros, pero llevo agua. ¿Qué soy?', 'la esponja', 'Tôi có rất nhiều lỗ, nhưng tôi vẫn giữ được nước. Tôi là gì?', 'miếng bọt biển', 'I am full of holes, but I hold water. What am I?', 'a sponge'],
+  ['Tengo un ojo grande y rojo en la calle. Cuando lo abro, los coches paran. ¿Qué soy?', 'el semáforo', 'Tôi đứng ở ngã tư. Khi tôi đỏ, xe dừng lại. Khi tôi xanh, xe đi. Tôi là gì?', 'đèn giao thông', 'I stand in the street. When my red eye is on, the cars stop. What am I?', 'a traffic light'],
+  ['Soy un pájaro grande de la granja. Canto por la mañana: «quiquiriquí». ¿Qué soy?', 'el gallo', 'Tôi là con chim to ở trang trại. Buổi sáng tôi gáy «ò ó o». Tôi là con gì?', 'con gà trống', 'I am a big farm bird. I sing in the morning: "cock-a-doodle-doo". What am I?', 'the rooster'],
+  ['Me comes en el desayuno. Soy blanco y amarillo dentro. La gallina me pone. ¿Qué soy?', 'el huevo', 'Bạn ăn tôi vào bữa sáng. Bên trong tôi có màu trắng và vàng. Con gà đẻ ra tôi. Tôi là gì?', 'quả trứng', 'You eat me at breakfast. I am white and yellow inside. The hen lays me. What am I?', 'an egg']];
+// the words in them that the game did not know yet: word|English|a simple definition in that language
+const GJ_DEFS = `aguja|needle; hand (of a clock)|Una cosa fina de metal para coser. El reloj tiene dos.
+agujas|needles; hands (of a clock)|Cosas finas de metal para coser. El reloj tiene dos.
+coso|I sew|Del verbo coser: hacer ropa con aguja e hilo.
+coser|to sew|Hacer ropa con aguja e hilo.
+peine|comb|Lo usas para el pelo.
+subo|I go up|Del verbo subir: ir arriba.
+bajo|I go down|Del verbo bajar: ir abajo.
+muevo|I move|Del verbo mover: cambiar de sitio.
+me muevo|I move|Cambio de sitio.
+vuelo|I fly|Del verbo volar: ir por el aire.
+alas|wings|Los pájaros las usan para volar.
+lloro|I cry|Del verbo llorar: salen lágrimas de los ojos.
+nube|cloud|Es blanca o gris y está en el cielo.
+caigo|I fall|Del verbo caer: ir al suelo.
+invierno|winter|La parte del año con más frío.
+salgo|I go out, I come out|Del verbo salir: ir fuera.
+redonda|round|Con forma de círculo, como una pelota.
+patas|legs (of an animal or table)|Los animales y las mesas tienen patas.
+cuello|neck|Está entre la cabeza y el cuerpo.
+botella|bottle|Es de vidrio o plástico y tiene agua o vino dentro.
+pisan|they step on|Del verbo pisar: poner el pie encima.
+piso|I step on|Del verbo pisar: poner el pie encima.
+nadie|nobody|Ninguna persona.
+llevo|I carry|Del verbo llevar: tener algo contigo cuando vas.
+espalda|back (of the body)|La parte de atrás del cuerpo.
+tortuga|turtle|Un animal lento con su casa en la espalda.
+miau|miaow|Lo que dice el gato.
+orejas|ears|Las usas para oír.
+salto|I jump|Del verbo saltar: subir del suelo con las piernas.
+rana|frog|Un animal verde que salta y vive cerca del agua.
+muu|moo|Lo que dice la vaca.
+pongo|I put; I lay (eggs)|Del verbo poner.
+gallina|hen|Un pájaro de la granja que pone huevos.
+rayas|stripes|Líneas de color.
+fuera|outside|No dentro.
+dentro|inside|No fuera.
+sandía|watermelon|Una fruta grande, verde por fuera y roja por dentro.
+monos|monkeys|Animales que viven en los árboles y comen plátanos.
+corona|crown|Un rey la lleva en la cabeza.
+rey|king|El hombre más importante de un país antiguo.
+piña|pineapple|Una fruta amarilla por dentro con hojas arriba.
+llega|it arrives, it comes|Del verbo llegar.
+nunca|never|Ni una vez.
+pones|you put|Del verbo poner.
+llueve|it rains|Del verbo llover: cae agua del cielo.
+paraguas|umbrella|Lo abres cuando llueve.
+ruedas|wheels|Los coches y las bicicletas tienen ruedas.
+usas|you use|Del verbo usar.
+llamar|to call (on the phone)|Hablar por teléfono con alguien.
+hojas|leaves; pages|Partes verdes de un árbol, o las páginas de un libro.
+lees|you read|Del verbo leer.
+seco|I dry; dry|Del verbo secar: quitar el agua.
+mojada|wet|Con agua.
+toalla|towel|La usas para secarte después de la ducha.
+calientas|you heat up|Del verbo calentar: poner caliente.
+desaparezco|I disappear|Del verbo desaparecer: ya no estar.
+dura|hard|No blanda.
+hielo|ice|Agua muy fría y dura.
+cama|bed; river bed|Duermes en ella.
+duermo|I sleep|Del verbo dormir.
+corro|I run|Del verbo correr: ir muy rápido.
+espejo|mirror|Te ves en él.
+tocar|to touch|Poner la mano en algo.
+lámpara|lamp|Da luz en la casa.
+llena|full|Con mucho dentro.
+agujeros|holes|Espacios vacíos.
+esponja|sponge|Una cosa blanda con agujeros para lavar.
+semáforo|traffic light|Una luz roja, amarilla y verde en la calle.
+paran|they stop|Del verbo parar.
+quiquiriquí|cock-a-doodle-doo|Lo que dice el gallo.
+gallo|rooster|El pájaro de la granja que canta por la mañana.
+desayuno|breakfast|La comida de la mañana.
+acertijo|riddle|Una pregunta difícil y divertida.
+acertijos|riddles|Preguntas difíciles y divertidas.
+templo|temple|Un edificio para rezar.
+selva|jungle|Un bosque grande y caliente.
+poción|potion|Una bebida mágica.
+mágica|magic|Que hace cosas imposibles.
+tesoro|treasure|Oro y cosas de mucho valor.
+cuerda|rope|La usas para atar cosas.
+soltar|to let go|Abrir la mano.
+agarrar|to grab|Coger fuerte con la mano.
+trampa|trap|Algo escondido para coger a alguien.
+pinchos|spikes|Palos con punta.
+kim|needle; hand (of a clock)|que nhỏ, nhọn, dùng để may; đồng hồ có kim
+may|to sew|làm quần áo bằng kim và chỉ
+cái lược|comb|dùng để chải tóc
+lược|comb|dùng để chải tóc
+răng|tooth, teeth|dùng để ăn
+cầu thang|stairs|đi lên tầng trên
+đi đâu|go anywhere|đi đến chỗ khác
+đám mây|cloud|màu trắng hoặc xám, ở trên trời
+mây|cloud|màu trắng hoặc xám, ở trên trời
+cánh|wing|chim dùng để bay
+khóc|to cry|nước mắt chảy ra
+tuyết|snow|màu trắng, lạnh, rơi vào mùa đông
+rơi|to fall|đi xuống đất
+mùa đông|winter|mùa lạnh nhất
+ban ngày|daytime|lúc có mặt trời
+ban đêm|night time|lúc trời tối
+tròn|round|giống quả bóng
+chân|leg, foot|dùng để đi
+cổ|neck|giữa đầu và người
+cái chai|bottle|đựng nước hoặc rượu
+chai|bottle|đựng nước hoặc rượu
+mang|to carry|cầm theo khi đi
+lưng|back (of the body)|phía sau người
+con rùa|turtle|con vật chậm, mang nhà trên lưng
+rùa|turtle|con vật chậm, mang nhà trên lưng
+kêu|to make a sound (animals)|con vật nói
+meo meo|miaow|con mèo kêu
+vòi|trunk (of an elephant)|mũi dài của con voi
+tai|ear|dùng để nghe
+con voi|elephant|con vật rất to, có vòi dài
+voi|elephant|con vật rất to, có vòi dài
+con ếch|frog|con vật màu xanh, nhảy, sống gần nước
+ếch|frog|con vật màu xanh, nhảy, sống gần nước
+ò ò|moo|con bò kêu
+đẻ|to lay (eggs); to give birth|sinh ra
+trứng|egg|gà đẻ ra
+quả trứng|egg|gà đẻ ra
+gà mái|hen|con gà đẻ trứng
+con gà mái|hen|con gà đẻ trứng
+sọc|stripe|đường màu dài
+bên ngoài|outside|không ở trong
+bên trong|inside|không ở ngoài
+dưa hấu|watermelon|quả to, ngoài xanh, trong đỏ
+quả dưa hấu|watermelon|quả to, ngoài xanh, trong đỏ
+vương miện|crown|vua đội trên đầu
+vua|king|người đứng đầu một nước ngày xưa
+quả dứa|pineapple|quả màu vàng, có lá ở trên
+dứa|pineapple|quả màu vàng, có lá ở trên
+luôn luôn|always|lúc nào cũng
+không bao giờ|never|không có lần nào
+ngày mai|tomorrow|ngày sau hôm nay
+nắng|sunny; sunshine|có mặt trời
+đội|to wear (on the head)|để trên đầu
+cái nón|hat (conical hat)|đội trên đầu khi trời nắng
+nón|hat (conical hat)|đội trên đầu khi trời nắng
+cái ô|umbrella|mở ra khi trời mưa
+ô|umbrella|mở ra khi trời mưa
+mở|to open|làm cho không đóng
+bánh|wheel; cake|xe có bánh
+động cơ|engine|làm cho xe chạy
+xe đạp|bicycle|xe hai bánh, đạp bằng chân
+dùng|to use|làm việc với cái gì
+tuần|week|bảy ngày
+một tuần|a week|bảy ngày
+năm|year; five|mười hai tháng
+một năm|a year|mười hai tháng
+trang|page|một tờ trong quyển sách
+quyển sách|book|có nhiều trang để đọc
+lau|to wipe|làm sạch bằng khăn
+khô|dry|không ướt
+ướt|wet|có nước
+cái khăn|towel|dùng để lau khô
+khăn|towel; scarf|dùng để lau khô
+nước đá|ice|nước rất lạnh và cứng
+cứng|hard|không mềm
+biến mất|to disappear|không còn thấy nữa
+chảy|to flow|nước đi
+mãi|forever, on and on|không dừng
+dòng sông|river|nước chảy dài
+gương|mirror|nhìn vào để thấy mình
+chạm|to touch|để tay lên
+khuôn mặt|face|phía trước của đầu
+ánh sáng|light|làm cho thấy được
+cái đèn|lamp|cho ánh sáng
+lỗ|hole|chỗ trống
+vẫn|still|như trước
+giữ|to keep, to hold|không để mất
+miếng bọt biển|sponge|mềm, có nhiều lỗ, dùng để rửa
+bọt biển|sponge|mềm, có nhiều lỗ, dùng để rửa
+ngã tư|crossroads|chỗ hai con đường gặp nhau
+dừng lại|to stop|không đi nữa
+đèn giao thông|traffic light|đèn đỏ, vàng, xanh ở đường
+gáy|to crow|gà trống kêu
+ò ó o|cock-a-doodle-doo|gà trống gáy
+gà trống|rooster|con gà gáy buổi sáng
+con gà trống|rooster|con gà gáy buổi sáng
+bữa sáng|breakfast|bữa ăn buổi sáng
+câu đố|riddle|câu hỏi khó và vui
+đền|temple|nơi thờ cúng
+đại ngàn|great forest|rừng rất lớn
+thuốc thần|magic potion|thuốc làm được điều kỳ lạ
+bình|jar, bottle|đồ đựng nước
+kho báu|treasure|vàng và đồ quý
+dây|rope|dùng để buộc
+thả|to let go|mở tay ra
+bám|to hold on|giữ chặt
+bẫy|trap|cái giấu để bắt
+chông|spikes, stakes|cọc nhọn
+cá|fish|sống ở dưới nước
+dientes|teeth|Están en la boca. Comes con ellos.
+nieve|snow|Agua blanca y fría que cae del cielo en invierno.
+ríos|rivers|Agua que corre por la tierra hasta el mar.
+elefante|elephant|Un animal muy grande y gris con una nariz larga.
+plátano|banana|Una fruta larga y amarilla.
+motor|engine|La parte del coche que lo hace andar.
+meses|months|Un año tiene doce.
+cuanto|the more (cuanto más...)|Cuanto más = si hay más.
+jaguar|jaguar|Un gato grande con manchas que vive en la selva.
+campamento|camp|Un sitio con tiendas para dormir fuera.
+resuelve|solve (it)|Del verbo resolver: encontrar la respuesta.
+resuelves|you solve|Del verbo resolver: encontrar la respuesta.
+pociones|potions|Bebidas mágicas.
+mágicas|magic|Hacen cosas raras y especiales.
+abismo|abyss, deep drop|Un agujero muy, muy profundo.
+abismos|abysses, deep drops|Agujeros muy, muy profundos.
+agarra|grab|Del verbo agarrar: coger fuerte con la mano.
+agarras|you grab|Del verbo agarrar: coger fuerte con la mano.
+columpiarte|to swing (yourself)|Ir de un lado a otro colgado de una cuerda.
+soltarla|to let go of it|Abrir la mano y dejarla.
+perdidos|lost|No saben dónde están.
+valles|valleys|Tierra baja entre montañas.
+estrechos|narrow|No son anchos.
+trăng|moon|ở trên trời vào ban đêm
+mặt trăng|the moon|ở trên trời vào ban đêm
+đốm|spot, spotted|chấm nhỏ trên lông
+báo đốm|jaguar|con mèo lớn có đốm, sống trong rừng
+vang|to echo, to ring out|tiếng kêu to và đi xa
+tảng|block, slab|miếng lớn
+tảng đá|boulder, stone slab|miếng đá lớn
+vực|chasm|chỗ rất sâu
+đu|to swing|đi qua đi lại trên dây`;
+GJ_DEFS.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); if (!w || !e) return; const k = w.normalize('NFC').toLowerCase(); if (!DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (!DICT[k].vi && v) DICT[k].vi = v; });
+// a riddle as a question for the question cards: the answer among three answers to other riddles
+function gjRiddleQ(i) {
+  const R = GJ_RIDDLES[i], es = !STV, q = es ? R[0] : R[2], a = es ? R[1] : R[3], col = es ? 1 : 3;
+  const others = shuffle(GJ_RIDDLES.filter((_, j) => j !== i).map(r => r[col])).filter(x => x !== a).slice(0, 3);
+  const cap = a.charAt(0).toUpperCase() + a.slice(1);
+  return { type: 'riddle', prompt: q, answer: a, options: shuffle([a, ...others]), vi: q + ' ' + cap + '.', en: R[4] + ' ' + R[5].charAt(0).toUpperCase() + R[5].slice(1) + '.' };
+}
+function gjRiddles(n) { const seen = (G.flags.gj = G.flags.gj || {}).seen = G.flags.gj.seen || []; let pool = GJ_RIDDLES.map((_, i) => i).filter(i => !seen.includes(i)); if (pool.length < n) { seen.length = 0; pool = GJ_RIDDLES.map((_, i) => i); } const pick = shuffle(pool).slice(0, n); seen.push(...pick); return pick.map(gjRiddleQ); }
+{ const _qi = qInstr; qInstr = function (q) { return q.type === 'riddle' ? L('Solve the riddle: choose the answer', ST('Resuelve el acertijo: elige la respuesta', 'Giải câu đố: chọn câu trả lời')) : _qi.apply(this, arguments); }; }
+// ---------- the magic potion: drink it from the bag for all your health back at once ----------
+ITEMS.pMagica = { vi: ST('La poción mágica', 'Bình thuốc thần'), en: 'Magic potion (drink it: all your health back at once)', slot: 'sec', cat: 'o', potion: 'magic', mesh: 'potion' };
+{ const _up = usePotion; usePotion = function (k) {
+  if (k !== 'pMagica') return _up.apply(this, arguments);
+  if (!hurt()) { toast(ST('No estás herido. Guarda la poción para luego.', 'Bạn không bị thương. Hãy giữ thuốc cho lúc khác.'), 'You are not hurt. Keep the potion for later.'); return; }
+  inv.take(k); SFX.play('slurp'); P.hp = hpMax(); for (let i = 0; i < 16; i++) fxEmit({ x: P.x + rand(-0.6, 0.6), y: P.y + rand(0.3, 1.6), z: P.z + rand(-0.6, 0.6), vy: rand(0.8, 2), life: rand(0.6, 1.1), s0: 0.35, s1: 0.05, r: 120, g: 255, b: 170, a: 1, tile: 'spark', add: true });
+  toast(ST('Bebes la poción mágica. ¡Tienes toda tu salud otra vez!', 'Bạn uống thuốc thần. Bạn khỏe lại hoàn toàn!'), 'You drink the magic potion. All your health is back!'); saveGame();
+}; }
+const gjF = () => { const f = G.flags.gj = G.flags.gj || {}; f.open = f.open || {}; f.loot = f.loot || {}; f.stone = f.stone || {}; return f; };
+const gjPlay = () => G.stats.play || G.time || 0;
+// ---------- riddle doors ----------
+function gjDoorCard(c) {
+  const name = ST(c.es, c.vi), t = ST('Una voz antigua habla desde la piedra: «Para abrir la puerta, resuelve tres acertijos.»', 'Một giọng nói xưa vang lên từ tảng đá: «Muốn mở cửa, hãy giải ba câu đố.»');
+  openOv(`<div class="card story"><div class="eyebrow">🗿 ${esc(name)} · ${esc(c.en)}</div><p>${glossHTML(t)}</p><p class="en">An old voice speaks from the stone: "To open the door, solve three riddles."</p><div class="row"><button class="btn pri" id="gjGo">${L('Start', ST('Empezar', 'Bắt đầu'))}</button>${transBtn()}<button class="btn" id="gjNo">${L('Not now', ST('Ahora no', 'Để sau'))}</button></div></div>`);
+  wireTrans(ov); Speech.say(t, 3); $('#gjNo').onclick = () => { Speech.stop(); closeOv(); };
+  $('#gjGo').onclick = () => runQs(gjRiddles(3), { title: name, sub: L('Answer three riddles to open the door.', ST('Resuelve tres acertijos para abrir la puerta.', 'Giải ba câu đố để mở cửa.')) }, () => {
+    closeOv(); gjF().open[c.id] = 1; c.doorT = 0; SFX.play('clank'); G.shake = 0.35; saveGame();
+    toast(ST('¡La puerta de piedra se abre! Entra a buscar el tesoro.', 'Cửa đá mở ra! Hãy vào tìm kho báu.'), 'The stone door slides open! Go in and find the treasure.'); });
+}
+const gjName = k => SELL_NAMES[k] ? ST(SELL_NAMES[k][0], SELL_NAMES[k][1]) : ITEMS[k] ? ITEMS[k].vi : k;
+function gjChest(c) {
+  const f = gjF(); if (f.loot[c.id]) { toast(ST('El cofre está vacío. Ya tienes este tesoro.', 'Rương trống rồi. Bạn đã lấy kho báu này.'), 'The chest is empty. You already have this treasure.'); return; }
+  f.loot[c.id] = 1; SFX.play('coins'); const lines = [];
+  addCoins(c.coins); coinBurst(c.chest.x, c.y + 1.2, c.chest.z, 14); lines.push([ST(`${c.coins} monedas de oro`, `${c.coins} đồng tiền vàng`), `${c.coins} gold coins`]);
+  const A = ARMOUR[G.flags.armour || 0];
+  if (A) { G.flags.armour = (G.flags.armour || 0) + 1; lines.push([ST('Armadura: ', 'Áo giáp: ') + A[1], A[2] + ' (+25 health bar)']); }
+  else { addCoins(200); lines.push([ST('200 monedas más (ya tienes toda la armadura)', '200 đồng tiền nữa (bạn đã có đủ áo giáp)'), '200 more coins (you already have all the armour)']); }
+  takeItem({ item: c.w, count: AMMO_PACK[c.w] || 1 }); lines.push([gjName(c.w), ITEMS[c.w].en]);
+  const np = c.id === 'serp' ? 2 : 3; inv.add('pMagica', np); lines.push([ST(`${np} pociones mágicas`, `${np} bình thuốc thần`), `${np} magic potions (drink one from the bag: all your health back)`]);
+  P.hp = hpMax(); saveGame();
+  const h = ST('¡Has encontrado el tesoro!', 'Bạn đã tìm thấy kho báu!');
+  openOv(`<div class="card story"><div class="eyebrow">💰 ${esc(ST(c.es, c.vi))} · ${esc(c.en)}</div><h2>${glossHTML(h)}</h2><div class="items">${lines.map(l => `<div class="item"><b>${glossHTML(l[0])}</b><span>${esc(l[1])}</span></div>`).join('')}</div><div class="row"><button class="btn pri" id="gjOk">${L('Great!', ST('¡Genial!', 'Tuyệt!'))}</button></div></div>`);
+  Speech.say(h, 3); $('#gjOk').onclick = () => { Speech.stop(); closeOv(); };
+}
+// ---------- the riddle stones at the other temples: two riddles, then 1 potion (60%), 2 (35%) or 3 (5%) ----------
+const GJ_STONE_WAIT = 600;
+function gjStone(s) {
+  const f = gjF(), last = f.stone[s.id], left = last === undefined ? 0 : GJ_STONE_WAIT - (gjPlay() - last);
+  if (left > 0) { const m = Math.ceil(left / 60); toast(ST(`La piedra duerme. Vuelve en ${m} minutos.`, `Tảng đá đang ngủ. Hãy quay lại sau ${m} phút.`), `The stone is asleep. Come back in ${m} minute${m > 1 ? 's' : ''}.`); return; }
+  const t = ST('Una piedra con acertijos. Si resuelves dos, te da pociones mágicas.', 'Một tảng đá có câu đố. Nếu bạn giải được hai câu, nó cho bạn thuốc thần.');
+  openOv(`<div class="card story"><div class="eyebrow">🗿 ${L('Riddle stone', ST('Piedra de los acertijos', 'Bia câu đố'))}</div><p>${glossHTML(t)}</p><p class="en">A stone with riddles. Solve two and it gives you magic potions (each one gives you all your health back).</p><div class="row"><button class="btn pri" id="gjGo">${L('Start', ST('Empezar', 'Bắt đầu'))}</button>${transBtn()}<button class="btn" id="gjNo">${L('Not now', ST('Ahora no', 'Để sau'))}</button></div></div>`);
+  wireTrans(ov); Speech.say(t, 3); $('#gjNo').onclick = () => { Speech.stop(); closeOv(); };
+  $('#gjGo').onclick = () => runQs(gjRiddles(2), { title: L('Riddle stone', ST('Piedra de los acertijos', 'Bia câu đố')), sub: L('Answer two riddles for magic potions.', ST('Resuelve dos acertijos y recibe pociones mágicas.', 'Giải hai câu đố để nhận thuốc thần.')) }, () => {
+    closeOv(); const r = Math.random(), n = r < 0.6 ? 1 : r < 0.95 ? 2 : 3; gjF().stone[s.id] = gjPlay(); inv.add('pMagica', n); SFX.play('coins'); coinBurst(s.x, s.y + 2.6, s.z, 8); saveGame();
+    toast(n === 1 ? ST('¡La piedra te da una poción mágica!', 'Tảng đá cho bạn một bình thuốc thần!') : ST(`¡La piedra te da ${n} pociones mágicas!`, `Tảng đá cho bạn ${n} bình thuốc thần!`), `The stone gives you ${n} magic potion${n > 1 ? 's' : ''}! Drink one from the bag to get all your health back.`); });
+}
+// ---------- the traps ----------
+const _gjl = {};
+function gjCanyonAt(x, z, pad = 0) { for (const c of GJ_TEMPLES) { if (x < c.bb[0] || x > c.bb[2] || z < c.bb[1] || z > c.bb[3]) continue; gjLocate(c, x, z, _gjl); if (_gjl.d < gjW(c, _gjl.s) + pad) return c; } return null; }
+const gjNoFly = (x, z) => { const c = gjCanyonAt(x, z, 25); return c && _gjl.s > 150; };
+const gjCovered = t => t.hid && !(t.brokeT > 0 && G.time - t.brokeT < 45);
+// standing on the leaves over a hidden pit (until they give way)
+{ const G0 = groundY; groundY = function (x, z) {
+  const g = G0(x, z); if (x > -5400 || !GJ.pits) return g;
+  for (const t of GJ.pits) { if (Math.abs(x - t.x) > 30 || Math.abs(z - t.z) > 30 || !gjCovered(t)) continue; const dx = x - t.x, dz = z - t.z, a = dx * t.tx + dz * t.tz, b = dx * t.tz - dz * t.tx; if (Math.abs(a) < t.l / 2 + 0.3 && Math.abs(b) < t.w + 3) return Math.max(g, t.y); }
+  return g; }; }
+function gjBack(c, t, sgn, msg) {
+  if (P.gjFall) return; P.gjFall = true; P.rope = null; P.ropeFly = null; fadeOut();
+  setTimeout(() => { const o = {}; gjPt(c, t.s + sgn * (t.l / 2 + 3.5), 0, o); const yaw = Math.atan2(-o.tx * sgn, -o.tz * sgn);
+    if (P.veh) { const v = P.veh; v.x = o.x; v.z = o.z; v.y = groundY(o.x, o.z); v.v = 0; v.vy = 0; v.air = false; v.yaw = yaw; hurtVehicle(v, 10); }
+    P.x = o.x; P.z = o.z; P.y = groundY(o.x, o.z); P.vy = 0; P.air = false; P.yaw = yaw; cam.yaw = yaw + Math.PI; P.gjFall = false; fadeIn(); toast(msg[0], msg[1], 'danger'); }, 380);
+}
+function gjTraps(dt) {
+  const x = P.veh ? P.veh.x : P.x, z = P.veh ? P.veh.z : P.z, y = P.veh ? P.veh.y : P.y, c = gjCanyonAt(x, z, 8); if (!c || P.gjFall) return;
+  const s = _gjl.s; let inTrap = false;
+  for (const t of c.traps) {
+    if (Math.abs(s - t.s) > t.l / 2 + 0.3) continue; inTrap = true;
+    if (t.k !== 'chasm' && t.hid && gjCovered(t) && !P.rope && y < t.y + 0.4) { t.brokeT = G.time; SFX.play('smash'); for (let i = 0; i < 18; i++) fxEmit({ x: x + rand(-2, 2), y: t.y + 0.2, z: z + rand(-2, 2), vx: rand(-1, 1), vy: rand(1, 3), vz: rand(-1, 1), life: rand(0.5, 1), s0: 0.3, s1: 0.1, r: 110, g: 140, b: 60, a: 1, tile: 'dot', grav: 8 }); }
+    const sgn = Math.sign((P.gjSafe === undefined ? 0 : P.gjSafe) - t.s) || -1;
+    if (t.k === 'chasm' && y < t.y - 7) { if (!P.veh) damagePlayer(12); gjBack(c, t, sgn, [ST('¡Te caes al abismo! Salta y agarra la cuerda con ✕.', 'Bạn rơi xuống vực! Hãy nhảy và bám vào dây bằng ✕.'), 'You fall into the chasm! Jump, then grab the rope with ✕.']); return; }
+    if (t.k !== 'chasm' && y < t.y - 1.3) { if (!P.veh) { damagePlayer(20); bleed(x, y + 0.5, z, 6); scream(x, z, true); } gjBack(c, t, sgn, [ST('¡Ay! Los pinchos de la trampa. Salta por encima.', 'Ối! Chông trong bẫy. Hãy nhảy qua.'), 'Ouch! The spikes in the pit. Jump over it.']); return; }
+  }
+  if (!inTrap && !P.air && !P.rope) P.gjSafe = s;
+  const f = gjF();
+  if (s > 140 && !f.tipTraps) { f.tipTraps = 1; toast(ST('Cuidado: trampas. Salta los pozos. En los abismos, salta y pulsa ✕ para agarrar la cuerda.', 'Cẩn thận: có bẫy. Hãy nhảy qua hố. Ở vực sâu, hãy nhảy và bấm ✕ để bám vào dây.'), lastInput === 'key' ? 'Careful: traps. Jump over the pits. At a chasm, jump and press J to grab the rope, J again to let go.' : 'Careful: traps. Jump over the pits. At a chasm, jump and press ✕ to grab the rope, ✕ again to let go.'); }
+}
+// ---------- the ropes ----------
+const GJ_GRAV = 20;
+function gjRopeEnd(r, o) { const sn = Math.sin(r.th), cs = Math.cos(r.th); o.x = r.px + r.fx * r.L * sn; o.z = r.pz + r.fz * r.L * sn; o.y = r.py - r.L * cs; return o; }
+function gjRopesStep(dt) {
+  for (const t of GJ.ropes) { const r = t.rope; if (r.user) continue; const k = GJ_GRAV / r.L;
+    r.om -= k * Math.sin(r.th) * dt; r.th += r.om * dt;
+    const want = Math.sqrt(Math.max(0, 2 * k * (Math.cos(r.th) - Math.cos(r.A)))); if (Math.abs(r.th) < r.A * 0.9) r.om = Math.sign(r.om || 1) * lerp(Math.abs(r.om), want, Math.min(1, dt * 0.8)); else if (Math.abs(r.th) > r.A * 1.05) r.om *= 1 - dt * 0.6; }
+}
+function gjGrab(t) {
+  const r = t.rope; if (P.rope || P.veh || r.user || G.time < (P.ropeT || 0)) return; r.user = 'me'; P.rope = { t, yaw: P.yaw }; P.ropeFly = null; P.aim = false; P.stance = 'stand'; SFX.play('whoosh');
+  // the swing starts with the speed you jumped at
+  const f = gjF(); if (!f.tipRope) { f.tipRope = 1; toast(ST('¡Agarras la cuerda! Empuja para columpiarte. Pulsa ✕ para soltarla.', 'Bạn bám vào dây! Đẩy để đu. Bấm ✕ để thả ra.'), lastInput === 'key' ? 'You grab the rope! Push W/S to swing higher. Press J to let go when you are over the far side.' : 'You grab the rope! Push the stick to swing higher. Press ✕ to let go when you are over the far side.'); }
+}
+function gjRelease(jump) {
+  const R = P.rope; if (!R) return; const r = R.t.rope; P.rope = null; r.user = null; P.ropeT = G.time + 0.6;
+  const v = r.L * r.om, hv = clamp(v * Math.cos(r.th), -9, 9), vv = v * Math.sin(r.th), sg = Math.sign(hv) || Math.sign(r.th) || 1;
+  P.vy = clamp(vv, -4, 6) + (jump ? 4 : 3.2); P.air = true; P.flapped = true; P.ropeFly = { vx: r.fx * (hv + sg * 2.6), vz: r.fz * (hv + sg * 2.6) }; SFX.play('jump');
+}
+function gjSwing(dt) {
+  const r = P.rope.t.rope, a = P.actor; if (P.veh || P.down || a.rag || G.ov && !NET.on) { if (P.veh || P.down || a.rag) gjRelease(false); return; }
+  let ix = IN.jx, iy = IN.jy; if (Math.abs(IN.kx) + Math.abs(IN.ky) > 0) { ix = 0; iy = IN.ky; if (IN.kx) cam.yaw -= IN.kx * 1.8 * dt; }
+  const f = camFwd(), rt = camRight(), mx = f.x * iy + rt.x * ix, mz = f.z * iy + rt.z * ix, pump = mx * r.fx + mz * r.fz, k = GJ_GRAV / r.L;
+  if (dt > 0) { r.om += (-k * Math.sin(r.th) + pump * 0.6 * Math.cos(r.th)) * dt; r.om = clamp(r.om * (1 - dt * 0.04), -1, 1); r.th = clamp(r.th + r.om * dt, -1.1, 1.1); if (Math.abs(r.th) >= 1.1) r.om *= -0.2; }
+  const o = gjRopeEnd(r, {}); P.x = o.x; P.z = o.z; P.y = o.y - 1.55; P.vy = 0; P.air = true; P.speed = 0; P.moving = false; P.swim = false;
+  if (Math.abs(pump) > 0.2) P.rope.yaw = lerpAngle(P.rope.yaw, Math.atan2(r.fx * Math.sign(pump), r.fz * Math.sign(pump)), dt * 6); P.yaw = P.rope.yaw;
+  a.x = P.x; a.y = P.y; a.z = P.z; a.yaw = P.yaw; a.pitch = -r.th * 0.5 * Math.cos(P.yaw - Math.atan2(r.fx, r.fz)); a.roll = 0; a.speed = 0; a.anim = 'flap'; a.vis = true; poseActor(a, G.ov ? G.adt : dt); drawActor(a); a.pitch = 0;
+}
+// ---------- hooks: the player, the buttons, what you can do ----------
+{ const _up = updatePlayer;
+  updatePlayer = function (dt) {
+    if (P.rope) { gjSwing(dt); return; }
+    if (P.ropeFly && P.air && dt > 0 && !P.veh) { _vp.x = P.x + P.ropeFly.vx * dt; _vp.z = P.z + P.ropeFly.vz * dt; resolve(_vp, 0.34, P.y, 1.6); P.x = _vp.x; P.z = _vp.z; }
+    const r = _up.apply(this, arguments);
+    if (P.ropeFly && (!P.air || P.veh)) P.ropeFly = null;
+    if (G.mode === 'play' && dt > 0 && (P.x < -4800 || (P.veh && P.veh.x < -4800))) { gjTraps(dt); gjDoors(); }
+    if (G.mode === 'play' && P.x < -3700 && !gjF().hi) { gjF().hi = 1; toast(ST('Bienvenido a la Gran Selva. Los templos perdidos están muy lejos, en el oeste, al final de valles estrechos.', 'Chào mừng đến Đại Ngàn. Các ngôi đền bị lãng quên ở rất xa về phía tây, cuối những thung lũng hẹp.'), 'Welcome to the Great Jungle. The lost temples are far away in the west, at the end of narrow valleys.'); }
+    return r;
+  }; }
+// a shut door is a wall: push the player back out of the doorway
+function gjDoors() {
+  for (const c of GJ_TEMPLES) { if (gjF().open[c.id] || Math.abs(P.x - c.qx) > 30 || Math.abs(P.z - c.qz) > 30) continue;
+    const dx = P.x - c.qx, dz = P.z - c.qz, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), lx = dx * cs - dz * sn, lz = dx * sn + dz * cs;
+    if (Math.abs(lx) < GJ_DOOR.w + 0.4 && lz > -14.1 && lz < -11.5 && P.y < c.y + GJ_DOOR.h) { const p = gjTW(c, lx, -14.1); P.x = p[0]; P.z = p[1]; if (P.veh) { P.veh.x = p[0]; P.veh.z = p[1]; P.veh.v = 0; } } }
+}
+{ const _fl = flutter; flutter = function () { if (!P.veh && P.air && gjNoFly(P.x, P.z)) { if (!P.flapped) { P.flapped = true; if (G.time - (GJ.noFlyT || -99) > 8) { GJ.noFlyT = G.time; toast(ST('Aquí tus alas no funcionan. Un viento fuerte baja por el valle.', 'Ở đây cánh của bạn không bay được. Gió mạnh thổi xuống thung lũng.'), 'Your wings do not work here: a strong wind blows down the valley.'); } } return; } return _fl.apply(this, arguments); }; }
+{ const _ax = actionX; actionX = function () { if (P.rope) { gjRelease(false); return; } return _ax.apply(this, arguments); }; }
+{ const _at = actionTri; actionTri = function () { if (P.rope) { gjRelease(true); return; } return _at.apply(this, arguments); }; }
+{ const _as = actionSq; actionSq = function () { if (P.rope) return; return _as.apply(this, arguments); }; }
+{ const _bi = bestInteract; bestInteract = function (btn) { if (P.rope) return null; return _bi.apply(this, arguments); }; }
+EXTRA_IA.push(add => {
+  if (P.x < -3600 && !P.veh) {
+    for (const c of GJ_TEMPLES) { if (Math.abs(P.x - c.qx) > 40 || Math.abs(P.z - c.qz) > 40) continue; const f = gjF();
+      if (!f.open[c.id]) { add('x', c.stone.x, c.stone.z, 3.2, ST('Leer la piedra de los acertijos', 'Đọc bia câu đố'), 'Read the riddle stone (it opens the door)', () => gjDoorCard(c), true, 1); add('x', c.door.x, c.door.z, 3.2, ST('Leer la piedra de los acertijos', 'Đọc bia câu đố'), 'The door is shut: read the riddle stone beside it', () => gjDoorCard(c), true, 0.5); }
+      else add('x', c.chest.x, c.chest.z, 3.2, f.loot[c.id] ? ST('Mirar el cofre', 'Xem rương') : ST('Abrir el cofre del tesoro', 'Mở rương kho báu'), f.loot[c.id] ? 'Look in the chest' : 'Open the treasure chest', () => gjChest(c), true, 2); }
+    const o = {}; for (const t of GJ.ropes) { const r = t.rope; if (r.user || Math.abs(P.x - r.px) > 20 || Math.abs(P.z - r.pz) > 20) continue; gjRopeEnd(r, o); if (Math.hypot(P.x - o.x, P.z - o.z) < 2.6 && Math.abs(P.y + 1.3 - o.y) < 2.6) add('x', o.x, o.z, 2.7, ST('Agarrar la cuerda', 'Bám vào dây'), 'Grab the rope', () => gjGrab(t), true, 3); }
+  }
+  for (const s of GJ_STONES) if (Math.abs(P.x - s.x) < 6 && Math.abs(P.z - s.z) < 6 && Math.abs(P.y - s.y) < 4) add('x', s.x, s.z, 3, ST('Leer la piedra de los acertijos', 'Đọc bia câu đố'), 'Read the riddle stone (2 riddles = magic potions)', () => gjStone(s), true, 1.5);
+});
+// ---------- every frame: the swinging ropes, the doors, the leaves over the hidden pits, torches and chests ----------
+let GJ_ROPE_MESH = null, GJ_KNOT = null, GJ_CHEST = [null, null]; const GJ_SLAB = {}, _gjM = m4();
+function gjMeshes() {
+  if (GJ_ROPE_MESH) return; let g = new Geo(); g.tile(DYN.t.white); g.color(0x9a7a4a); g.cyl(0, -1, 0, 0.07, 0.07, 1, 6, 0); GJ_ROPE_MESH = g.mesh();
+  g = new Geo(); g.tile(DYN.t.white); g.color(0x8a6a3a); g.sph(0, 0, 0, 0.22, 0.32, 0.22, 6, 4); g.cyl(0, -0.9, 0, 0.08, 0.08, 0.9, 5, 0); GJ_KNOT = g.mesh();
+  for (let k = 0; k < 2; k++) { g = new Geo(); g.tile(DYN.t.white); g.color(0x6a4222); g.box(0, 0.45, 0, 1.6, 0.9, 1); g.color(0xd8a830); for (const s of [-0.6, 0.6]) g.box(s, 0.45, 0, 0.12, 0.94, 1.04);
+    if (k) { g.color(0xffd84a); for (let i = 0; i < 9; i++) g.sph(-0.55 + (i % 3) * 0.55, 0.95, -0.3 + Math.floor(i / 3) * 0.3, 0.26, 0.14, 0.2, 5, 3); g.color(0x6a4222); g.push(0, 0.9, -0.5, 0, -1.9); g.box(0, 0.25, 0, 1.6, 0.5, 0.12); g.pop(); }
+    else { g.color(0x7a5230); g.box(0, 1.05, 0, 1.64, 0.3, 1.04); g.color(0xd8a830); g.box(0, 0.95, -0.53, 0.3, 0.3, 0.06); }
+    GJ_CHEST[k] = g.mesh(); }
+}
+function gjSlab(c) { if (GJ_SLAB[c.id]) return GJ_SLAB[c.id]; const g = new Geo(); g.tile(DYN.t.white); g.color(0x9a927e); g.box(0, GJ_DOOR.h / 2, 0, GJ_DOOR.w * 2 + 0.2, GJ_DOOR.h, 0.7);
+  g.color(0x5a5446); for (let r = 0; r < 5; r++) for (let k = 0; k < 4; k++) g.box((k - 1.5) * 0.9, 0.9 + r * 0.95, -0.36, 0.5, 0.55, 0.04); g.color(c.col); g.sph(0, GJ_DOOR.h - 0.8, -0.38, 0.45, 0.45, 0.12, 8, 4); return GJ_SLAB[c.id] = g.mesh(); }
+function gjDraw(mesh, x, y, z, yaw, pitch = 0, sy = 1) { m4trs(_gjM, x, y, z, yaw, pitch, 0, 1, sy, 1); R.draw(mesh, MAT.prop, _gjM.slice()); }
+function gjUpdate(dt) {
+  if (G.mode !== 'play' || !GJ.ropes) return; gjMeshes(); gjRopesStep(dt);
+  const cx = cam.x, cz = cam.z, f = gjF(), o = {};
+  if (cx < -5200) {
+    for (const t of GJ.ropes) { const r = t.rope; if (Math.abs(r.px - cx) > 160 || Math.abs(r.pz - cz) > 160) continue; gjRopeEnd(r, o); gjDraw(GJ_ROPE_MESH, r.px, r.py, r.pz, Math.atan2(r.fx, r.fz), -r.th, r.L); gjDraw(GJ_KNOT, o.x, o.y + 0.15, o.z, Math.atan2(r.fx, r.fz), -r.th); }
+    for (const t of GJ.pits) if (gjCovered(t) && Math.abs(t.x - cx) < 140 && Math.abs(t.z - cz) < 140) { m4trs(_gjM, t.x, t.y + 0.04, t.z, t.yaw, 0, 0, (t.w + 3) * 2, 1, t.l + 1.2); R.draw(gjCoverMesh(), MAT.prop, _gjM.slice()); }
+    for (const c of GJ_TEMPLES) {
+      if (Math.abs(c.qx - cx) > 220 || Math.abs(c.qz - cz) > 220) continue; const open = !!f.open[c.id];
+      if (open && c.doorT !== undefined && c.doorT < 1) { c.doorT += dt / 2.5; if (Math.random() < 0.5) fxEmit({ x: c.door.x + rand(-2, 2), y: c.y + 0.3, z: c.door.z + rand(-0.5, 0.5), vy: rand(0.3, 1), life: 1.2, s0: 0.6, s1: 2, r: 170, g: 160, b: 140, a: 0.5 }); }
+      const k = open ? (c.doorT === undefined ? 1 : Math.min(1, c.doorT)) : 0; if (k < 1) gjDraw(gjSlab(c), c.door.x, c.y - k * (GJ_DOOR.h + 0.3), c.door.z, c.yaw);
+      gjDraw(GJ_CHEST[f.loot[c.id] ? 1 : 0], c.chest.x, c.y, c.chest.z, c.yaw);
+      if (pdist(c.qx, c.qz) < 70) { for (const tc of c.torches) if (Math.random() < dt * 30) fxEmit({ x: tc.x + rand(-0.1, 0.1), y: tc.y, z: tc.z + rand(-0.1, 0.1), vy: rand(0.6, 1.4), life: rand(0.3, 0.5), s0: 0.4, s1: 0.1, r: 255, g: rand(120, 190), b: 40, a: 1, tile: 'dot', add: true });
+        if (!open && Math.random() < dt * 3) fxEmit({ x: c.stone.x, y: c.y + 4.2, z: c.stone.z, vy: 0.4, life: 0.8, s0: 0.3, s1: 0.05, r: (c.col >> 16) & 255, g: (c.col >> 8) & 255, b: c.col & 255, a: 1, tile: 'spark', add: true });
+        if (open && !f.loot[c.id] && Math.random() < dt * 6) fxEmit({ x: c.chest.x + rand(-0.6, 0.6), y: c.y + 1.2, z: c.chest.z + rand(-0.4, 0.4), vy: rand(0.4, 1), life: 0.7, s0: 0.25, s1: 0.05, r: 255, g: 220, b: 90, a: 1, tile: 'spark', add: true }); }
+    }
+  }
+  for (const s of GJ_STONES) if (Math.abs(s.x - cx) < 40 && Math.abs(s.z - cz) < 40 && Math.random() < dt * 2) fxEmit({ x: s.x, y: s.y + 3.3, z: s.z, vy: 0.3, life: 0.8, s0: 0.25, s1: 0.05, r: 120, g: 220, b: 255, a: 1, tile: 'spark', add: true });
+}
+{ const _ru = roomUpdate; roomUpdate = function (dt) { _ru.apply(this, arguments); try { gjUpdate(dt); } catch (e) { if ((GJ.err = (GJ.err || 0) + 1) < 4) console.warn('great jungle', e); } }; }
+// the ropes and hidden pits are listed once the temples are built
+{ const _ic = initCast; initCast = function () { _ic.apply(this, arguments); GJ.ropes = []; GJ.pits = []; for (const c of GJ_TEMPLES) for (const t of c.traps) { if (t.rope) GJ.ropes.push(t); else if (t.hid && t.x !== undefined) GJ.pits.push(t); } }; }
+if (window.__TEST) window.__GJEV = s => eval(s);
+// ===================== END OF THE GREAT JUNGLE =====================
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
