@@ -21223,9 +21223,8 @@ function gjPt(c, s, u, o) {   // the point s metres up a valley and u metres to 
 // ---------- dirt roads through the passes, and one along the eastern valley joining them ----------
 Object.assign(NODES, { GJN: GJ_PASSES[0][3], GJC: GJ_PASSES[1][3], GJS: GJ_PASSES[2][3], GJW: [gjX(-4620), -150] });
 { const even = P => { const out = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const n = Math.max(1, Math.round(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) / 14)); for (let k = 1; k <= n; k++) out.push([lerp(P[i][0], P[i + 1][0], k / n), lerp(P[i][1], P[i + 1][1], k / n)]); } return out.slice(1, -1); };
-  for (const [a, b, mid] of GJ_PASSES) EDGE_DEF.push([a, b, 'dirt', even([NODES[a], ...mid, NODES[b]])]);
-  EDGE_DEF.push(['GJN', 'GJC', 'dirt', even([NODES.GJN, [gjX(-4060), -760], [gjX(-4090), -480], NODES.GJC])], ['GJC', 'GJS', 'dirt', even([NODES.GJC, [gjX(-4120), 0], [gjX(-4140), 230], NODES.GJS])],
-    ['GJC', 'GJW', 'dirt', even([NODES.GJC, [gjX(-4250), -215], [gjX(-4450), -165], NODES.GJW])]); }
+  // O (2026-12-16): the tracks run out where the jungle starts; inside there are only paths between the vines
+  for (const [a, b, mid] of GJ_PASSES) { NODES[b + 'E'] = mid[2]; EDGE_DEF.push([a, b + 'E', 'dirt', even([NODES[a], mid[0], mid[1], mid[2]])]); } }
 AVOID.push({ x0: gjX(-4620) - 40, z0: -190, x1: gjX(-4620) + 40, z1: -110 });
 // ---------- the jungle itself ----------
 const GJ_RNG = RNG(90917);
@@ -21242,6 +21241,64 @@ function gjTree(x, z, s) {
 function gjBush(x, z, s) { const y = groundY(x, z), g = wg('veg', x, z), gr = gjPick(GREENS).map(v => v * gjRand(0.7, 0.95)); g.aux = 40; g.color(gr); g.sph(x, y + 0.7 * s, z, 2.6 * s, 1.6 * s, 2.6 * s, 6, 3); }
 GJ.trees = 0;
 const GJ_PLANT_TRIES = 34000;   // O (2026-12-16): as thick as the other jungles
+// ---------- O (2026-12-16): "the jungle should be like a very dense maze" ----------
+// The Great Jungle's valley floors are a maze: a 10 m grid, a random maze through it (with a few extra openings), and
+// every wall a solid hedge of jungle with trees growing out of it. Roads, the passes, the camp and the temple canyon
+// mouths stay open, so each way in is an obvious gap in the green. The valley sides are walled off too.
+const GJ_MZ = { C: 10, x0: -5500, z0: -2000, nx: 172, nz: 375, floor: null, open: null, deadEnds: [] };
+// distance to the gorge through each pass (from where the track ends to the jungle): kept open, the way in
+function gjPassD(x, z) { let best = 1e9; for (const p of GJ_PASSES) { const P = [p[2][1], p[2][2], p[3]]; for (let i = 0; i < 2; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); } } return best; }
+function gjMazeBuild() {
+  const M = GJ_MZ, C = M.C, nx = M.nx, nz = M.nz, N = nx * nz, floor = new Uint8Array(N), open = new Uint8Array(N), cx = i => M.x0 + (i + 0.5) * C, cz = j => M.z0 + (j + 0.5) * C;
+  const keep = [...GJ_PASSES.map(p => p[3]), [gjX(-4620), -150], ...GJ_TEMPLES.filter(c => !c.inner).map(c => c.pts[0]), GJ_CAVEV.pts[0]];
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = cx(i), z = cz(j); if (x > -3790) continue;
+    const h = groundY(x, z); if (h - gjFloor(x, z) > 3.5 || inWater(x, z)) continue;
+    let lo = h, hi = h; for (const [a, b] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) { const v = groundY(x + a, z + b); lo = Math.min(lo, v); hi = Math.max(hi, v); } if (hi - lo > 3) continue;
+    if (gjNearCanyon(x, z, 4)) continue;
+    const k = j * nx + i; floor[k] = 1;
+    if (roadDist(x, z) < 9 || avoided(x, z, 2) || keep.some(p => Math.hypot(p[0] - x, p[1] - z) < 26) || gjPassD(x, z) < 11) open[k] = 1; }
+  // walls: wE[k] between k and k+1 (east), wS[k] between k and k+nx (south); start with every wall up, then carve
+  const wE = new Uint8Array(N).fill(1), wS = new Uint8Array(N).fill(1), seen = new Uint8Array(N), st = [];
+  const nb = k => { const i = k % nx, j = (k / nx) | 0, o = []; if (i > 0) o.push(k - 1); if (i < nx - 1) o.push(k + 1); if (j > 0) o.push(k - nx); if (j < nz - 1) o.push(k + nx); return o; };
+  const knock = (a, b) => { if (b === a + 1) wE[a] = 0; else if (b === a - 1) wE[b] = 0; else if (b === a + nx) wS[a] = 0; else wS[b] = 0; };
+  for (let s = 0; s < N; s++) { if (!floor[s] || seen[s]) continue; seen[s] = 1; st.push(s);
+    while (st.length) { const k = st[st.length - 1], c = nb(k).filter(n => floor[n] && !seen[n]); if (!c.length) { st.pop(); continue; } const n = c[Math.floor(gjR() * c.length)]; knock(k, n); seen[n] = 1; st.push(n); } }
+  // a few extra openings so it is not too cruel, and open cells (roads, entrances) have no walls round them
+  for (let k = 0; k < N; k++) { if (!floor[k]) continue; for (const n of [k + 1, k + nx]) { if (n >= N || !floor[n]) continue; if (open[k] || open[n] || gjR() < 0.09) knock(k, n); } }
+  M.floor = floor; M.open = open;
+  // dead ends (one way out): good places to hide riddle stones
+  for (let k = 0; k < N; k++) { if (!floor[k] || open[k]) continue; const i = k % nx; let ways = 0;
+    if (i < nx - 1 && floor[k + 1] && !wE[k]) ways++; if (i > 0 && floor[k - 1] && !wE[k - 1]) ways++; if (k + nx < N && floor[k + nx] && !wS[k]) ways++; if (k - nx >= 0 && floor[k - nx] && !wS[k - nx]) ways++;
+    if (ways === 1) M.deadEnds.push([cx(i), cz((k / nx) | 0)]); }
+  // build the hedges: between two floor cells where the wall stands, and between a floor cell and the valley side
+  const _wg = wg; wg = (m, x, z) => _wg(m === 'veg' ? 'veg2' : m, x, z); let segs = 0, trees = 0;
+  const kinds = ['banana', 'bamboo', 'palm', 'round', 'banyan'];
+  const hedge = (x, z, alongX) => { const y = Math.min(groundY(x - (alongX ? C / 2 : 0), z - (alongX ? 0 : C / 2)), groundY(x + (alongX ? C / 2 : 0), z + (alongX ? 0 : C / 2)), groundY(x, z)), g = wg('veg', x, z), gr = gjPick(GREENS).map(v => v * gjRand(0.5, 0.78)), H = gjRand(4.2, 6.2);
+    g.aux = 50; g.color(gr); const L = C / 2 + 0.9, T = gjRand(1.3, 1.8); g.sph(x, y + H * 0.45, z, alongX ? L : T, H * 0.62, alongX ? T : L, 7, 3);
+    g.color(gr.map(v => v * 1.15)); for (const s of [-1, 1]) { const ox = alongX ? s * C * 0.25 : gjRand(-0.3, 0.3), oz = alongX ? gjRand(-0.3, 0.3) : s * C * 0.25; g.sph(x + ox, y + H * 0.8, z + oz, C * 0.3, H * 0.35, C * 0.3, 5, 3); }
+    addBox(x, z, alongX ? C / 2 + 0.4 : T * 0.8, alongX ? T * 0.8 : C / 2 + 0.4, 0, y + H + 2, y - 2); segs++;
+    if (gjR() < 0.16) { const tx = x + (alongX ? gjRand(-3, 3) : 0), tz = z + (alongX ? 0 : gjRand(-3, 3)); if (gjR() < 0.5) gjTree(tx, tz, gjRand(1, 1.5)); else tree(gjPick(kinds), tx, tz, gjRand(1, 1.6)); trees++; } };
+  try {
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (!floor[k]) continue; const x = cx(i), z = cz(j);
+      // east edge
+      if (i < nx - 1) { const n = k + 1; if (floor[n] ? wE[k] : !open[k] && !gjNearCanyon(x + C, z, 6) && cx(i + 1) <= -3790) hedge(x + C / 2, z, false); }
+      if (i > 0 && !floor[k - 1] && !open[k] && !gjNearCanyon(x - C, z, 6)) hedge(x - C / 2, z, false);
+      if (j < nz - 1) { const n = k + nx; if (floor[n] ? wS[k] : !open[k] && !gjNearCanyon(x, z + C, 6)) hedge(x, z + C / 2, true); }
+      if (j > 0 && !floor[k - nx] && !open[k] && !gjNearCanyon(x, z - C, 6)) hedge(x, z - C / 2, true); }
+  } finally { wg = _wg; }
+  GJ.maze = { cells: floor.reduce((a, b) => a + b, 0), segs, trees, dead: M.deadEnds.length };
+  // vines across the paths (they stop bikes; a machete cuts them; they grow back): a curtain where each track runs out,
+  // then on about a third of the maze cells, and up every temple canyon to the first trap
+  const V = GJ.vines = [];
+  for (const p of GJ_PASSES) { const [x, z] = p[2][2], [px, pz] = p[2][1], dx = x - px, dz = z - pz, l = Math.hypot(dx, dz); for (let u = -12.8; u <= 12.8; u += 3.2) V.push({ x: x + dx / l * 6 - dz / l * u, z: z + dz / l * 6 + dx / l * u, v: V.length % 2 }); }
+  for (let k = 0; k < N; k++) { if (!floor[k] || gjR() > 0.3) continue; const i = k % nx, x = cx(i), z = cz((k / nx) | 0); if (keep.some(p => Math.hypot(p[0] - x, p[1] - z) < 14)) continue;
+    // a curtain of three across the way the path runs (open north/south: the curtain runs east-west)
+    const ns = (k + nx < N && floor[k + nx] && !wS[k]) || (k - nx >= 0 && floor[k - nx] && !wS[k - nx]), ax = ns ? 1 : 0, az = ns ? 0 : 1;
+    for (const u of [-3.2, 0, 3.2]) V.push({ x: x + ax * u + gjRand(-0.4, 0.4), z: z + az * u + gjRand(-0.4, 0.4), v: V.length % 2 }); }
+  for (const c of [...GJ_TEMPLES, GJ_CAVEV]) { const s1 = c.traps && c.traps.length ? c.traps[0].s - 12 : c.L - GJ_BOWL - 10, o = {}; for (let s = 14; s < s1; s += 18) { gjPt(c, s, gjRand(-3, 3), o); V.push({ x: o.x, z: o.z, v: V.length % 2 }); } }
+  for (const t of V) { t.y = groundY(t.x, t.z); t.yaw = gjR() * TAU; t.cut = -1e9; }
+}
+const gjMazeFloor = (x, z) => { const M = GJ_MZ; if (!M.floor) return false; const i = Math.floor((x - M.x0) / M.C), j = Math.floor((z - M.z0) / M.C); return i >= 0 && j >= 0 && i < M.nx && j < M.nz && !!M.floor[j * M.nx + i]; };
 function plantGreatJungle() {
   const t0 = performance.now();
   if (MAT && MAT.veg && !MAT.veg2) MAT.veg2 = MAT.veg;
@@ -21253,7 +21310,7 @@ function plantGreatJungle() {
     for (let t = 0; t < GJ_PLANT_TRIES; t++) {
       const x = X0 + gjR() * (X1 - X0), z = Z0 + gjR() * (Z1 - Z0), h = groundY(x, z), f = gjFloor(x, z), up = h - f;
       if (up > 60 || h > 150) continue; if (up > 25 && gjR() < (up - 25) / 40) continue;
-      if (roadDist(x, z) < 7 || avoided(x, z, 3)) continue;
+      if (roadDist(x, z) < 7 || avoided(x, z, 3) || gjMazeFloor(x, z)) continue;
       const cn = gjNearCanyon(x, z, 3); if (cn && (cn.s > 150 || gjR() < 0.7)) continue;
       const r = gjR();
       if (r < 0.3) { tree(gjPick(kinds), x, z, gjRand(0.9, 1.6)); big++; } else if (r < 0.62) { gjTree(x, z, gjRand(0.8, 1.35)); light++; } else { gjBush(x, z, gjRand(0.8, 1.5)); bush++; }
@@ -21261,7 +21318,7 @@ function plantGreatJungle() {
     // undergrowth: cheap low clumps between the trees, so the floor is thick like the other jungles (O, 2026-12-16)
     for (let t = 0; t < 22000; t++) {
       const x = X0 + gjR() * (X1 - X0), z = Z0 + gjR() * (Z1 - Z0), h = groundY(x, z), up = h - gjFloor(x, z);
-      if (up > 30 || h > 150 || roadDist(x, z) < 5 || avoided(x, z, 2)) continue;
+      if (up > 30 || h > 150 || roadDist(x, z) < 5 || avoided(x, z, 2) || gjMazeFloor(x, z)) continue;
       const cn = gjNearCanyon(x, z, 2); if (cn) continue;
       const g = wg('veg', x, z), gr = gjPick(GREENS).map(v => v * gjRand(0.55, 0.85)), k = gjRand(0.8, 1.7); g.aux = 30; g.color(gr);
       g.sph(x, h + 0.5 * k, z, 1.9 * k, 1.2 * k, 1.9 * k, 6, 3); if (gjR() < 0.4) g.sph(x + 1.6 * k, h + 0.35 * k, z - 0.8 * k, 1.3 * k, 0.9 * k, 1.3 * k, 5, 3); bush++;
@@ -21280,7 +21337,7 @@ function plantInnerJungles() {
   let n = 0;
   try {
     for (const [cx, cz, rx, rz] of GJ_INNER_AREAS) {
-      const tries = Math.round(Math.PI * rx * rz / 1e6 * 5200);
+      const tries = Math.round(Math.PI * rx * rz / 1e6 * 11000);
       for (let t = 0; t < tries; t++) {
         const a = gjR() * TAU, r = Math.sqrt(gjR()), x = cx + Math.cos(a) * rx * r, z = cz + Math.sin(a) * rz * r;
         const h = groundY(x, z); if (h > 270 || inWater(x, z) || roadDist(x, z) < 7 || avoided(x, z, 3)) continue;
@@ -21400,7 +21457,7 @@ function gjHiddenStones() {
   let i = 0;
   const scatter = (n, pick) => { for (let t = 0, k = 0; t < n * 300 && k < n; t++) { const p = pick(); if (p && ok(p[0], p[1])) { put(p[0], p[1], i++); k++; } } };
   // the Great Jungle: on the valley floors, away from the passes
-  scatter(18, () => { const x = -5450 + gjR() * 1650, z = -1950 + gjR() * 3650, h = groundY(x, z); return h - gjFloor(x, z) < 6 && x < -4000 ? [x, z] : null; });
+  scatter(18, () => { const d = GJ_MZ.deadEnds; return d.length ? d[Math.floor(gjR() * d.length)] : null; });
   // the jungle on the mountains round the old jungle
   scatter(10, () => { const [cx, cz, rx, rz] = GJ_INNER_AREAS[Math.floor(gjR() * GJ_INNER_AREAS.length)], a = gjR() * TAU, r = Math.sqrt(gjR()) * 0.9; return [cx + Math.cos(a) * rx * r, cz + Math.sin(a) * rz * r]; });
   // the old jungle zones
@@ -21454,7 +21511,7 @@ buildHamlets = function () {
   _buildHamletsGJ.apply(this, arguments);
   try {
     for (const c of GJ_TEMPLES) { gjTempleSite(c); gjTempleBuild(c); gjTrapsBuild(c); }
-    gjFarmsAndFactories(); gjStonesBuild(); gjHiddenStones(); plantGreatJungle(); plantInnerJungles();
+    gjFarmsAndFactories(); gjStonesBuild(); gjMazeBuild(); gjHiddenStones(); plantGreatJungle(); plantInnerJungles();
     LAND.push({ x: gjX(-5300), z: 430, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: gjX(-6300), z: -760, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: gjX(-4620), z: -150, vi: ST('Campamento de la selva', 'Trại trong rừng'), en: 'Jungle camp' });
     gjCamp();
     // wild creatures all over the new valleys
@@ -22035,15 +22092,41 @@ function gjNoDrive(x, z) {
   for (const [cx, cz, rx, rz] of GJ_INNER_AREAS) if (Math.hypot((x - cx) / rx, (z - cz) / rz) < 1 && roadDist(x, z) > 12) return true;
   return false;
 }
+// O (2026-12-16): no invisible line. Vines across the jungle paths stop a bike or car (you can walk through them).
+// Cut them with a machete (or katana) and you can ride through; they grow back after GJ_VINE_REGROW seconds.
+const GJ_VINE_REGROW = 180, GJ_VH = new Map();
+const gjVineKey = (x, z) => Math.floor(x / 16) + '|' + Math.floor(z / 16);
+function gjVineIndex() { GJ_VH.clear(); for (const t of GJ.vines || []) { const k = gjVineKey(t.x, t.z); let a = GJ_VH.get(k); if (!a) GJ_VH.set(k, a = []); a.push(t); } }
+const gjVineUp = t => G.time - t.cut > GJ_VINE_REGROW;
+function gjVinesNear(x, z, r, f) { const i0 = Math.floor((x - r) / 16), i1 = Math.floor((x + r) / 16), j0 = Math.floor((z - r) / 16), j1 = Math.floor((z + r) / 16);
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = GJ_VH.get(i + '|' + j); if (a) for (const t of a) if (Math.abs(t.x - x) < r && Math.abs(t.z - z) < r) f(t); } }
 { const _vs = vehStep; vehStep = function (v, thr, brk, st, dt) {
-    if (v !== P.veh || v.def.kind === 'boat' || v.def.kind === 'animal') return _vs.apply(this, arguments);
-    const ox = v.x, oz = v.z, was = gjNoDrive(ox, oz), r = _vs.apply(this, arguments);
-    if (gjNoDrive(v.x, v.z)) {
-      if (!was) { v.x = ox; v.z = oz; v.v = -Math.sign(v.v) * Math.min(2, Math.abs(v.v)); }   // a wall of trees: bounce back
-      else v.v = clamp(v.v, -2.5, 2.5);   // already inside (fell or jumped in): only crawl
-      if (G.time - (GJ.driveT || -99) > 6) { GJ.driveT = G.time; toast(ST('La selva es demasiado densa para la moto. Baja y entra a pie.', 'Rừng quá rậm, xe không vào được. Hãy xuống xe và đi bộ vào.'), 'The jungle is too thick to drive in. Get off and walk in.'); }
-    }
+    if (v !== P.veh || v.def.kind === 'boat' || v.def.kind === 'animal' || !GJ_VH.size) return _vs.apply(this, arguments);
+    const ox = v.x, oz = v.z, r = _vs.apply(this, arguments); let hit = null;
+    gjVinesNear(v.x, v.z, 4, t => { if (!hit && gjVineUp(t) && Math.hypot(t.x - v.x, t.z - v.z) < 1.4 + (v.def.r || 1)) hit = t; });
+    if (hit) { v.x = ox; v.z = oz; v.v = -Math.sign(v.v) * Math.min(1.5, Math.abs(v.v));
+      if (G.time - (GJ.driveT || -99) > 6) { GJ.driveT = G.time; SFX.play('thud'); toast(ST('Las lianas no dejan pasar la moto. Baja y córtalas con un machete.', 'Dây leo chặn xe lại. Hãy xuống xe và chặt chúng bằng dao rựa.'), 'The vines stop the bike. Get off and cut them with a machete.'); } }
     return r; }; }
+{ const _ms = meleeSwing; meleeSwing = function (gd) {
+    const before = P.lastShot, r = _ms.apply(this, arguments);
+    if (P.lastShot !== before && (inv.pri === 'machete' || inv.pri === 'katana') && GJ_VH.size) { const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw); let n = 0;
+      gjVinesNear(P.x, P.z, 4.5, t => { const dx = t.x - P.x, dz = t.z - P.z, d = Math.hypot(dx, dz); if (gjVineUp(t) && d < 3.6 && (d < 1.5 || (dx * fx + dz * fz) / d > 0.2)) { t.cut = G.time; n++;
+        for (let k = 0; k < 6; k++) fxEmit({ x: t.x + rand(-1, 1), y: t.y + rand(0.5, 2.5), z: t.z + rand(-1, 1), vy: rand(0.5, 2), vx: rand(-1, 1), vz: rand(-1, 1), life: 1, s0: 0.3, s1: 0.1, r: 70, g: 150, b: 50 }); } });
+      if (n) { SFX.play('smash'); if (!gjF().tipCut) { gjF().tipCut = 1; toast(ST('¡Bien! Ahora la moto puede pasar. Las lianas vuelven a crecer.', 'Tốt lắm! Bây giờ xe có thể đi qua. Dây leo sẽ mọc lại.'), 'Well done! Now the bike can get through. The vines grow back.'); } } }
+    return r; }; }
+let GJ_VINE_MESH = null;
+function gjVineMeshes() {
+  if (GJ_VINE_MESH) return GJ_VINE_MESH; GJ_VINE_MESH = [];
+  for (let v = 0; v < 2; v++) { const g = new Geo(); g.tile(DYN.t.white); const G0 = [[58, 112, 40], [70, 128, 46]][v];
+    g.color(G0.map(c => c * 0.8)); g.sph(-1.1, 0.9, 0, 1.5, 1.1, 1.3, 6, 3); g.sph(1.2, 0.8, 0.2, 1.4, 1, 1.2, 6, 3); g.color(G0); g.sph(0, 1.9, -0.2, 1.8, 1.3, 1.4, 6, 3);
+    g.color([50, 90, 30]); for (let k = 0; k < 9; k++) { const x = -2 + k * 0.5, h = 2.2 + (k * 7 % 5) * 0.35; g.cyl(x, 0.1, (k % 3 - 1) * 0.5, 0.05, 0.05, h, 4, 0); g.color(G0); g.sph(x, 0.3 + (k % 4) * 0.5, (k % 3 - 1) * 0.5 + 0.06, 0.18, 0.14, 0.08, 4, 2); g.color([50, 90, 30]); }
+    GJ_VINE_MESH.push(g.mesh()); }
+  return GJ_VINE_MESH;
+}
+{ const _ru3 = roomUpdate; roomUpdate = function (dt) { const r = _ru3.apply(this, arguments);
+    if (G.mode === 'play' && GJ_VH.size && gjNear(cam.x, cam.z, 300) || (G.mode === 'play' && GJ_VH.size && cam.x < -3700)) { const M = gjVineMeshes(); gjVinesNear(cam.x, cam.z, 48, t => { if (gjVineUp(t)) gjDraw(M[t.v], t.x, t.y, t.z, t.yaw); else if (G.time - t.cut > GJ_VINE_REGROW - 40) { const k = (G.time - t.cut - (GJ_VINE_REGROW - 40)) / 40; gjDraw(M[t.v], t.x, t.y, t.z, t.yaw, 0, Math.max(0.05, k)); } }); }
+    return r; }; }
+{ const _ic3 = initCast; initCast = function () { _ic3.apply(this, arguments); gjVineIndex(); }; }
 // machete stumps: at the end of each pass into the Great Jungle and at the mouth of every temple canyon
 GJ.machetes = [];
 function gjMacheteSpots() {
