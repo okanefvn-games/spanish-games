@@ -5086,7 +5086,7 @@ function propMesh(k) { if (PMESH[k]) return PMESH[k]; const g = new Geo(); g.til
 const SEA = -0.9;
 const RIVER = [[-1236, 132], [-1130, 112], [-1010, 90], [-890, 70], [-770, 54], [-640, 30], [-460, 40], [-330, 50], [-230, 72], [-120, 88], [0, 96], [110, 92], [200, 106], [300, 124], [460, 136]];
 // the world reaches west to the mountains: Bến Mây by the sea in the east, then the plain, then the high range
-const WORLD = { x0: -5900, x1: 1450, z0: -2000, z1: 1750 };
+const WORLD = { x0: -5500, x1: 1450, z0: -2000, z1: 1750 };
 // the old western edge of the map (Dec 2026 the world grew west into the Great Jungle; things placed before then keep using this)
 const WX0 = -3600;
 // four regions beyond the mountains, each reached by a pass: the land inside a basin is levelled to its height,
@@ -5306,7 +5306,7 @@ function nearestRoad(x, z, maxD = 1e9) {
   return best;
 }
 // rough distance to the nearest road, from a grid filled in once (used to paint dirt verges and to keep trees off roads)
-const RD = { nx: 1255, nz: 650, minx: -5950, minz: -2080, cs: 6, d: null };
+const RD = { nx: 1189, nz: 650, minx: -5550, minz: -2080, cs: 6, d: null };
 function buildRoadDist() {
   const nx = RD.nx, nz = RD.nz, D = RD.d = new Float32Array(nx * nz).fill(99);
   for (const e of EDGES) for (let j = 1; j < e.pts.length; j++) {
@@ -5417,7 +5417,7 @@ function terrainGroup(cell) {
 function buildTerrain0() {
   // land in 96 m squares; out in the high mountains, where nobody drives, four of them are drawn as one coarser square
   const col = [0, 0, 0, 0], tiles = [];
-  for (let sz = -11; sz < 10; sz++) for (let sx = -31; sx < 9; sx++) {
+  for (let sz = -11; sz < 10; sz++) for (let sx = -29; sx < 9; sx++) {
     const X0 = sx * 192, Z0 = sz * 192; let lo = 1e9, hi = -1e9, road = 1e9, special = false;
     for (let j = 0; j <= 6; j++) for (let i = 0; i <= 6; i++) { const x = X0 + i * 32, z = Z0 + j * 32, h = terrainH(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); road = Math.min(road, roadDist(x, z)); if (basinAt(x, z)) special = true; }
     for (const p of PASSES) if (X0 < p.x1 && X0 + 192 > p.x0 && Z0 < p.z1 && Z0 + 192 > p.z0) special = true;
@@ -5475,7 +5475,7 @@ function buildBackdrop() {
   for (const [x, z, r, h] of [[430, -120, 26, 54], [470, 40, 34, 78], [520, -260, 30, 66], [410, 210, 22, 44]]) { karst(x, z, r, h); addCircle(x, z, r * 0.7); }
   R.addStatic(g.mesh(), MAT.veg, 1e9, false);
   // the far mountains beyond the edge of the land (the box is exactly the land squares of buildTerrain0, so this sheet never covers land you can reach): high in the west, lower to the north and south, seen through the haze
-  const S = 96, TX0 = -5952, TX1 = 1728, TZ0 = -2112, TZ1 = 1920, uv = DYN.t.white, uu = (uv[0] + uv[2]) / 2, vv = (uv[1] + uv[3]) / 2, col = [0, 0, 0, 0];
+  const S = 96, TX0 = -5568, TX1 = 1728, TZ0 = -2112, TZ1 = 1920, uv = DYN.t.white, uu = (uv[0] + uv[2]) / 2, vv = (uv[1] + uv[3]) / 2, col = [0, 0, 0, 0];
   const farH = (x, z) => { const west = sstep(-2600, -3300, x), n = fbm(x / 260 + 4, z / 260 + 2), n2 = fbm(x / 90 + 1, z / 90 + 7); return (60 + 140 * n + 30 * n2) * (1 - west) + (230 + 330 * n + 70 * n2) * west; };
   const H = (x, z) => { const bx = clamp(x, TX0, TX1), bz = clamp(z, TZ0, TZ1), d = Math.hypot(x - bx, z - bz); return d < 1 ? terrainH(x, z) : lerp(terrainH(bx, bz), farH(x, z), sstep(0, 500, d)); };
   const parts = new Map();
@@ -22000,7 +22000,7 @@ EXTRA_IA.push(add => {
 // A temple door opens when you solve three riddles in the language you are learning; inside is treasure: gold,
 // armour, a weapon and magic potions. Every other temple has a riddle stone too: two riddles give you 1 to 3 potions.
 // The land is only ever lowered here (min of the old land and the new valleys), and the old world is unchanged.
-const GJ = { box: [-5952, -2000, -3250, 1750], cs: 8, cap: null, F0: null };
+const GJ = { box: [-5568, -2000, -3250, 1750], cs: 8, cap: null, F0: null };
 // the valley floor: about 36 m by the passes, rising slowly to about 60 m in the far west, with soft humps
 const gjFloor = (x, z) => 36 + Math.max(0, -3700 - x) * 0.013 + (fbm(x / 95 + 21, z / 95 + 4) - 0.5) * 9 + (fbm(x / 31 + 2, z / 31 + 9) - 0.5) * 1.6;
 // the mountains between the valleys
@@ -22018,8 +22018,8 @@ const GJ_VALLEYS = [
 // O (2026-12-16): the jungle is a third of the size it first was. The layout below was drawn for a jungle reaching x -7600;
 // it is squeezed east towards the passes (x * 0.42 west of -3960) and every valley is half as wide, so the temples are
 // still at the far ends, about 1.2 km from the passes.
-const GJ_K = 0.42, gjX = x => x < -3960 ? -3960 + (x + 3960) * GJ_K : x, gjXZ = p => [gjX(p[0]), p[1]];
-for (const v of GJ_VALLEYS) { v[0] = Math.round(v[0] * 0.5); v[1] = v[1].map(gjXZ); }
+const GJ_K = 0.26, gjX = x => x < -3960 ? -3960 + (x + 3960) * GJ_K : x, gjXZ = p => [gjX(p[0]), p[1]];
+for (const v of GJ_VALLEYS) { v[0] = Math.round(v[0] * 0.22); v[1] = v[1].map(gjXZ); }
 const GJ_PASSES = [
   ['RW1', 'GJN', [[-3450, -905], [-3600, -930], [-3760, -960]], [-3960, -985]],
   ['RW2', 'GJC', [[-3420, -268], [-3600, -252], [-3800, -240]], [-3990, -235]],
@@ -22173,7 +22173,7 @@ function plantGreatJungle() {
   const _wg = wg; wg = (m, x, z) => _wg(m === 'veg' ? 'veg2' : m === 'cut' ? 'cut2' : m, x, z); if (MAT && MAT.cut && !MAT.cut2) MAT.cut2 = MAT.cut; FARCULL.cut2 = 330;
   try {
     const kinds = ['banana', 'bamboo', 'round', 'palm', 'banyan', 'bamboo', 'banana', 'round'];
-    const [X0, Z0] = [-5560, -1770], [X1, Z1] = [-3620, 1540];
+    const [X0, Z0] = [-5480, -1770], [X1, Z1] = [-3620, 1540];
     let big = 0, light = 0, bush = 0;
     for (let t = 0; t < GJ_PLANT_TRIES; t++) {
       const x = X0 + gjR() * (X1 - X0), z = Z0 + gjR() * (Z1 - Z0), h = groundY(x, z), f = gjFloor(x, z), up = h - f;
@@ -22337,7 +22337,7 @@ function gjCamp() {
 // ---------- the big map: the valleys of the Great Jungle in dark green, the mountains round them grey ----------
 let GJ_MAPC = null;
 function gjMapCanvas() {
-  if (GJ_MAPC) return GJ_MAPC; const [x0, z0, x1, z1] = [-5900, -2000, -3560, 1750], S = 20, W = Math.ceil((x1 - x0) / S), H = Math.ceil((z1 - z0) / S);
+  if (GJ_MAPC) return GJ_MAPC; const [x0, z0, x1, z1] = [-5500, -2000, -3560, 1750], S = 20, W = Math.ceil((x1 - x0) / S), H = Math.ceil((z1 - z0) / S);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), im = c.createImageData(W, H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = x0 + i * S, z = z0 + j * S, h = terrainH(x, z), up = h - gjFloor(x, z), k = (j * W + i) * 4, t = clamp(up / 160, 0, 1);
     im.data[k] = lerp(58, 140, t); im.data[k + 1] = lerp(104, 130, t); im.data[k + 2] = lerp(52, 110, t); im.data[k + 3] = 255; }
@@ -22800,6 +22800,51 @@ function gjUpdate(dt) {
 { const _ru = roomUpdate; roomUpdate = function (dt) { _ru.apply(this, arguments); try { gjUpdate(dt); } catch (e) { if ((GJ.err = (GJ.err || 0) + 1) < 4) console.warn('great jungle', e); } }; }
 // the ropes and hidden pits are listed once the temples are built
 { const _ic = initCast; initCast = function () { _ic.apply(this, arguments); GJ.ropes = []; GJ.pits = []; for (const c of GJ_TEMPLES) for (const t of c.traps) { if (t.rope) GJ.ropes.push(t); else if (t.hid && t.x !== undefined) GJ.pits.push(t); } }; }
+// ---------- O (2026-12-16): the jungle is too thick to drive in; machetes wait at each way in ----------
+// No driving: the Great Jungle past the passes, every temple canyon, and the jungle on the mountains (off the roads).
+function gjNoDrive(x, z) {
+  if (x < -3780 && x > GJ.box[0] && z > GJ.box[1] && z < GJ.box[3]) return true;
+  if (gjNear(x, z) && gjCanyonAt(x, z, 20)) return true;
+  for (const [cx, cz, rx, rz] of GJ_INNER_AREAS) if (Math.hypot((x - cx) / rx, (z - cz) / rz) < 1 && roadDist(x, z) > 12) return true;
+  return false;
+}
+{ const _vs = vehStep; vehStep = function (v, thr, brk, st, dt) {
+    if (v !== P.veh || v.def.kind === 'boat' || v.def.kind === 'animal') return _vs.apply(this, arguments);
+    const ox = v.x, oz = v.z, was = gjNoDrive(ox, oz), r = _vs.apply(this, arguments);
+    if (gjNoDrive(v.x, v.z)) {
+      if (!was) { v.x = ox; v.z = oz; v.v = -Math.sign(v.v) * Math.min(2, Math.abs(v.v)); }   // a wall of trees: bounce back
+      else v.v = clamp(v.v, -2.5, 2.5);   // already inside (fell or jumped in): only crawl
+      if (G.time - (GJ.driveT || -99) > 6) { GJ.driveT = G.time; toast(ST('La selva es demasiado densa para la moto. Baja y entra a pie.', 'Rừng quá rậm, xe không vào được. Hãy xuống xe và đi bộ vào.'), 'The jungle is too thick to drive in. Get off and walk in.'); }
+    }
+    return r; }; }
+// machete stumps: at the end of each pass into the Great Jungle and at the mouth of every temple canyon
+GJ.machetes = [];
+function gjMacheteSpots() {
+  const out = [], o = {};
+  for (const p of GJ_PASSES) { const a = p[2][1], b = p[2][2], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); out.push([a[0] - dz / l * 7, a[1] + dx / l * 7]); }
+  for (const c of GJ_TEMPLES) { gjPt(c, 12, gjW(c, 12) - 6, o); out.push([o.x, o.z]); }
+  gjPt(GJ_CAVEV, 12, gjW(GJ_CAVEV, 12) - 6, o); out.push([o.x, o.z]);
+  return out;
+}
+{ const _ic2 = initCast; initCast = function () { _ic2.apply(this, arguments); GJ.machetes = gjMacheteSpots().map(([x, z], i) => ({ x, z, y: groundY(x, z), yaw: i * 1.7 })); }; }
+let GJ_STUMP = null;
+function gjStumpMesh() {
+  if (GJ_STUMP) return GJ_STUMP; const g = new Geo(); g.tile(DYN.t.white); g.color(0x7a5434); g.cyl(0, 0, 0, 0.42, 0.48, 0.7, 8, 0); g.color(0xb08a5a); g.cyl(0, 0.7, 0, 0.42, 0.42, 0.02, 8, 0);
+  for (let i = 0; i < 3; i++) { g.push(Math.cos(i * 2.1) * 0.18, 0.7, Math.sin(i * 2.1) * 0.18, i * 2.1, 0.25, 0); g.color(0xd8dce0); g.box(0, 0.3, 0, 0.012, 0.6, 0.1); g.color(0x3a2a1a); g.box(0, 0.72, 0, 0.05, 0.24, 0.06); g.pop(); }
+  g.color(0x7a5434); g.box(0.75, 0.02, 0.2, 0.08, 0.03, 0.5); g.color(0xd8dce0); g.box(0.75, 0.03, -0.25, 0.012, 0.03, 0.5);   // one lying on the ground
+  return GJ_STUMP = g.mesh();
+}
+EXTRA_IA.push(add => {
+  if (P.veh) return;
+  for (const m of GJ.machetes) { if (Math.abs(P.x - m.x) > 4 || Math.abs(P.z - m.z) > 4) continue;
+    add('x', m.x, m.z, 2.6, ST('Coger un machete', 'Lấy một con dao rựa'), 'Take a machete', () => {
+      if ((inv.counts.machete || 0) > 0) { toast(ST('Ya tienes un machete.', 'Bạn đã có một con dao rựa.'), 'You already have a machete.'); return; }
+      takeItem({ item: 'machete', count: 1 }); SFX.play('pick'); toast(ST('¡Tienes un machete! La selva es muy densa: entra a pie.', 'Bạn có một con dao rựa! Rừng rất rậm: hãy đi bộ vào.'), 'You have a machete! The jungle is very thick: go in on foot.');
+    }, true, 1.4); }
+});
+{ const _ru2 = roomUpdate; roomUpdate = function (dt) { const r = _ru2.apply(this, arguments);
+    if (G.mode === 'play' && GJ.machetes.length) { const cx = cam.x, cz = cam.z; for (const m of GJ.machetes) if (Math.abs(m.x - cx) < 90 && Math.abs(m.z - cz) < 90) gjDraw(gjStumpMesh(), m.x, m.y, m.z, m.yaw); }
+    return r; }; }
 if (window.__TEST) window.__GJEV = s => eval(s);
 // ===================== END OF THE GREAT JUNGLE =====================
 // ===================== WALKING OUT OF A SHOP OR HOUSE DOOR TAKES YOU OUTSIDE (NO 300 M FALL) =====================
