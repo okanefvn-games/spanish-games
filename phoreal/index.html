@@ -22364,13 +22364,53 @@ function gjHiddenStones() {
   scatter(12, () => { const q = OLD[Math.floor(gjR() * OLD.length)]; if (!q) return null; const a = gjR() * TAU, r = Math.sqrt(gjR()) * 0.9; return [q.x + Math.cos(a) * q.rx * r, q.z + Math.sin(a) * q.rz * r]; });
   GJ.hidden = i;
 }
-// ---------- building it all// ---------- building it all (after the other temples, so their riddle stones can stand beside them) ----------
+// ---------- building it all// ---------- O (2026-12-16): riddle stones hidden in caves, temples and barns; more barns and factories ----------
+const GJ_BARNS = [];
+{ const _barn = barn; barn = function (x, z, yaw, len = 16, w = 8, h = 4.6) { const r = _barn.apply(this, arguments); let y = 1e9; for (const s of [-1, 1]) for (const t of [-1, 1]) y = Math.min(y, groundY(x + Math.cos(yaw) * s * w / 2 + Math.sin(yaw) * t * len / 2, z - Math.sin(yaw) * s * w / 2 + Math.cos(yaw) * t * len / 2)); GJ_BARNS.push({ x, z, yaw, len, w, h, y: y - 0.2 }); return r; }; }
+// flat open ground near a road, outside towns, jungles, water and paddies
+function gjSite(r, taken) {
+  for (let t = 0; t < 4000; t++) {
+    const x = WX0 + 150 + gjR() * (1300 - WX0 - 150), z = -1850 + gjR() * 3450, rd = roadDist(x, z);
+    if (rd < r + 8 || rd > r + 45 || inWater(x, z) || avoided(x, z, r + 4) || inWildJungle(x, z) || gjNoDrive(x, z)) continue;
+    if ((typeof MP !== 'undefined' && x > MP.box[0] && x < MP.box[2] && z > MP.box[1] && z < MP.box[3]) || (typeof DAM !== 'undefined' && x > DAM.box[0] - 40 && x < DAM.box[2] + 40 && z > DAM.box[1] - 40 && z < DAM.box[3] + 40)) continue;
+    if (typeof onPaddy === 'function' && onPaddy(x, z, r)) continue;
+    if (taken.some(q => Math.hypot(q[0] - x, q[1] - z) < 160) || LAND.some(l => Math.hypot(l.x - x, l.z - z) < 70)) continue;
+    let lo = 1e9, hi = -1e9; for (let a = 0; a < 8; a++) { const h = groundY(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+    if (lo < 1 || hi > 70 || hi - lo > 2.2 || BASINS.some(b => (b.k === 'city') && Math.hypot((x - b.x) / b.rx, (z - b.z) / b.rz) < 1.1)) continue;
+    taken.push([x, z]); return [x, z];
+  }
+  return null;
+}
+function gjFarmsAndFactories() {
+  const taken = [], T = ATL.t; let nb = 0, nf = 0;
+  for (let i = 0; i < 5; i++) { const p = gjSite(22, taken); if (!p) break; const [x, z] = p, rot = Math.round(gjR() * 4) * Math.PI / 2, col = [0xe8e4d8, 0xd8e2ea, 0xf0e2c8, 0xe0e0e0, 0xd8d0c0][i];
+    const f = shed(x, z, rot, 30, 18, 8, ['warehouse', 'brick', 'warehouse', 'brick', 'warehouse'][i], col); const c = Math.cos(rot), sn = Math.sin(rot);
+    f.g.tile(T.white).color([0x2a7ad0, 0xd02a2a, 0x2aa04a, 0xe0a020, 0x7a4ad0][i]); f.g.push(x, f.y, z, rot); f.g.box(0, 6.6, 9.05, 30.2, 1, 0.2); f.g.box(0, 6.6, -9.05, 30.2, 1, 0.2); f.g.pop();
+    chimney(x + c * 11 + sn * 12, z - sn * 11 + c * 12, 16 + i * 2, 1.2); if (i % 2) chimney(x - c * 11 + sn * 12, z + sn * 11 + c * 12, 14, 1);
+    for (let k = 0; k < 6; k++) prop('crate', x + c * (k * 2.4 - 6) - sn * 13, z - sn * (k * 2.4 - 6) - c * 13);
+    AVOID.push({ x0: x - 24, z0: z - 24, x1: x + 24, z1: z + 24 }); LAND.push({ x, z, vi: ST('La fábrica', 'Nhà máy'), en: 'Factory' }); nf++; }
+  for (let i = 0; i < 14; i++) { const p = gjSite(11, taken); if (!p) break; const [x, z] = p, big = i % 3 === 0;
+    barn(x, z, gjR() * Math.PI, big ? 18 : 14, big ? 9 : 8, big ? 5.2 : 4.6); AVOID.push({ x0: x - 12, z0: z - 12, x1: x + 12, z1: z + 12 }); nb++; }
+  GJ.newBarns = nb; GJ.newFactories = nf;
+}
+function gjStoneAt(id, x, z, y, rot, col, sc) { GJ_STONES.push({ id, x, z, y, hidden: true }); const g = wg('atl', x, z); g.push(x, y, z, 0); gjStoneMesh(g, 0, 0, rot, col, sc); g.pop(); addBox(x, z, 0.55 * sc / 0.72, 0.33, rot, y + 2.4, y - 1); }
+function gjStonesInside() {
+  // half of the barns: in the middle, between the crates
+  GJ_BARNS.forEach((b, i) => { if (i % 2) return; gjStoneAt('hb' + i, b.x, b.z, b.y, b.yaw, 0xd0b070, Math.min(0.62, (b.h - 0.9) / 3.4)); });
+  // the cave rooms: a stone in a corner of every other room (not the Great Jungle cave, which has its own)
+  HALLS.forEach((H, i) => { if (H.gj || i % 2) return; gjStoneAt('hc' + i, H.x - H.W / 2 + 5, H.z + H.D / 2 - 5, H.y, 0.6, 0x9ad0ff, 0.7); });
+  // inside the courtyard of every jungle temple, by the side wall
+  for (const c of GJ_TEMPLES) { const [x, z] = gjTW(c, -8.5, -4); gjStoneAt('ht' + c.id, x, z, c.y, c.yaw + Math.PI / 2, 0xf2c230, 0.7); }
+  GJ.insideStones = GJ_STONES.filter(s => /^h[bct]/.test(s.id)).length;
+}
+{ const _sj = scatterJumps; scatterJumps = function () { const r = _sj.apply(this, arguments); try { gjStonesInside(); } catch (e) { console.warn('inside stones', e); } return r; }; }
+// ---------- building it all (after the other temples, so their riddle stones can stand beside them) ----------
 const _buildHamletsGJ = buildHamlets;
 buildHamlets = function () {
   _buildHamletsGJ.apply(this, arguments);
   try {
     for (const c of GJ_TEMPLES) { gjTempleSite(c); gjTempleBuild(c); gjTrapsBuild(c); }
-    gjStonesBuild(); gjHiddenStones(); plantGreatJungle(); plantInnerJungles();
+    gjFarmsAndFactories(); gjStonesBuild(); gjHiddenStones(); plantGreatJungle(); plantInnerJungles();
     LAND.push({ x: gjX(-5300), z: 430, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: gjX(-6300), z: -760, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: gjX(-4620), z: -150, vi: ST('Campamento de la selva', 'Trại trong rừng'), en: 'Jungle camp' });
     gjCamp();
     // wild creatures all over the new valleys
