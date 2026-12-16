@@ -3503,7 +3503,10 @@ const R = {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.shTex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, TEXS.noise);
     const cx = this.cam[0], cz = this.cam[2], late = [];
     for (const s of this.statics) {
-      if (!s.on) continue; const dx = Math.max(s.min[0] - cx, 0, cx - s.max[0]), dz = Math.max(s.min[2] - cz, 0, cz - s.max[2]), d2 = dx * dx + dz * dz; if (d2 > s.far * s.far) continue;
+      if (!s.on) continue;
+      if (s.grp) { const q = s.grp; if (q.f !== this.frame) { q.f = this.frame; q.drawn = false; const gx = Math.max(q.min[0] - cx, 0, cx - q.max[0]), gz = Math.max(q.min[2] - cz, 0, cz - q.max[2]); q.d2 = gx * gx + gz * gz; q.use = q.d2 > q.lod2; }
+        if (q.use) { if (q.drawn) continue; q.drawn = true; if (q.d2 > q.far * q.far || !this.boxVisible(q.min, q.max)) continue; const P = this.use(this.progFor(s.mat, false, false)); this.bindMat(P, s.mat); this.drawMesh(q.mesh); continue; } }
+      const dx = Math.max(s.min[0] - cx, 0, cx - s.max[0]), dz = Math.max(s.min[2] - cz, 0, cz - s.max[2]), d2 = dx * dx + dz * dz; if (d2 > s.far * s.far) continue;
       if (!this.boxVisible(s.min, s.max)) continue; if (s.mat.blend || s.mat.cutout) { late.push(s); continue; }
       const P = this.use(this.progFor(s.mat, false, false)); this.bindMat(P, s.mat); this.drawMesh(s.lod && d2 > s.lod2 ? s.lod : s.mesh);
     }
@@ -4759,7 +4762,7 @@ function roadBed(x, z) {
 function roadDist(x, z) { const n = RD.nx, fx = clamp((x - RD.minx) / RD.cs, 0, n - 1.001), fz = clamp((z - RD.minz) / RD.cs, 0, RD.nz - 1.001), i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, D = RD.d; return (D[j * n + i] * (1 - tx) + D[j * n + i + 1] * tx) * (1 - tz) + (D[(j + 1) * n + i] * (1 - tx) + D[(j + 1) * n + i + 1] * tx) * tz; }
 
 // ---------- world batches: one Geo per material and 96 m square ----------
-const WB = new Map(), CHUNK = 96, FARCULL = { det: 240, cutS: 300, cut: 420, veg: 760, atl: 900, pave: 420, paddy: 700 };
+const WB = new Map(), CHUNK = 96, FARCULL = { det: 240, cutS: 300, cut: 420, veg: 760, atl: 900, pave: 420, paddy: 700, road: 1100 };
 function wg(mat, x, z) { const k = mat + '|' + Math.floor((x + 960) / CHUNK) + '|' + Math.floor((z + 960) / CHUNK); let g = WB.get(k); if (!g) { g = new Geo(); g.mat = mat; g.hold = { m: null }; WB.set(k, g); } g.reset(); g.tile(null); g.color(0xffffff); g.bone(0); return g; }
 function flushWorld() { for (const g of WB.values()) { if (!g.ni) continue; const m = g.mat === 'det' ? MAT.atl : MAT[g.mat], mm = g.mesh(); g.hold.m = mm; R.addStatic(mm, m, FARCULL[g.mat] || 1e9, g.mat !== 'road' && g.mat !== 'paddy'); } WB.clear(); }
 
@@ -4790,7 +4793,38 @@ function terrainChunk(cx, cz, N, span = 96) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = idx[j * (N + 1) + i], b = a + 1, c = a + N + 1, d = c + 1; g.tri(a, c, b); g.tri(b, c, d); }
   return { g, top };
 }
-function buildTerrain() { const T0 = terrainH, TC = new Map(); terrainH = (x, z) => { const k = Math.round(x * 4) * 1e7 + Math.round(z * 4); let h = TC.get(k); if (h === undefined) { h = T0(x, z); TC.set(k, h); } return h; }; try { buildTerrain0(); } finally { terrainH = T0; } }
+// Loading speed (2026-12-16): the land squares used to be built all at once while the loading screen showed (about 70% of the load).
+// Now only the squares near the player are built at load; the rest are built a few each frame, nearest first (terrainPump, called
+// from the main loop). The squares come out exactly as before. Far away, the coarse versions of up to 8x8 squares are drawn as one
+// mesh (TGRP), so the far mountains cost a few draw calls instead of hundreds.
+const LANDQ = { tiles: [], i: 0, done: false, ox: 1e9, oz: 1e9, memo: new Map(), cells: new Map() }, TGRP_CS = 768;
+function terrainMemo(fn) { const T0 = terrainH, TC = LANDQ.memo; if (TC.size > 300000) TC.clear(); terrainH = (x, z) => { const k = Math.round(x * 4) * 1e7 + Math.round(z * 4); let h = TC.get(k); if (h === undefined) { h = T0(x, z); TC.set(k, h); } return h; }; try { return fn(); } finally { terrainH = T0; } }
+function buildTerrain() { terrainMemo(buildTerrain0); const h = SPOT.home || { x: 0, z: 0 }; terrainPump(0, -40, 0, 480); terrainPump(h.x, h.z, 0, 480); }   // the menu looks at the town; the game starts at home
+// build land squares: every square within nearR metres of (px, pz), then more, nearest first, until ms milliseconds have passed
+function terrainPump(px, pz, ms, nearR) {
+  if (LANDQ.done) return; const T = LANDQ.tiles, t0 = performance.now();
+  if (Math.abs(px - LANDQ.ox) + Math.abs(pz - LANDQ.oz) > 60) {
+    LANDQ.ox = px; LANDQ.oz = pz; const rest = T.slice(LANDQ.i);
+    for (const q of rest) { const dx = Math.max(q[0] * q[2] - px, 0, px - (q[0] + 1) * q[2]), dz = Math.max(q[1] * q[2] - pz, 0, pz - (q[1] + 1) * q[2]); q[3] = dx * dx + dz * dz; }
+    rest.sort((a, b) => a[3] - b[3]); T.length = LANDQ.i; for (const q of rest) T.push(q);
+  }
+  const n2 = nearR * nearR;
+  // while playing, squares more than 1.3 km away (only far mountains show there) are built on every fourth frame, so the game stays smooth
+  if (ms && ms < 10 && LANDQ.i < T.length && T[LANDQ.i][3] > 1300 * 1300 && (G.tick || 0) % 4) return;
+  terrainMemo(() => { while (LANDQ.i < T.length && (T[LANDQ.i][3] < n2 || performance.now() - t0 < ms)) terrainTile(T[LANDQ.i++]); });
+  if (LANDQ.i >= T.length) { LANDQ.done = true; LANDQ.memo.clear(); }
+}
+// the coarse versions of the squares in one 768 m cell, as one mesh per material, once every square of the cell is built
+function terrainGroup(cell) {
+  const byMat = new Map(); for (const [s, lo] of cell.got) { let a = byMat.get(s.mat); if (!a) byMat.set(s.mat, a = []); a.push([s, lo]); }
+  for (const a of byMat.values()) {
+    if (a.length < 2) continue; const g = new Geo(); let lod2 = 0;
+    for (const [s, lo] of a) { const o = g.nv; g.grow(lo.nv, lo.ni); g.f.set(lo.f.subarray(0, lo.nv * 5), o * 5); g.nb.set(lo.nb.subarray(0, lo.nv * 4), o * 4); g.cb.set(lo.cb.subarray(0, lo.nv * 4), o * 4); for (let k = 0; k < lo.ni; k++) g.ix[g.ni + k] = lo.ix[k] + o; g.nv += lo.nv; g.ni += lo.ni; lod2 = Math.max(lod2, s.lod2); }
+    const m = g.mesh(), grp = { mesh: m, min: m.bb.min, max: m.bb.max, lod2, far: a[0][0].far, f: -1, use: false, drawn: false };
+    for (const [s] of a) s.grp = grp;
+  }
+  cell.got = null;
+}
 function buildTerrain0() {
   // land in 96 m squares; out in the high mountains, where nobody drives, four of them are drawn as one coarser square
   const col = [0, 0, 0, 0], tiles = [];
@@ -4802,14 +4836,18 @@ function buildTerrain0() {
     if (typeof gjSpecial === 'function') { const sp = gjSpecial(X0, Z0, lo, hi); if (sp === 1) special = true; else if (sp === -1) special = false; }
     if ((lo > 16 || hi < SEA - 4) && road > 60 && !special) tiles.push([sx, sz, 192]); else for (let k = 0; k < 4; k++) tiles.push([sx * 2 + (k & 1), sz * 2 + (k >> 1), 96]);
   }
-  for (const [cx, cz, span] of tiles) {
-    const x0 = cx * span, z0 = cz * span, { g, top } = terrainChunk(cx, cz, 16, span);
+  for (const q of tiles) { q[3] = 0; LANDQ.tiles.push(q); const ck = Math.floor(q[0] * q[2] / TGRP_CS) + '|' + Math.floor(q[1] * q[2] / TGRP_CS), c = LANDQ.cells.get(ck); if (c) c.n++; else LANDQ.cells.set(ck, { n: 1, got: [] }); }
+}
+function terrainTile(q) {
+  const [cx, cz, span] = q, col = [0, 0, 0, 0];
+  { const x0 = cx * span, z0 = cz * span, { g, top } = terrainChunk(cx, cz, 16, span);
     // far away the same square of land is drawn with a sixteenth of the triangles, with a skirt to hide the seams
     const lo = new Geo(), M = 8, CC = span / M, q2 = CC / 2, li = [], vert = (x, z, drop) => { const h = Math.min(terrainH(x, z), terrainH(x - q2, z), terrainH(x + q2, z), terrainH(x, z - q2), terrainH(x, z + q2), terrainH(x - q2, z - q2), terrainH(x + q2, z + q2), terrainH(x - q2, z + q2), terrainH(x + q2, z - q2)), e = 3, nx = terrainH(x - e, z) - terrainH(x + e, z), nz = terrainH(x, z - e) - terrainH(x, z + e), l = Math.hypot(nx, 2 * e, nz); landColor(x, z, h, 2 * e / l, col); lo.r = col[0] * 255; lo.g = col[1] * 255; lo.b = col[2] * 255; lo.a = clamp(col[3], 0, 1) * 255; return lo.v(x, h - drop, z, nx, 2 * e, nz, 0, 0); };
     for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) li.push(vert(x0 + i * CC, z0 + j * CC, 0));
     for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const a = li[j * (M + 1) + i], b = a + 1, c = a + M + 1, d = c + 1; lo.tri(a, c, b); lo.tri(b, c, d); }
     for (let i = 0; i < M; i++) for (const [ax, az, bx, bz] of [[x0 + i * CC, z0, x0 + (i + 1) * CC, z0], [x0 + (i + 1) * CC, z0 + span, x0 + i * CC, z0 + span], [x0, z0 + (i + 1) * CC, x0, z0 + i * CC], [x0 + span, z0 + i * CC, x0 + span, z0 + (i + 1) * CC]]) { const a = vert(ax, az, 0), b = vert(bx, bz, 0), c = vert(bx, bz, 9), d = vert(ax, az, 9); lo.tri(a, b, c); lo.tri(a, c, d); }
     const high = top > 22, n0 = R.statics.length; R.addStatic(g.mesh(), high ? MAT.groundFar : MAT.ground, high ? 2600 : 1000, false, lo.mesh(), span === 192 ? 300 : 230); if (span === 96 && R.statics.length > n0) TCH.set(cx + '|' + cz, R.statics[R.statics.length - 1]);
+    const cell = LANDQ.cells.get(Math.floor(x0 / TGRP_CS) + '|' + Math.floor(z0 / TGRP_CS)); if (cell && cell.got) { if (R.statics.length > n0) cell.got.push([R.statics[R.statics.length - 1], lo]); if (--cell.n <= 0) terrainGroup(cell); }
   }
 }
 // rebuild the land squares a crater touches, finer, so the hole shows
@@ -5651,12 +5689,34 @@ function dressFields() {  // loose piles of sand and dirt at the edges of the fi
   }
 }
 // the visible ground of every bump: a fine mesh that follows the land, coloured by what it is made of
+// Loading speed (2026-12-16): bump meshes are only seen within 240 m, so at load each bump just takes its colour randoms
+// (so wr() runs exactly as before) and the meshes are built when the player comes within 420 m of their 96 m square (bumpPump).
+const BUMPQ = { cells: [], done: true, ox: 1e9, oz: 1e9 };
+function bumpVerts(b) { if (b.t === 'pile') return 10 * 19; const L = b.t === 'wedge' ? b.L + 1.4 : b.L, ext = b.t === 'ridge' && !b.e ? b.w : 0, nu = Math.max(2, Math.ceil((L + 2 * ext) / (b.k === 'dyke' ? 2 : 1.2))), nv = b.k === 'dyke' ? 4 : 8; return (nu + 1) * (nv + 1); }
 function buildBumps() {
-  const COL = { sand: 0xe4c98c, dirt: 0x9c7450, gravel: 0xa8a49a, dyke: 0x8a6a44, emb: 0xae8a5a };
+  const cells = new Map();
   for (const b of BUMPS) {
+    const n = bumpVerts(b), r = new Float64Array(n); for (let i = 0; i < n; i++) r[i] = wr(); b.rnd = r;
+    const kx = Math.floor(((b.x0 + b.x1) / 2 + 960) / CHUNK), kz = Math.floor(((b.z0 + b.z1) / 2 + 960) / CHUNK), k = kx + '|' + kz;
+    let c = cells.get(k); if (!c) cells.set(k, c = { x0: kx * CHUNK - 960, z0: kz * CHUNK - 960, list: [], built: false }); c.list.push(b);
+  }
+  BUMPQ.cells = [...cells.values()]; BUMPQ.done = !BUMPQ.cells.length; const h = SPOT.home || { x: 0, z: 0 }; bumpPump(0, -40); bumpPump(h.x, h.z);
+}
+function bumpPump(px, pz) {
+  if (BUMPQ.done || Math.abs(px - BUMPQ.ox) + Math.abs(pz - BUMPQ.oz) < 20) return; BUMPQ.ox = px; BUMPQ.oz = pz; let left = 0;
+  for (const c of BUMPQ.cells) {
+    if (c.built) continue; const dx = Math.max(c.x0 - px, 0, px - c.x0 - CHUNK), dz = Math.max(c.z0 - pz, 0, pz - c.z0 - CHUNK);
+    if (dx * dx + dz * dz > 420 * 420) { left++; continue; }
+    c.built = true; const g = new Geo(); g.tile(ATL.t.white).color(0xffffff).bone(0); for (const b of c.list) bumpMesh(b, g); if (g.ni) R.addStatic(g.mesh(), MAT.atl, FARCULL.det, true);
+  }
+  if (!left) BUMPQ.done = true;
+}
+function bumpMesh(b, g) {
+  const COL = { sand: 0xe4c98c, dirt: 0x9c7450, gravel: 0xa8a49a, dyke: 0x8a6a44, emb: 0xae8a5a }; let ri = 0; const wr = () => b.rnd[ri++];
+  {
     // each mound is drawn at its own height: where two overlap, the higher one shows (the ground is the higher of the two)
     const fade = (x, z) => b.road ? 1 : bumpFade(x, z), gh = (x, z) => terrainH(x, z) + bumpOne(b, x, z) * fade(x, z);
-    const g = wg('det', (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2); g.tile(ATL.t.white); let nu, nv, at;
+    g.tile(ATL.t.white); let nu, nv, at;
     if (b.t === 'pile') { nu = 9; nv = 18; at = (i, j) => { const r = b.r * i / nu, a = j / nv * TAU; return [b.x + Math.cos(a) * r, b.z + Math.sin(a) * r]; }; }
     else { const L = b.t === 'wedge' ? b.L + 1.4 : b.L, ext = b.t === 'ridge' && !b.e ? b.w : 0; nu = Math.max(2, Math.ceil((L + 2 * ext) / (b.k === 'dyke' ? 2 : 1.2))); nv = b.k === 'dyke' ? 4 : 8; at = (i, j) => { const s = -ext + (L + 2 * ext) * i / nu, p = -b.w + 2 * b.w * j / nv; return [b.ax + b.ux * s - b.uz * p, b.az + b.uz * s + b.ux * p]; }; }
     const xs = [], zs = [], base = [];
@@ -22454,6 +22514,8 @@ window.__BK = { BK, BK_CUST, BK_BENS, BK_WORDS, bkW, bkL, bkTellerMenu, bkQuiz, 
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
   requestAnimationFrame(frame); const real = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t;
+  // land squares and bumps not built yet: the ones nearest the player (or, on the menu, the camera) first
+  if (!BUMPQ.done || !LANDQ.done) { const pl = G.mode === 'play', px = pl ? (P.veh ? P.veh.x : P.x) : cam.x, pz = pl ? (P.veh ? P.veh.z : P.z) : cam.z; bumpPump(px, pz); terrainPump(px, pz, pl ? 4 : 12, 420); }
   const play = G.mode === 'play', live = play && (!G.paused || NET.on), dt = live ? real : 0, wdt = play ? dt : real;
   G.adt = real; G.tick = (G.tick || 0) + 1;
   if (play && P.actor && P.lookPid !== myLookPid()) setClothes();
@@ -22528,7 +22590,7 @@ function boot() {
 }
 // let the loading screen paint before the town is built
 requestAnimationFrame(() => setTimeout(boot, 30));
-window.__G = { RESTM: { REST, restLie, POOLS2 }, updatePlayer: dt => updatePlayer(dt), groundY: (x, z) => groundY(x, z), ROAD: { RD: RDX, rdDeal, rdShip, rdHold, rdAlive }, CLOUDM: { CLOUD, CLOUD_CFG, cloudCard, cloudCheck, toMenu: () => toMenu(), showMenu: () => showMenu() }, STORY8: { M9, m9Bus, riseTaken, captureArea: (...a) => captureArea(...a) }, STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
+window.__G = { LANDQ, RESTM: { REST, restLie, POOLS2 }, updatePlayer: dt => updatePlayer(dt), groundY: (x, z) => groundY(x, z), ROAD: { RD: RDX, rdDeal, rdShip, rdHold, rdAlive }, CLOUDM: { CLOUD, CLOUD_CFG, cloudCard, cloudCheck, toMenu: () => toMenu(), showMenu: () => showMenu() }, STORY8: { M9, m9Bus, riseTaken, captureArea: (...a) => captureArea(...a) }, STORY7: { M7S, m7Cell, m7Alive, m7Base }, STORY6: { M6S, m6Entry, m6Exit, sixtoWith }, STORY5: { M5S, m5Church, m5W, m5Van }, EDGES_: () => EDGES, STORY4: { M4S, m4Home, m4School, m4Place },  FOLK, coopTo, tradeCard, folkSend, compAt, RAID, roster, armyCard, armyGo, armyHome, stashGuns, COMP, FLAGS, flagStart, myComp, HAMLETS, STORY: { stF, M1, phoneCard, m1Done, sixtoSpot, footSpot, sixtoCave, get STV() { return STV; } }, applyShot: (...a) => applyShot(...a), RL, windowAt, breakWindow, HOUSE_FRONTS, rideHunt, clearRoads, get TEA_() { return TEA; }, KNOCK, get PRL() { return PR.list; }, fire: () => fireGun(), crossAim, get P_() { return P; }, lookKind, runOverUnits, hurtUnit: (...a) => hurtUnit(...a), LOOKS, dialog: (...a) => dialog(...a), LESSONS_ES, LTOPIC, openLessons, openLesson, lessonQuiz, SHOP_TYPES, AG, feedAmmo, pistolQuiz, ITEMS, takeItem, get MAGSL() { return P.mags; }, BM, openBigMap, SMASH, COL, leaveRoom, LOUNGERS, hpMax, restHeal, buyArmour, ARMOUR, get INSIDE() { return INSIDE; }, PVP, pvpTargets, TUN, TUN_NODES, TUN_TRAPS, TUN_BOARDS, tunDown, tunUp, tunDisarm, inTun, BASES, VILLAGES2, MAZES, MONSTERS, cutVine, vineNear, hurtMonster, VALLEY, SHOP_CACHE, SHOP_TYPES, enterShop, get SHOP_ON() { return SHOP_ON; }, BRIDGE, ISLANDS, ISLE_HILLS, LAKES2, CAVES, HALLS, WFALLS, TEMPLES2, STAIRS, enterHall, leaveHall, prayAt, get CAVE_IN() { return CAVE_IN; }, WRECKS, BOAT_SPOTS, COUNTRY, NPCS, JOBS, PEDS, VS, LAND, heliBail, heliCrashes, SCOPES, MAGS, scopeOn, reloadStart, secItem, putAway, gesture, actionO, MINES, TGR, VOX, COMPASS, compassMenu, SFX, FARM, inFarm, SAFE0, safehouses, rayHit, spawnMilitia, NET, WAR, MIS, GANGS, TOWN, startMission, endMission, makeAlly, playerShot, CHEAT, enterRide, leaveRide, openBoard, wakeAtSafe, refugeOf, zoneOf, captureArea, newVehicle, rideSeat, UG, heliDrive, updateMissiles, ARMY, KNOCK, HOUSES, LOOT, HUNT, HUNT_ZONES, CHAM, MOVERS, ROOMS, enterRoom, openLoot, b1Items, orderPuzzle, teaMenu, shootPed, PROJ, CASES, RACES, DRUNKS, HAMLETS, applyCheat, get INSIDE() { return INSIDE; }, PR, refuel, EDGES, roadDip, get JUMPS() { return JUMP_COUNT; }, SHORTCUTS, CONTEST, addNPC, newActor, explode, HOLES, CRATERS, UNITS, escalate, inv, BUMPS, groundY, terrainH, roadDist, JOB, JOBS, SECRET, startJob, jobWin, peck, slap, flutter, knockPlayer, startChase, endChase, busted, tumble, hitPed, knockVehicle, COPS, EP, takeVehicle, freeSpot, jobObjective, MAT, G, P, Q, QUEST, inv, cam, IN, R, ENV, VS, PEDS, NPCS, ANIMALS, PR, PK, TEA, SPOT, TUT, PERF, settings, Music, Speech, LETTERS, CARDS, DICT, press, release, gesture, startGame, objective, interactables, bestInteract, enterVehicle, exitVehicle, damagePlayer, addHeat, qEnter, qNext, questEvent, setTOD, tutStart, tutFinish, glossHTML, saveGame, get QZ() { return QZ; }, get dlg() { return dlgState; }, get COP() { return COP; }, set menuT(v) { menuT = v; }, goto(i) { qLeave(); Q.i = i; qEnter(); }, closeOv, openOv, letterFlow, dialog, quickQuiz, toast, initCast, applyStage, tutStop, sendHome, openInventory, openPause, openSettings, openHelp, story, readShopSign, readSign, talkTo, spawnBot, knockProp, hurtBot, startChase, endChase, groundY, skip() { closeOv(); G.flags.letters = { ba: true }; tutStop(); G.flags.tut = 'done'; qEnter(); }, tp(x, z) { if (P.veh) { P.veh.x = x; P.veh.z = z; } P.x = x; P.z = z; P.y = groundY(x, z); } };
 
 
 })();
