@@ -21070,6 +21070,27 @@ const GJ_PASSES = [
   ['RW3', 'GJS', [[-3450, 410], [-3650, 430], [-3840, 455]], [-3990, 470]]];
 const GJ_GAPS = [[-985, -880], [-310, -200], [370, 480]];   // where the old bamboo wall opens for a pass
 function gjGap(z) { return GJ_GAPS.some(g => z > g[0] && z < g[1]); }
+// O (2026-12-16): valleys wind from side to side, and small foothills reach down into them from alternating sides.
+// The meander fades out near the junctions, the passes, the camp road and the temple canyons, so they still meet.
+const GJ_ANCH = () => [...GJ_PASSES.map(p => p[3]), [gjX(-4620), -150], ...GJ_VALLEYS.flatMap(v => [v[1][0], v[1][v[1].length - 1]]), ...GJ_TEMPLES.filter(c => !c.inner).map(c => c.pts[0]), GJ_CAVEV.pts[0]];
+function gjWind(vi) {
+  const v = GJ_VALLEYS[vi], P = v[1]; if (P.length < 3 || vi === 0) return { pts: P.length > 1 ? gjSpline(P, 10).pts : P, spurs: [] };
+  const sp = gjSpline(P, 10), A = gjAnch || (gjAnch = GJ_ANCH()), L = sp.len, ph = vi * 1.7, lam = 280 + vi * 23, out = [], spurs = [];
+  for (let i = 0; i < sp.pts.length; i++) {
+    const a = sp.pts[Math.max(0, i - 1)], b = sp.pts[Math.min(sp.pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, s = sp.cum[i], p = sp.pts[i];
+    let fade = sstep(0, 110, s) * sstep(0, 110, L - s); for (const q of A) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < 220) fade = Math.min(fade, sstep(60, 220, d)); }
+    const u = 52 * Math.sin(s / lam * TAU + ph) * fade; out.push([p[0] + nx * u, p[1] + nz * u]);
+  }
+  // foothills: every ~105 m, alternating sides, on the outside of the bends (so the path weaves round them)
+  const o2 = gjSpline(out, 10);
+  for (let s = 150, side = 1; s < o2.len - 90; s += 95 + (vi * 37 + s) % 30, side = -side) {
+    let i = 1; while (i < o2.cum.length - 1 && o2.cum[i] < s) i++; const p = o2.pts[i], q = o2.pts[i - 1], dx = p[0] - q[0], dz = p[1] - q[1], l = Math.hypot(dx, dz) || 1;
+    if (A.some(a => Math.hypot(p[0] - a[0], p[1] - a[1]) < 120)) continue;
+    spurs.push({ x: p[0] - dz / l * side, z: p[1] + dx / l * side, nx: -dz / l * side, nz: dx / l * side, w: v[0], R: 30 + (s * 7 % 13), H: 8 + (s * 13 % 15) });
+  }
+  return { pts: out, spurs };
+}
+let gjAnch = null;
 // a smooth path through control points (Catmull-Rom), as points about `step` metres apart, with their distance along it
 function gjSpline(P, step) {
   const out = [];
@@ -21088,14 +21109,20 @@ function gjBuildCap(T0) {
     const i0 = Math.max(0, Math.floor((px - R - x0) / cs)), i1 = Math.min(nx - 1, Math.ceil((px + R - x0) / cs)), j0 = Math.max(0, Math.floor((pz - R - z0) / cs)), j1 = Math.min(nz - 1, Math.ceil((pz + R - z0) / cs));
     for (let jj = j0; jj <= j1; jj++) { const dz = z0 + jj * cs - pz; for (let ii = i0; ii <= i1; ii++) { const dx = x0 + ii * cs - px, d = Math.sqrt(dx * dx + dz * dz); if (d > R) continue; const k = jj * nx + ii, v = val(d, k); if (v < C[k]) C[k] = v; } }
   };
-  for (const [w, P] of GJ_VALLEYS) {
-    const S = P.length > 1 ? gjSpline(P, 40).pts : P, step = 12;
+  const SPURS = [];
+  for (let vi = 0; vi < GJ_VALLEYS.length; vi++) { const [w, P] = GJ_VALLEYS[vi], wd = gjWind(vi); SPURS.push(...wd.spurs);
+    const S = wd.pts, step = 12;
     for (let i = 0; i < S.length; i++) {
       const a = S[i], b = S[Math.min(S.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / step));
       for (let k = 0; k < (i === S.length - 1 ? 1 : n); k++) { const px = lerp(a[0], b[0], k / n), pz = lerp(a[1], b[1], k / n), ww = w * (0.85 + 0.3 * fbm(px / 160 + 5, pz / 160 + 1));
         cut(px, pz, ww, ww + 175, (d, kk) => F[kk] + gjBank(d - ww)); }
     }
   }
+  // foothills: a rounded spur from the valley wall, its tip about a third of the way across the floor
+  for (const f of SPURS) { const cx = f.x + f.nx * f.w * 0.75, cz = f.z + f.nz * f.w * 0.75, R = f.R;
+    const i0 = Math.max(0, Math.floor((cx - R - x0) / cs)), i1 = Math.min(nx - 1, Math.ceil((cx + R - x0) / cs)), j0 = Math.max(0, Math.floor((cz - R - z0) / cs)), j1 = Math.min(nz - 1, Math.ceil((cz + R - z0) / cs));
+    for (let jj = j0; jj <= j1; jj++) for (let ii = i0; ii <= i1; ii++) { const x = x0 + ii * cs, z = z0 + jj * cs, d = Math.hypot(x - cx, z - cz); if (d > R) continue; const k = jj * nx + ii, t = 1 - d / R, h = F[k] + f.H * t * t * (3 - 2 * t) * (0.8 + 0.4 * fbm(x / 23 + 3, z / 23 + 7)), m = gjMount(x, z); const v = Math.min(m, h); if (v > C[k]) C[k] = v; } }
+  GJ.spurs = SPURS.length;
   // the passes: a road-wide gorge through the old cliffs, its floor climbing evenly from the ring road to the jungle
   for (const [a, b, mid, end] of GJ_PASSES) {
     const P = [NODES[a], ...mid, end], sp = gjSpline(P, 10), h0 = T0(NODES[a][0], NODES[a][1]), h1 = gjFloor(end[0], end[1]);
@@ -21127,7 +21154,11 @@ GJ_TEMPLES.push(
 const GJ_BOWL = 46, GJ_TRAP_SEQ = ['pit', 'pit', 'pitH', 'chasm', 'pit', 'pitH', 'pit', 'chasm', 'pit', 'pitH', 'chasm'];
 const gjWall = e => e <= 0 ? 0 : 36 * sstep(0, 7, e) + 1.0 * e;
 function gjCanyonInit(c) {
-  const sp = gjSpline(c.pts, 6); c.P = sp.pts; c.cum = sp.cum; c.L = sp.len; c.f0 = gjFloor(c.pts[0][0], c.pts[0][1]) - 1; c.rise = c.cave ? 8 : 14;
+  let sp = gjSpline(c.pts, 6);
+  { // O (2026-12-16): the canyons wind gently too (curves loose enough for the pits and rope swings)
+    const W = [], L0 = sp.len, ph = c.id.length * 1.3; for (let i = 0; i < sp.pts.length; i++) { const a = sp.pts[Math.max(0, i - 1)], b = sp.pts[Math.min(sp.pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, s = sp.cum[i], u = 14 * Math.sin(s / 190 * TAU + ph) * sstep(0, 70, s) * sstep(0, 110, L0 - s); W.push([sp.pts[i][0] - dz / l * u, sp.pts[i][1] + dx / l * u]); }
+    const o = []; for (let i = 0; i < W.length; i += 3) o.push(W[i]); if (o[o.length - 1] !== W[W.length - 1]) o.push(W[W.length - 1]); sp = gjSpline(o, 6); }
+  c.P = sp.pts; c.cum = sp.cum; c.L = sp.len; c.f0 = gjFloor(c.pts[0][0], c.pts[0][1]) - 1; c.rise = c.cave ? 8 : 14;
   const xs = c.P.map(p => p[0]), zs = c.P.map(p => p[1]), m = 170; c.bb = [Math.min(...xs) - m, Math.min(...zs) - m, Math.max(...xs) + m, Math.max(...zs) + m];
   c.end = c.P[c.P.length - 1]; const pe = c.P[c.P.length - 4]; c.dir = Math.atan2(c.end[0] - pe[0], c.end[1] - pe[1]);   // the way you walk up to the temple
   c.traps = [];
@@ -21358,13 +21389,32 @@ function gjStonesBuild() {
   }
   const H = HALLS.find(h => h.gj); if (H) { const x = H.x - 8, z = H.z + H.D / 2 - 3; GJ_STONES.push({ id: 'st_gjcave', x, z, y: H.y, hall: true }); const g = wg('atl', x, z); g.push(x, H.y, z, 0); gjStoneMesh(g, 0, 0, Math.PI, 0xc070ff); g.pop(); addBox(x, z, 0.8, 0.45, 0, H.y + 3, H.y - 1); }
 }
-// ---------- building it all (after the other temples, so their riddle stones can stand beside them) ----------
+// O (2026-12-16): many more riddle stones, hidden deep in all the jungles (smaller, mossy, off the roads)
+function gjHiddenStones() {
+  const near = (x, z, d) => GJ_STONES.some(t => Math.hypot(t.x - x, t.z - z) < d);
+  const ok = (x, z) => { const h = groundY(x, z); if (inWater(x, z) || roadDist(x, z) < 25 || avoided(x, z, 4) || near(x, z, 110)) return false;
+    if (gjNearCanyon(x, z, 10)) return false; if (WFALLS.some(w => Math.hypot(w.pool.x - x, w.pool.z - z) < (w.pool.r || 10) + 25)) return false;
+    if (typeof POOLS2 !== 'undefined' && POOLS2.some(q => q.x !== undefined && Math.hypot(q.x - x, q.z - z) < (q.r || 10) + 15)) return false; if (Math.abs(groundY(x + 2, z) - h) > 1.6 || Math.abs(groundY(x, z + 2) - h) > 1.6) return false; return true; };
+  const put = (x, z, i) => { const y = groundY(x, z), rot = gjR() * TAU; GJ_STONES.push({ id: 'hs' + i, x, z, y, hidden: true });
+    const g = wg('atl', x, z); g.push(x, y - 0.15, z, 0); gjStoneMesh(g, 0, 0, rot, 0x7ad0a0, 0.72); g.pop(); addBox(x, z, 0.6, 0.35, rot, y + 2.4, y - 1); AVOID.push({ x0: x - 3, z0: z - 3, x1: x + 3, z1: z + 3 }); };
+  let i = 0;
+  const scatter = (n, pick) => { for (let t = 0, k = 0; t < n * 300 && k < n; t++) { const p = pick(); if (p && ok(p[0], p[1])) { put(p[0], p[1], i++); k++; } } };
+  // the Great Jungle: on the valley floors, away from the passes
+  scatter(18, () => { const x = -5450 + gjR() * 1650, z = -1950 + gjR() * 3650, h = groundY(x, z); return h - gjFloor(x, z) < 6 && x < -4000 ? [x, z] : null; });
+  // the jungle on the mountains round the old jungle
+  scatter(10, () => { const [cx, cz, rx, rz] = GJ_INNER_AREAS[Math.floor(gjR() * GJ_INNER_AREAS.length)], a = gjR() * TAU, r = Math.sqrt(gjR()) * 0.9; return [cx + Math.cos(a) * rx * r, cz + Math.sin(a) * rz * r]; });
+  // the old jungle zones
+  const OLD = WILD_ZONES.filter(q => !String(q.k).startsWith('gj'));
+  scatter(12, () => { const q = OLD[Math.floor(gjR() * OLD.length)]; if (!q) return null; const a = gjR() * TAU, r = Math.sqrt(gjR()) * 0.9; return [q.x + Math.cos(a) * q.rx * r, q.z + Math.sin(a) * q.rz * r]; });
+  GJ.hidden = i;
+}
+// ---------- building it all// ---------- building it all (after the other temples, so their riddle stones can stand beside them) ----------
 const _buildHamletsGJ = buildHamlets;
 buildHamlets = function () {
   _buildHamletsGJ.apply(this, arguments);
   try {
     for (const c of GJ_TEMPLES) { gjTempleSite(c); gjTempleBuild(c); gjTrapsBuild(c); }
-    gjStonesBuild(); plantGreatJungle(); plantInnerJungles();
+    gjStonesBuild(); gjHiddenStones(); plantGreatJungle(); plantInnerJungles();
     LAND.push({ x: gjX(-5300), z: 430, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: gjX(-6300), z: -760, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: gjX(-4620), z: -150, vi: ST('Campamento de la selva', 'Trại trong rừng'), en: 'Jungle camp' });
     gjCamp();
     // wild creatures all over the new valleys
@@ -21432,7 +21482,52 @@ const GJ_RIDDLES = [
   ['Estoy llena de agujeros, pero llevo agua. ¿Qué soy?', 'la esponja', 'Tôi có rất nhiều lỗ, nhưng tôi vẫn giữ được nước. Tôi là gì?', 'miếng bọt biển', 'I am full of holes, but I hold water. What am I?', 'a sponge'],
   ['Tengo un ojo grande y rojo en la calle. Cuando lo abro, los coches paran. ¿Qué soy?', 'el semáforo', 'Tôi đứng ở ngã tư. Khi tôi đỏ, xe dừng lại. Khi tôi xanh, xe đi. Tôi là gì?', 'đèn giao thông', 'I stand in the street. When my red eye is on, the cars stop. What am I?', 'a traffic light'],
   ['Soy un pájaro grande de la granja. Canto por la mañana: «quiquiriquí». ¿Qué soy?', 'el gallo', 'Tôi là con chim to ở trang trại. Buổi sáng tôi gáy «ò ó o». Tôi là con gì?', 'con gà trống', 'I am a big farm bird. I sing in the morning: "cock-a-doodle-doo". What am I?', 'the rooster'],
-  ['Me comes en el desayuno. Soy blanco y amarillo dentro. La gallina me pone. ¿Qué soy?', 'el huevo', 'Bạn ăn tôi vào bữa sáng. Bên trong tôi có màu trắng và vàng. Con gà đẻ ra tôi. Tôi là gì?', 'quả trứng', 'You eat me at breakfast. I am white and yellow inside. The hen lays me. What am I?', 'an egg']];
+  ['Me comes en el desayuno. Soy blanco y amarillo dentro. La gallina me pone. ¿Qué soy?', 'el huevo', 'Bạn ăn tôi vào bữa sáng. Bên trong tôi có màu trắng và vàng. Con gà đẻ ra tôi. Tôi là gì?', 'quả trứng', 'You eat me at breakfast. I am white and yellow inside. The hen lays me. What am I?', 'an egg'],
+  ['Tengo cuatro patas y una cola. Digo "guau". ¿Qué soy?', 'el perro', 'Tôi có bốn chân và một cái đuôi. Tôi kêu "gâu gâu". Tôi là gì?', 'con chó', 'I have four legs and a tail. I say "woof". What am I?', 'a dog'],
+  ['Tengo alas y canto en el árbol. ¿Qué soy?', 'el pájaro', 'Tôi có cánh và hót trên cây. Tôi là gì?', 'con chim', 'I have wings and I sing in the tree. What am I?', 'a bird'],
+  ['Vivo en el agua y no tengo piernas. Nado todo el día. ¿Qué soy?', 'el pez', 'Tôi sống dưới nước và không có chân. Tôi bơi cả ngày. Tôi là gì?', 'con cá', 'I live in the water and I have no legs. I swim all day. What am I?', 'a fish'],
+  ['Soy muy alto, tengo hojas verdes y no camino. ¿Qué soy?', 'el árbol', 'Tôi rất cao, có lá xanh và không biết đi. Tôi là gì?', 'cái cây', 'I am very tall, I have green leaves and I do not walk. What am I?', 'a tree'],
+  ['Tengo cuatro ruedas y llevo personas por la calle. ¿Qué soy?', 'el coche', 'Tôi có bốn bánh và chở người trên đường. Tôi là gì?', 'xe ô tô', 'I have four wheels and I carry people along the street. What am I?', 'a car'],
+  ['Tengo una puerta y ventanas. Tú duermes dentro de mí. ¿Qué soy?', 'la casa', 'Tôi có cửa và cửa sổ. Bạn ngủ ở trong tôi. Tôi là gì?', 'ngôi nhà', 'I have a door and windows. You sleep inside me. What am I?', 'a house'],
+  ['Duermes en mí todas las noches. ¿Qué soy?', 'la cama', 'Bạn ngủ trên tôi mỗi đêm. Tôi là gì?', 'cái giường', 'You sleep on me every night. What am I?', 'a bed'],
+  ['Estoy en la pared. Me abres y ves la calle. ¿Qué soy?', 'la ventana', 'Tôi ở trên tường. Bạn mở tôi và nhìn thấy đường phố. Tôi là gì?', 'cửa sổ', 'I am in the wall. You open me and see the street. What am I?', 'a window'],
+  ['Tengo cuatro patas, pero no camino. Te sientas en mí. ¿Qué soy?', 'la silla', 'Tôi có bốn chân, nhưng tôi không đi. Bạn ngồi trên tôi. Tôi là gì?', 'cái ghế', 'I have four legs, but I do not walk. You sit on me. What am I?', 'a chair'],
+  ['Soy roja o verde y crezco en un árbol. Me comes. ¿Qué soy?', 'la manzana', 'Tôi màu đỏ hoặc xanh và mọc trên cây. Bạn ăn tôi. Tôi là gì?', 'quả táo', 'I am red or green and I grow on a tree. You eat me. What am I?', 'an apple'],
+  ['Soy blanca, viene de la vaca y me bebes. ¿Qué soy?', 'la leche', 'Tôi màu trắng, đến từ con bò, và bạn uống tôi. Tôi là gì?', 'sữa', 'I am white, I come from the cow and you drink me. What am I?', 'milk'],
+  ['Soy negro y caliente. Me bebes por la mañana. ¿Qué soy?', 'el café', 'Tôi màu đen và nóng. Bạn uống tôi vào buổi sáng. Tôi là gì?', 'cà phê', 'I am black and hot. You drink me in the morning. What am I?', 'coffee'],
+  ['Me pones en los pies antes de salir. ¿Qué soy?', 'los zapatos', 'Bạn mang tôi vào chân trước khi ra ngoài. Tôi là gì?', 'đôi giày', 'You put me on your feet before you go out. What am I?', 'shoes'],
+  ['Tengo muchas letras y fotos. La gente me lee por la mañana. ¿Qué soy?', 'el periódico', 'Tôi có nhiều chữ và ảnh. Người ta đọc tôi vào buổi sáng. Tôi là gì?', 'tờ báo', 'I have lots of letters and photos. People read me in the morning. What am I?', 'a newspaper'],
+  ['Tengo un cuello muy largo y como hojas altas. ¿Qué soy?', 'la jirafa', 'Tôi có cái cổ rất dài và ăn lá trên cao. Tôi là gì?', 'con hươu cao cổ', 'I have a very long neck and I eat high leaves. What am I?', 'a giraffe'],
+  ['Soy el rey de los animales. Tengo mucho pelo en la cabeza. ¿Qué soy?', 'el león', 'Tôi là vua của các loài vật. Tôi có nhiều lông trên đầu. Tôi là gì?', 'con sư tử', 'I am the king of the animals. I have lots of hair on my head. What am I?', 'a lion'],
+  ['Tengo ocho patas y hago una casa de hilo. ¿Qué soy?', 'la araña', 'Tôi có tám chân và làm nhà bằng tơ. Tôi là gì?', 'con nhện', 'I have eight legs and I make a house of thread. What am I?', 'a spider'],
+  ['Soy pequeña, trabajo mucho y hago miel. ¿Qué soy?', 'la abeja', 'Tôi nhỏ, làm việc nhiều và làm ra mật. Tôi là gì?', 'con ong', 'I am small, I work a lot and I make honey. What am I?', 'a bee'],
+  ['Vivo en la selva, subo a los árboles y como plátanos. ¿Qué soy?', 'el mono', 'Tôi sống trong rừng, leo cây và ăn chuối. Tôi là gì?', 'con khỉ', 'I live in the jungle, I climb trees and I eat bananas. What am I?', 'a monkey'],
+  ['Soy muy larga y no tengo patas. Me muevo por el suelo. ¿Qué soy?', 'la serpiente', 'Tôi rất dài và không có chân. Tôi bò trên mặt đất. Tôi là gì?', 'con rắn', 'I am very long and I have no legs. I move along the ground. What am I?', 'a snake'],
+  ['Cuando hace calor, me enciendes y hago viento. ¿Qué soy?', 'el ventilador', 'Khi trời nóng, bạn bật tôi và tôi làm ra gió. Tôi là gì?', 'cái quạt', 'When it is hot, you turn me on and I make wind. What am I?', 'a fan'],
+  ['Soy muy grande y azul. Tengo agua con sal y los peces viven en mí. ¿Qué soy?', 'el mar', 'Tôi rất lớn và màu xanh. Nước của tôi mặn, và cá sống trong tôi. Tôi là gì?', 'biển', 'I am very big and blue. My water is salty and fish live in me. What am I?', 'the sea'],
+  ['Soy muy alta y tengo nieve arriba. Subes a mí a pie. ¿Qué soy?', 'la montaña', 'Tôi rất cao và có tuyết ở trên đỉnh. Bạn đi bộ lên tôi. Tôi là gì?', 'ngọn núi', 'I am very tall and I have snow on top. You walk up me. What am I?', 'a mountain'],
+  ['Soy caliente y roja. Me das madera y te doy luz. ¿Qué soy?', 'el fuego', 'Tôi nóng và màu đỏ. Bạn cho tôi củi, tôi cho bạn ánh sáng. Tôi là gì?', 'lửa', 'I am hot and red. You give me wood and I give you light. What am I?', 'fire'],
+  ['Abro puertas, pero no tengo manos. Estoy en tu bolsillo. ¿Qué soy?', 'la llave', 'Tôi mở cửa, nhưng tôi không có tay. Tôi ở trong túi của bạn. Tôi là gì?', 'chìa khóa', 'I open doors, but I have no hands. I am in your pocket. What am I?', 'a key'],
+  ['Me usas para escribir. Soy larga y fina. ¿Qué soy?', 'el lápiz', 'Bạn dùng tôi để viết. Tôi dài và mảnh. Tôi là gì?', 'cái bút chì', 'You use me to write. I am long and thin. What am I?', 'a pencil'],
+  ['Me pones en la cabeza cuando vas en moto. ¿Qué soy?', 'el casco', 'Bạn đội tôi trên đầu khi đi xe máy. Tôi là gì?', 'mũ bảo hiểm', 'You put me on your head when you ride a motorbike. What am I?', 'a helmet'],
+  ['Tengo dos ruedas y un motor. En Vietnam mucha gente va en mí. ¿Qué soy?', 'la moto', 'Tôi có hai bánh và một động cơ. Ở Việt Nam rất nhiều người đi tôi. Tôi là gì?', 'xe máy', 'I have two wheels and an engine. In Vietnam lots of people ride me. What am I?', 'a motorbike'],
+  ['Soy blanco y pequeño. Me comes con palillos todos los días. ¿Qué soy?', 'el arroz', 'Tôi màu trắng và nhỏ. Bạn ăn tôi bằng đũa mỗi ngày. Tôi là gì?', 'cơm', 'I am white and small. You eat me with chopsticks every day. What am I?', 'rice'],
+  ['Tengo muchas páginas con los días y los meses. ¿Qué soy?', 'el calendario', 'Tôi có nhiều trang với ngày và tháng. Tôi là gì?', 'cuốn lịch', 'I have lots of pages with the days and the months. What am I?', 'a calendar'],
+  ['Me miras por la mañana y ves tu cara. ¿Qué soy?', 'el espejo', 'Bạn nhìn vào tôi vào buổi sáng và thấy khuôn mặt mình. Tôi là gì?', 'cái gương', 'You look at me in the morning and see your face. What am I?', 'a mirror'],
+  ['Soy el día después del sábado. ¿Qué día soy?', 'el domingo', 'Tôi là ngày sau thứ Bảy. Tôi là ngày gì?', 'Chủ nhật', 'I am the day after Saturday. What day am I?', 'Sunday'],
+  ['Llevas muchas cosas en mí. Me pones en la espalda. ¿Qué soy?', 'la mochila', 'Bạn đựng nhiều đồ trong tôi. Bạn đeo tôi trên lưng. Tôi là gì?', 'cái ba lô', 'You carry lots of things in me. You wear me on your back. What am I?', 'a backpack'],
+  ['Soy pequeño y blanco. Estoy en tu boca y te ayudo a comer. ¿Qué soy?', 'el diente', 'Tôi nhỏ và trắng. Tôi ở trong miệng bạn và giúp bạn ăn. Tôi là gì?', 'cái răng', 'I am small and white. I am in your mouth and I help you eat. What am I?', 'a tooth'],
+  ['Tengo cinco dedos, pero no soy una mano. Estoy en el zapato. ¿Qué soy?', 'el pie', 'Tôi có năm ngón, nhưng tôi không phải là bàn tay. Tôi ở trong giày. Tôi là gì?', 'bàn chân', 'I have five toes, but I am not a hand. I am in the shoe. What am I?', 'a foot'],
+  ['Soy naranja y larga. Los conejos me comen. ¿Qué soy?', 'la zanahoria', 'Tôi màu cam và dài. Con thỏ ăn tôi. Tôi là gì?', 'củ cà rốt', 'I am orange and long. Rabbits eat me. What am I?', 'a carrot'],
+  ['Tengo muchas teclas blancas y negras. Hago música. ¿Qué soy?', 'el piano', 'Tôi có nhiều phím trắng và đen. Tôi làm ra âm nhạc. Tôi là gì?', 'đàn piano', 'I have lots of white and black keys. I make music. What am I?', 'a piano'],
+  ['Me usas para cortar la comida. Estoy en la mesa. ¿Qué soy?', 'el cuchillo', 'Bạn dùng tôi để cắt thức ăn. Tôi ở trên bàn. Tôi là gì?', 'con dao', 'You use me to cut food. I am on the table. What am I?', 'a knife'],
+  ['Tengo mucha agua y nadas en mí en verano. No soy el mar. ¿Qué soy?', 'la piscina', 'Tôi có nhiều nước và bạn bơi trong tôi vào mùa hè. Tôi không phải là biển. Tôi là gì?', 'hồ bơi', 'I have lots of water and you swim in me in summer. I am not the sea. What am I?', 'a swimming pool'],
+  ['Soy un animal grande. Llevo personas en la espalda y corro rápido. ¿Qué soy?', 'el caballo', 'Tôi là một con vật lớn. Tôi chở người trên lưng và chạy nhanh. Tôi là gì?', 'con ngựa', 'I am a big animal. I carry people on my back and I run fast. What am I?', 'a horse'],
+  ['Me pones en una taza con agua caliente. Soy verde. ¿Qué soy?', 'el té', 'Bạn cho tôi vào cốc với nước nóng. Tôi màu xanh. Tôi là gì?', 'trà', 'You put me in a cup with hot water. I am green. What am I?', 'tea'],
+  ['Tengo veinticuatro horas. ¿Qué soy?', 'el día', 'Tôi có hai mươi bốn giờ. Tôi là gì?', 'một ngày', 'I have twenty-four hours. What am I?', 'a day'],
+  ['Soy fría y dulce. Me comes en verano. ¿Qué soy?', 'el helado', 'Tôi lạnh và ngọt. Bạn ăn tôi vào mùa hè. Tôi là gì?', 'kem', 'I am cold and sweet. You eat me in summer. What am I?', 'ice cream'],
+  ['Vuelo de noche, duermo de día y vivo en las cuevas. ¿Qué soy?', 'el murciélago', 'Tôi bay vào ban đêm, ngủ vào ban ngày và sống trong hang. Tôi là gì?', 'con dơi', 'I fly at night, I sleep in the day and I live in caves. What am I?', 'a bat'],
+];
 // the words in them that the game did not know yet: word|English|a simple definition in that language
 const GJ_DEFS = `aguja|needle; hand (of a clock)|Una cosa fina de metal para coser. El reloj tiene dos.
 agujas|needles; hands (of a clock)|Cosas finas de metal para coser. El reloj tiene dos.
@@ -21665,7 +21760,55 @@ mono|monkey|Un animal que sube a los árboles.
 đại bàng|eagle|con chim rất lớn, biết săn mồi
 bàng|(in đại bàng) eagle|con chim rất lớn
 khỉ|monkey|con vật leo cây giỏi
-mưa|rain|nước rơi từ mây`;
+mưa|rain|nước rơi từ mây
+cola|tail|La parte de atrás del perro o del gato.
+nado|I swim|Del verbo nadar: moverse en el agua.
+nadas|you swim|Del verbo nadar: moverse en el agua.
+sientas|you sit|Del verbo sentarse: poner el cuerpo en una silla.
+crezco|I grow|Del verbo crecer: hacerse más grande.
+altas|high, tall|Que están muy arriba.
+jirafa|giraffe|Un animal con el cuello muy largo.
+león|lion|Un gato muy grande con mucho pelo en la cabeza.
+hilo|thread|Una cosa muy fina para coser.
+abeja|bee|Un insecto pequeño que hace miel.
+enciendes|you turn on|Del verbo encender: hacer funcionar una cosa.
+ventilador|fan|Hace viento cuando hace calor.
+bolsillo|pocket|Una parte de la ropa para llevar cosas.
+fina|thin|No es gorda.
+lápiz|pencil|Lo usas para escribir.
+sábado|Saturday|El día antes del domingo.
+diente|tooth|Está en la boca. Comes con él.
+conejos|rabbits|Animales pequeños con orejas largas.
+zanahoria|carrot|Una verdura larga y naranja.
+teclas|keys (of a piano)|Las partes del piano que tocas.
+piano|piano|Un instrumento grande con teclas.
+murciélago|bat|Un animal que vuela de noche.
+gâu|woof|tiếng con chó kêu
+gâu gâu|woof woof|tiếng con chó kêu
+hót|to sing (birds)|chim kêu hay
+táo|apple|quả màu đỏ hoặc xanh
+quả táo|apple|quả màu đỏ hoặc xanh
+hươu|deer|con vật có sừng
+hươu cao cổ|giraffe|con vật có cổ rất dài
+sư tử|lion|con mèo rất lớn, vua của các loài vật
+tử|(in sư tử) lion|con mèo rất lớn
+tơ|silk, thread|sợi rất mảnh
+mật|honey|nước ngọt con ong làm ra
+ong|bee|con vật nhỏ làm ra mật
+con ong|bee|con vật nhỏ làm ra mật
+bút chì|pencil|dùng để viết
+chì|(in bút chì) pencil|dùng để viết
+lịch|calendar|có ngày và tháng
+cuốn lịch|calendar|có ngày và tháng
+ba lô|backpack|túi đeo trên lưng
+lô|(in ba lô) backpack|túi đeo trên lưng
+ngón|finger, toe|bàn tay có năm ngón
+cà rốt|carrot|củ dài màu cam
+củ cà rốt|carrot|củ dài màu cam
+cà|(in cà rốt) carrot|củ dài màu cam
+rốt|(in cà rốt) carrot|củ dài màu cam
+dơi|bat|con vật bay vào ban đêm
+con dơi|bat|con vật bay vào ban đêm`;
 GJ_DEFS.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); if (!w || !e) return; const k = w.normalize('NFC').toLowerCase(); if (!DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (!DICT[k].vi && v) DICT[k].vi = v; });
 // a riddle as a question for the question cards: the answer among three answers to other riddles
 function gjRiddleQ(i) {
