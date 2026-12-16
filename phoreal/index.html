@@ -23835,6 +23835,395 @@ warLocal = function (dt) {
 { const _onGuestBK = NET.onGuest; NET.onGuest = function (pid, m) { if (m && m.t === 'bkrob') { bkSwarm(); return; } return _onGuestBK.apply(this, arguments); }; }
 window.__BK = { BK, BK_CUST, BK_BENS, BK_WORDS, bkW, bkL, bkTellerMenu, bkQuiz, bkClue, bkCust, bkAsk, bkBenTalk, bkRob, bkSwarm, bkNewPuzzle, bkQuizItems, bkInside, bkSelf, bkFact };
 
+// ===================== THE FACTORIES: MOVING PRODUCTION LINES, THE FORGE AND THE GUN FACTORY (Dec 2026) =====================
+// O (2026-12-16): "the factories should have production lines that move and you can jump in buckets etc. There should be
+// super strong armour in difficult to get places in a forge factory somewhere. There should be a super powerful gun in
+// another, but you have to go through a complicated system of production line with things that stamp and clamp and pour
+// moulten metal that you have to avoid, in order to get to the prize."
+// Each of the 5 factories the Great Jungle block puts on the map gets a door (✕). Inside is a hall built high above the
+// empty south-east mountains (y FAC.Y, x 460..935, z 1650..1725), like the cave halls. Floors in there are flat
+// axis-aligned surfaces (not DECKS, so levels can stack): you stand on the highest one at or just above your feet.
+// Conveyor belts carry you, buckets on an overhead line carry you (jump in, jump out), and stone platforms slide
+// over the molten metal. Falling into molten metal hurts and puts you back at the last safe floor you stood on.
+// - Forge: four pieces of forged armour (each one cuts the damage you take by 18%): on top of the furnace (from a bucket),
+//   at the end of a crane girder over the molten river (a crane hook sweeps along it: crouch to get under), on an island reached by two
+//   sliding platforms, and on a high ledge up hot ingot blocks under a drop hammer.
+// - Gun factory: a belt under three stamping presses, a bucket ride over molten metal under a pouring ladle, a catwalk
+//   with three clamps, a catwalk under four pouring ladles, and a belt running against you with a press and a clamp.
+//   At the end: the Thunder Cannon (cañón del trueno), the strongest gun in the game.
+// - The other three: two belts with crates, a mezzanine and a bucket loop, and three bags of coins in high places.
+const FAC = { Y: 640, list: [], sites: [], cur: null, hitT: 0, hit: null, busy: false, box: [450, 1640, 945, 1740] };
+const FAC_ARM = { casco: ['El casco de hierro', 'Mũ sắt', 'Iron helmet'], coraza: ['La coraza', 'Áo giáp ngực', 'Breastplate'], guantes: ['Los guantes de hierro', 'Găng tay sắt', 'Iron gauntlets'], botas: ['Las botas de hierro', 'Ủng sắt', 'Iron boots'] };
+const facArmN = () => { const a = G.flags && G.flags.facArm; return a ? Object.keys(FAC_ARM).filter(k => a[k]).length : 0; };
+// ---------- the Thunder Cannon ----------
+GUNS.trueno = { rate: 0.08, dmg: 6, pellets: 3, range: 160, spread: 0.008, auto: true, mesh: 'trueno', kick: 0.12, col: [120, 210, 255] };
+ITEMS.trueno = { vi: ST('El cañón del trueno', 'Pháo sấm sét'), en: 'Thunder Cannon (hold □; the strongest gun)', slot: 'pri', cat: 'w', gun: 'trueno', mesh: 'trueno' };
+AMMO_PACK.trueno = 300; MAGS.trueno = [120, 0.9]; SCOPES.trueno = { fov: 38, t: 'sci', v: 'hex', col: '#7ad2ff', live: true };
+// forged armour: less damage from everything
+{ const _dp = damagePlayer; damagePlayer = function (n) { const k = facArmN(); return _dp.call(this, k && n > 0 ? n * (1 - 0.18 * k) : n); }; }
+
+// words for the glossary
+const FAC_DEFS = ST(
+`cañón|cannon|Un arma muy grande y fuerte.
+cañón del trueno|Thunder Cannon|El arma más fuerte del juego.
+trueno|thunder|El ruido fuerte del cielo cuando llueve.
+línea|line; production line|Una fila de cosas, una detrás de otra.
+prensa|press (machine)|Una máquina que baja y aplasta el metal.
+prensas|presses (machines)|Máquinas que bajan y aplastan el metal.
+pinza|clamp|Una máquina con dos partes que se cierran.
+pinzas|clamps|Máquinas con dos partes que se cierran.
+difíciles|difficult (plural)|No fáciles.
+menor|smaller, less|Más pequeño.
+golpea|hits|Del verbo golpear: dar un golpe.
+aprieta|squeezes|Del verbo apretar: cerrar con fuerza.
+gancho|hook|Un metal curvo para coger cosas.
+hierro|iron|Un metal duro y gris.
+coraza|breastplate|Armadura de metal para el pecho.
+guantes|gloves|Ropa para las manos.
+guantes de hierro|iron gauntlets|Guantes de metal para proteger las manos.
+botas|boots|Zapatos altos.
+botas de hierro|iron boots|Botas de metal para proteger los pies.
+casco de hierro|iron helmet|Un casco de metal para la cabeza.
+forja|forge|Un lugar donde hacen cosas de hierro con fuego.
+cubo|bucket|Un recipiente para llevar cosas.`,
+`pháo|cannon|một vũ khí rất to và mạnh
+pháo sấm sét|Thunder Cannon|vũ khí mạnh nhất trong trò chơi
+sấm|thunder|tiếng to trên trời khi mưa
+sét|lightning|ánh sáng mạnh trên trời khi mưa
+sấm sét|thunder and lightning|tiếng to và ánh sáng trên trời khi mưa
+xưởng|workshop, factory|chỗ người ta làm đồ
+xưởng vũ khí|gun factory|chỗ người ta làm súng
+rèn|to forge (metal)|làm đồ sắt bằng lửa
+lò rèn|forge|chỗ làm đồ sắt bằng lửa
+kẹp|clamp; to clamp|cái máy có hai phần đóng lại
+cái kẹp|the clamp|cái máy có hai phần đóng lại
+xô|bucket|đồ để đựng nước hay đồ
+bỏng|burnt, burned|bị lửa hay đồ nóng làm đau
+móc|hook|miếng sắt cong để giữ đồ
+cái móc|the hook|miếng sắt cong để giữ đồ
+găng|glove|đồ mặc cho tay
+găng tay|gloves|đồ mặc cho tay
+găng tay sắt|iron gauntlets|găng tay bằng sắt
+ủng|boots|giày cao
+ủng sắt|iron boots|ủng bằng sắt
+mũ sắt|iron helmet|mũ bằng sắt
+áo giáp ngực|breastplate|áo giáp cho ngực
+máy dập|press (machine)|máy đi xuống và ép kim loại
+dây chuyền|production line|nhiều máy làm việc theo hàng`);
+FAC_DEFS.split('\n').forEach(l => { const [w, e, v] = l.split('|'); const k = (w || '').normalize('NFC').toLowerCase(); if (w && e && !DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (w && e && DICT[k] && !DICT[k].vi && v) DICT[k].vi = v; });
+// ---------- the moving and dangerous parts ----------
+Object.assign(PROPS, {
+  facBucket: { r: 0, m: 0, make: g => { g.color(0x4a5560); g.cyl(0, -0.15, 0, 1.0, 1.08, 1.15, 14, 1); g.flip = true; g.color(0x7a8490); g.cyl(0, 0, 0, 0.95, 1.02, 0.98, 14, 0); g.flip = false; g.color(0x3a4048); g.cyl(0, -0.02, 0, 0.96, 0.96, 0.03, 14, 2);
+    g.color(0xf2c230); g.cyl(0, 0.95, 0, 1.12, 1.12, 0.1, 14, 3); g.color(0x2a2c30); for (const s of [-1, 1]) g.box(s * 1.1, 2.2, 0, 0.1, 2.4, 0.1); g.box(0, 3.4, 0, 2.3, 0.12, 0.12); g.box(0, 3.6, 0, 0.5, 0.35, 0.6); } },
+  facIngot: { r: 0, m: 0, make: g => { g.color(0xff8a2a); g.box(0, 0.18, 0, 0.9, 0.36, 0.45); g.color(0xffd070); g.box(0, 0.37, 0, 0.7, 0.02, 0.3); } },
+  facCrate: { r: 0, m: 0, make: g => { g.color(0x9a6a3a); g.box(0, 0.45, 0, 0.9, 0.9, 0.9); g.color(0x6a4626); for (const s of [-1, 1]) { g.box(s * 0.36, 0.45, 0, 0.12, 0.92, 0.92); g.box(0, 0.45, s * 0.36, 0.92, 0.92, 0.12); } } },
+  facPart: { r: 0, m: 0, make: g => { g.color(0x3a3e46); g.box(0, 0.12, 0, 1.0, 0.24, 0.5); g.color(0x8a9098); g.box(0.3, 0.3, 0, 0.5, 0.14, 0.18); } },
+  facPlate: { r: 0, m: 0, make: g => { g.color(0x6a6058); g.box(0, -0.2, 0, 2.2, 0.4, 2.2); g.color(0xf2c230); for (const s of [-1, 1]) { g.box(s * 1.02, 0.01, 0, 0.16, 0.02, 2.2); g.box(0, 0.01, s * 1.02, 2.2, 0.02, 0.16); } g.color(0x2a2c30); g.box(0, -0.5, 0, 1.6, 0.25, 1.6); } },
+  facPress: { r: 0, m: 0, make: g => { g.color(0x30343a); g.box(0, 0.6, 0, 2.6, 1.2, 3.2); g.color(0xf2c230); for (let i = 0; i < 5; i++) g.box(-1.04 + i * 0.52, 0.12, 1.61, 0.26, 0.22, 0.02); for (let i = 0; i < 5; i++) g.box(-1.04 + i * 0.52, 0.12, -1.61, 0.26, 0.22, 0.02); g.color(0x9aa0a6); g.cyl(0, 1.2, 0, 0.35, 0.35, 7, 10, 0); } },
+  facJaw: { r: 0, m: 0, make: g => { g.color(0xc8322a); g.box(0, 0.85, -0.1, 1.4, 1.7, 0.8); g.color(0x9aa0a6); for (let i = 0; i < 5; i++) g.box(-0.56 + i * 0.28, 0.85, 0.38, 0.12, 1.5, 0.2); g.color(0x24262a); g.box(0, 0.85, -0.9, 0.5, 0.5, 0.8); } },
+  facLadle: { r: 0, m: 0, make: g => { g.color(0x3a3c40); g.cyl(0, -0.9, 0, 0.7, 1.0, 1.4, 12, 1); g.color(0xffa030); g.cyl(0, 0.42, 0, 0.94, 0.94, 0.04, 12, 2); g.color(0x3a3c40); g.box(1.1, 0.42, 0, 0.5, 0.18, 0.36); g.color(0x2a2c30); for (const s of [-1, 1]) g.box(0, 1.6, s * 1.02, 0.12, 2.6, 0.1); g.box(0, 2.9, 0, 0.12, 0.12, 2.1); } },
+  facStream: { r: 0, m: 0, make: g => { g.color(0xffb040); g.cyl(0, -1, 0, 0.26, 0.2, 1, 8, 0); } },
+  facHook: { r: 0, m: 0, make: g => { g.color(0x2a2c30); g.box(0, 3.3, 0, 1.4, 0.4, 0.9); for (const s of [-1, 1]) g.box(s * 0.3, 2.3, 0, 0.05, 1.8, 0.05); g.color(0xf2c230); g.box(0, 0.95, 0, 1.3, 1.0, 1.3); g.color(0x24262a); for (let i = 0; i < 3; i++) g.box(-0.4 + i * 0.4, 0.95, 0.66, 0.18, 1.0, 0.02); } },
+  facCasco: { r: 0, m: 0, make: g => { g.color(0xd8dce4); g.sph(0, 0.2, 0, 0.32, 0.36, 0.34, 12, 8, 0, 0.55); g.color(0x24262a); g.box(0, 0.2, 0.3, 0.42, 0.06, 0.08); g.color(0xc8221c); g.box(0, 0.6, -0.05, 0.06, 0.18, 0.5); } },
+  facCoraza: { r: 0, m: 0, make: g => { g.color(0xd8dce4); g.box(0, 0.4, 0, 0.7, 0.8, 0.32); g.box(0, 0.75, 0, 0.9, 0.16, 0.34); g.color(0xf2c230); g.box(0, 0.45, 0.17, 0.16, 0.5, 0.02); } },
+  facGuantes: { r: 0, m: 0, make: g => { g.color(0xd8dce4); for (const s of [-1, 1]) { g.box(s * 0.22, 0.2, 0, 0.2, 0.4, 0.14); g.box(s * 0.22, 0.45, 0.02, 0.2, 0.14, 0.2); } g.color(0xf2c230); for (const s of [-1, 1]) g.box(s * 0.22, 0.05, 0, 0.22, 0.06, 0.16); } },
+  facBotas: { r: 0, m: 0, make: g => { g.color(0xd8dce4); for (const s of [-1, 1]) { g.box(s * 0.2, 0.3, 0, 0.18, 0.6, 0.2); g.box(s * 0.2, 0.06, 0.12, 0.2, 0.12, 0.42); } g.color(0xf2c230); for (const s of [-1, 1]) g.box(s * 0.2, 0.55, 0.1, 0.2, 0.06, 0.02); } },
+  facBag: { r: 0, m: 0, make: g => { g.color(0x8a6a3a); g.sph(0, 0.25, 0, 0.26, 0.25, 0.26, 10, 6); g.color(0xf2c230); g.cyl(0, 0.46, 0, 0.08, 0.13, 0.1, 8, 3); g.box(0, 0.25, 0.26, 0.14, 0.14, 0.02); } },
+  trueno: { r: 0, m: 0, make: g => { g.color(0x2a3a5a); g.box(0, 0.1, 0.2, 0.12, 0.16, 0.9); g.color(0x6ad0ff); for (let k = 0; k < 4; k++) g.box(0, 0.1, 0.06 + k * 0.16, 0.18, 0.22, 0.05); g.color(0x24262a); g.box(0, -0.04, -0.05, 0.06, 0.18, 0.08); g.box(0, 0.06, -0.3, 0.08, 0.14, 0.3); g.color(0xeaf6ff); g.box(0, 0.1, 0.68, 0.07, 0.07, 0.08); } }
+});
+const FAC_PRIZE_MESH = { casco: 'facCasco', coraza: 'facCoraza', guantes: 'facGuantes', botas: 'facBotas', gun: 'trueno', bag: 'facBag' };
+
+// ---------- building blocks (local coordinates: x across the hall, z along it, h above its floor) ----------
+const fW = (I, x, z) => [I.ox + x, I.oz + z];
+function facSurf(I, x0, x1, z0, z1, h, o) { const s = Object.assign({ x0: I.ox + x0, x1: I.ox + x1, z0: I.oz + z0, z1: I.oz + z1, y: I.Y + h }, o || {}); if (o && o.h1 !== undefined) { s.y1 = I.Y + o.h1; delete s.h1; } if (s.cp === 1) s.cp = { x: I.ox + (x0 + x1) / 2, z: I.oz + (z0 + z1) / 2, y: I.Y + h }; else if (Array.isArray(s.cp)) s.cp = { x: I.ox + s.cp[0], z: I.oz + s.cp[1], y: I.Y + s.cp[2] }; I.S.push(s); return s; }
+// a flat slab (top at h); solid = a block down to the floor, otherwise a deck on legs
+function facPlat(I, x0, x1, z0, z1, h, o = {}) {
+  const T = ATL.t, cx = I.ox + (x0 + x1) / 2, cz = I.oz + (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, g = wg('atl', cx, cz), bot = I.Y - 2;
+  facSurf(I, x0, x1, z0, z1, h, { cp: o.cp });
+  if (o.solid) { g.tile(o.tile || T.metal).color(o.col || 0x6a6e74); g.box(cx, (I.Y + h + bot) / 2, cz, w, I.Y + h - bot, d, 'D'); }
+  else { g.tile(T.metal).color(o.col || 0x5a6068); g.box(cx, I.Y + h - 0.15, cz, w, 0.3, d); g.color(0x2a2c30);
+    const nx = Math.max(1, Math.round(w / 6)), nz = Math.max(1, Math.round(d / 6)); for (let i = 0; i <= nx; i++) for (const j of nz > 0 ? [0, nz] : [0]) { const lx = cx - w / 2 + 0.15 + (w - 0.3) * i / nx, lz = cz - d / 2 + 0.15 + (d - 0.3) * j / nz; g.box(lx, (I.Y + h - 0.3 + bot) / 2, lz, 0.18, I.Y + h - 0.3 - bot, 0.18); }
+    if (o.rail) { g.tile(T.white).color(0xf2c230); for (const [a, b] of o.rail) g.box(I.ox + a[0], I.Y + h + 0.55, I.oz + a[1], b[0], 0.08, b[1]); } }
+  if (h > 0.7) addBox(cx, cz, w / 2, d / 2, 0, I.Y + h, o.solid ? I.Y - 6 : I.Y + h - 0.55);
+}
+function facRamp(I, x0, x1, z0, z1, h0, h1, ax) {
+  const T = ATL.t, g = wg('atl', I.ox + (x0 + x1) / 2, I.oz + (z0 + z1) / 2); facSurf(I, x0, x1, z0, z1, h0, { h1, ax });
+  const X0 = I.ox + x0, X1 = I.ox + x1, Z0 = I.oz + z0, Z1 = I.oz + z1, y0 = I.Y + h0, y1 = I.Y + h1; g.tile(T.metal).color(0x5a6068);
+  if (ax === 'z') { g.quad([X0, y0, Z0], [X1, y0, Z0], [X1, y1, Z1], [X0, y1, Z1]); g.quad([X1, y0 - 0.25, Z0], [X0, y0 - 0.25, Z0], [X0, y1 - 0.25, Z1], [X1, y1 - 0.25, Z1]); g.tile(T.white).color(0xf2c230); for (const x of [X0, X1]) { g.push(x, (y0 + y1) / 2 + 0.6, (Z0 + Z1) / 2, 0, -Math.atan2(y1 - y0, Z1 - Z0)); g.box(0, 0, 0, 0.08, 0.08, Math.hypot(Z1 - Z0, y1 - y0)); g.pop(); } }
+  else { g.quad([X0, y0, Z1], [X1, y1, Z1], [X1, y1, Z0], [X0, y0, Z0]); g.tile(T.white).color(0xf2c230); for (const z of [Z0, Z1]) { g.push((X0 + X1) / 2, (y0 + y1) / 2 + 0.6, z, 0, 0, Math.atan2(y1 - y0, X1 - X0)); g.box(0, 0, 0, Math.hypot(X1 - X0, y1 - y0), 0.08, 0.08); g.pop(); } }
+  g.tile(T.metal).color(0x2a2c30); for (let k = 1; k <= 3; k++) { const f = k / 4, x = ax === 'z' ? (X0 + X1) / 2 : X0 + (X1 - X0) * f, z = ax === 'z' ? Z0 + (Z1 - Z0) * f : (Z0 + Z1) / 2, y = y0 + (y1 - y0) * f; g.box(x, (y + I.Y - 2) / 2, z, 0.25, y - I.Y + 2, 0.25); }
+}
+function facFloor(I, x0, x1, z0, z1) {
+  const T = ATL.t, g = wg('atl', I.ox + (x0 + x1) / 2, I.oz + (z0 + z1) / 2), y = I.Y; g.tile(T.concrete).color(0x9a9890);
+  for (let x = x0; x < x1 - 0.01; x += 8) for (let z = z0; z < z1 - 0.01; z += 8) { const xa = I.ox + x, xb = I.ox + Math.min(x1, x + 8), za = I.oz + z, zb = I.oz + Math.min(z1, z + 8); g.quad([xa, y, zb], [xb, y, zb], [xb, y, za], [xa, y, za]); }
+  g.tile(T.metal).color(0x4a4c50); g.box(I.ox + (x0 + x1) / 2, y - 1.05, I.oz + (z0 + z1) / 2, x1 - x0, 2.1, z1 - z0, 'UD');
+  facSurf(I, x0, x1, z0, z1, 0, {});
+}
+// molten metal: a glowing lake you sink into
+function facLava(I, x0, x1, z0, z1) {
+  const T = ATL.t, g = wg('atl', I.ox + (x0 + x1) / 2, I.oz + (z0 + z1) / 2), y = I.Y - 0.5, rr = RNG(91 + I.i * 7 + Math.round(x0)); I.lava.push([I.ox + x0, I.oz + z0, I.ox + x1, I.oz + z1]);
+  g.tile(T.white).color(0xff5a14); for (let x = x0; x < x1 - 0.01; x += 8) for (let z = z0; z < z1 - 0.01; z += 8) { const xa = I.ox + x, xb = I.ox + Math.min(x1, x + 8), za = I.oz + z, zb = I.oz + Math.min(z1, z + 8); g.quad([xa, y, zb], [xb, y, zb], [xb, y, za], [xa, y, za]); }
+  const n = Math.round((x1 - x0) * (z1 - z0) / 14); for (let k = 0; k < n; k++) { g.color(rr() < 0.5 ? 0x5a2a14 : 0xffb040); g.box(I.ox + x0 + rr() * (x1 - x0), y + 0.02, I.oz + z0 + rr() * (z1 - z0), 0.6 + rr() * 2, 0.04, 0.6 + rr() * 2); }
+  for (let k = 0; k < Math.max(2, n / 10); k++) I.glow.push([I.ox + x0 + rr() * (x1 - x0), y + 0.4, I.oz + z0 + rr() * (z1 - z0), 3 + rr() * 4, rr() * TAU]);
+}
+// a conveyor belt (top at h) moving at (vx, vz) m/s; its slats are one mesh slid along, its cargo is drawn one by one
+function facBelt(I, x0, x1, z0, z1, h, vx, vz, cargo) {
+  const T = ATL.t, cx = I.ox + (x0 + x1) / 2, cz = I.oz + (z0 + z1) / 2, alongX = Math.abs(vx) > 0, L = alongX ? x1 - x0 : z1 - z0, w = alongX ? z1 - z0 : x1 - x0, g = wg('atl', cx, cz), y = I.Y + h;
+  facSurf(I, x0, x1, z0, z1, h, { belt: [vx, vz] });
+  g.tile(T.metal).color(0x3a3e44); g.box(cx, y - 0.5, cz, x1 - x0, 0.8, z1 - z0); g.tile(T.white).color(0xf2c230); for (const s of [-1, 1]) { if (alongX) g.box(cx, y + 0.06, cz + s * (w / 2 + 0.06), L, 0.14, 0.12); else g.box(cx + s * (w / 2 + 0.06), y + 0.06, cz, 0.12, 0.14, L); }
+  g.tile(T.metal).color(0x24262a); for (let k = 0; k <= Math.round(L / 4); k++) { const f = k / Math.round(L / 4), px = alongX ? I.ox + x0 + f * L : cx, pz = alongX ? cz : I.oz + z0 + f * L; g.box(px, (y - 0.9 + I.Y - 2) / 2, pz, alongX ? 0.3 : w * 0.8, y - 0.9 - I.Y + 2, alongX ? w * 0.8 : 0.3); }
+  g.color(0x6a7078); for (const e of [0, 1]) { const px = alongX ? I.ox + (e ? x1 : x0) : cx, pz = alongX ? cz : I.oz + (e ? z1 : z0); g.push(px, y - 0.3, pz, alongX ? 0 : Math.PI / 2, 0, Math.PI / 2); g.cyl(0, -w / 2 - 0.1, 0, 0.32, 0.32, w + 0.2, 10, 3); g.pop(); }
+  if (h > 0.7) addBox(cx, cz, (x1 - x0) / 2, (z1 - z0) / 2, 0, y, y - 1.0);
+  const sg = new Geo(); sg.tile(DYN.t.white); for (let k = 0; k * 1.0 < L + 1.0; k++) { sg.color(k % 2 ? 0x2e3236 : 0x3c4146); sg.box(0, -0.03, k + 0.5, w - 0.04, 0.06, 0.88); }
+  I.belts.push({ alongX, a0: alongX ? I.ox + x0 : I.oz + z0, a1: alongX ? I.ox + x1 : I.oz + z1, c: alongX ? cz : cx, y, v: alongX ? vx : vz, L, w, mesh: sg.mesh(), cargo, gap: cargo === 'ingot' ? 2.6 : 3.4 });
+}
+// buckets hanging from an overhead rail loop; you ride them standing inside (their floor is at h)
+function facLine(I, pts, h, n, v) {
+  const T = ATL.t, P2 = pts.map(([x, z]) => [I.ox + x, I.oz + z]), seg = [], yr = I.Y + h + 3.75; let len = 0;
+  for (let k = 0; k < P2.length; k++) { const a = P2[k], b = P2[(k + 1) % P2.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push({ ax: a[0], az: a[1], bx: b[0], bz: b[1], l, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }); len += l;
+    const g = wg('atl', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); g.tile(T.metal).color(0x50565e); g.push((a[0] + b[0]) / 2, yr, (a[1] + b[1]) / 2, Math.atan2(b[0] - a[0], b[1] - a[1])); g.box(0, 0, 0, 0.34, 0.36, l + 0.34); g.pop();
+    g.color(0x2a2c30); for (let s = 0; s < l; s += 7) { const x = a[0] + (b[0] - a[0]) * s / l, z = a[1] + (b[1] - a[1]) * s / l; g.box(x, (yr + I.Y + I.H) / 2, z, 0.12, I.Y + I.H - yr, 0.12); } }
+  const L = { seg, len, n, v, y: I.Y + h, b: [] }; for (let k = 0; k < n; k++) L.b.push({ bk: true, x: 0, z: 0, y: L.y, dx: 0, dz: 0, yaw: 0, init: false }); I.lines.push(L);
+}
+function facMover(I, x, z, axis, amp, per, ph, h) { I.mv.push({ mv: true, cx: I.ox + x, cz: I.oz + z, axis, amp, per, ph, hw: 1.1, y: I.Y + h, x: I.ox + x, z: I.oz + z, dx: 0, dz: 0 }); }
+function facPrize(I, k, x, z, h, id) { I.prizes.push({ k, x: I.ox + x, z: I.oz + z, y: I.Y + h, id: id || k }); }
+// a stamping press over (x, z): two columns, a beam and a head that slams down to h
+function facPress(I, x, z, h, per, ph, kx, dmg) {
+  const T = ATL.t, X = I.ox + x, Z = I.oz + z, y = I.Y + h, g = wg('atl', X, Z); g.tile(T.metal).color(0x5a5e66);
+  for (const s of [-1, 1]) g.box(X, (y + 6 + I.Y - 2) / 2, Z + s * 2.1, 0.6, y + 6 - I.Y + 2, 0.5); g.color(0x3a3e44); g.box(X, y + 6.2, Z, 1.4, 0.8, 4.8); g.tile(T.white).color(0xf2c230); g.box(X, y + 6.2, Z + 2.43, 1.2, 0.5, 0.04);
+  I.hz.push({ k: 'press', x: X, z: Z, y, hw: 1.3, hd: 1.6, per, ph, kx, kz: 0, dmg: dmg || 28 });
+}
+// two jaws that close across a walkway from both sides (they move along z)
+function facClamp(I, x, z, h, per, ph, kx, open = 2.2) {
+  const T = ATL.t, X = I.ox + x, Z = I.oz + z, y = I.Y + h, g = wg('atl', X, Z); g.tile(T.metal).color(0x4a4e56);
+  for (const s of [-1, 1]) { g.box(X, y + 0.85, Z + s * (open + 1.5), 1.8, 2.2, 0.9); g.box(X, (y - 0.2 + I.Y - 2) / 2, Z + s * (open + 1.5), 0.6, y - 0.2 - I.Y + 2, 0.6); g.color(0x9aa0a6); g.box(X, y + 0.85, Z + s * (open + 0.95) / 1, 0.2, 0.2, Math.max(0.2, open - 0.1)); g.color(0x4a4e56); }
+  I.hz.push({ k: 'clamp', x: X, z: Z, y, len: 1.4, open, per, ph, kx, kz: 0, dmg: 24 });
+}
+// a ladle that tips and pours molten metal onto (x, z)
+function facPour(I, x, z, h, per, ph, kx) {
+  const T = ATL.t, X = I.ox + x, Z = I.oz + z, y = I.Y + h, g = wg('atl', X, Z); g.tile(T.metal).color(0x2a2c30); g.box(X - 1.1, y + 8.6, Z, 0.3, 0.3, 6); g.box(X - 1.1, (y + 8.6 + I.Y + I.H) / 2, Z, 0.12, I.Y + I.H - y - 8.6, 0.12);
+  I.hz.push({ k: 'pour', x: X, z: Z, y, r: 0.95, per, ph, kx, kz: 0, dmg: 22 });
+}
+
+// ---------- the halls ----------
+function facShell(I) {
+  const T = ATL.t, x0 = I.ox - I.W / 2, x1 = I.ox + I.W / 2, z0 = I.oz - I.D / 2, z1 = I.oz + I.D / 2, ya = I.Y - 2, yb = I.Y + I.H, ym = I.Y + 3.2;
+  const wall = (pa, pb, nx) => { // pa, pb: [x, z] ends, wall faces into the hall
+    const l = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]), n = Math.max(1, Math.round(l / 8));
+    for (let i = 0; i < n; i++) { const f0 = i / n, f1 = (i + 1) / n, ax = lerp(pa[0], pb[0], f0), az = lerp(pa[1], pb[1], f0), bx = lerp(pa[0], pb[0], f1), bz = lerp(pa[1], pb[1], f1), g = wg('atl', (ax + bx) / 2, (az + bz) / 2);
+      g.tile(T.brick).color(0x9a6a58); g.quad([ax, ya, az], [bx, ya, bz], [bx, ym, bz], [ax, ym, az]); g.tile(T.warehouse).color(0xb8bcc0); g.quad([ax, ym, az], [bx, ym, bz], [bx, (ym + yb) / 2, bz], [ax, (ym + yb) / 2, az]); g.quad([ax, (ym + yb) / 2, az], [bx, (ym + yb) / 2, bz], [bx, yb, bz], [ax, yb, az]);
+      g.tile(T.white).color(0xf2c230); g.box((ax + bx) / 2 + nx[0] * 0.05, ym, (az + bz) / 2 + nx[1] * 0.05, Math.abs(bx - ax) + 0.1, 0.25, Math.abs(bz - az) + 0.1); } };
+  wall([x0, z0], [x1, z0], [0, 1]); wall([x1, z1], [x0, z1], [0, -1]); wall([x0, z1], [x0, z0], [1, 0]); wall([x1, z0], [x1, z1], [-1, 0]);
+  for (let x = x0; x < x1 - 0.01; x += 8) for (let z = z0; z < z1 - 0.01; z += 8) { const xb = Math.min(x1, x + 8), zb = Math.min(z1, z + 8), g = wg('atl', (x + xb) / 2, (z + zb) / 2); g.tile(T.tin).color(0x5a5e64); g.quad([x, yb, z], [xb, yb, z], [xb, yb, zb], [x, yb, zb]); }
+  // skylights and roof trusses
+  for (let x = x0 + 6; x < x1 - 3; x += 12) { const g = wg('atl', x, I.oz); g.tile(T.white).color(0xeef4ff); g.box(x, yb - 0.05, I.oz, 3, 0.06, I.D - 4); g.tile(T.metal).color(0x3a3e44); g.box(x + 6, yb - 0.6, I.oz, 0.3, 0.9, I.D); }
+  for (const [x, z, hw, hd] of [[I.ox, z0 - 0.5, I.W / 2 + 1, 0.5], [I.ox, z1 + 0.5, I.W / 2 + 1, 0.5], [x0 - 0.5, I.oz, 0.5, I.D / 2 + 1], [x1 + 0.5, I.oz, 0.5, I.D / 2 + 1]]) addBox(x, z, hw, hd, 0, I.Y + I.H + 5, I.Y - 8);
+}
+// the door out (dark panel and green sign over it) on the hall's wall at local (x, z), at h
+function facExitDoor(I, x, z, h, along) {
+  const X = I.ox + x, Z = I.oz + z, y = I.Y + h, g = wg('atl', X, Z), T = ATL.t; g.tile(T.dark).color(0x101214);
+  if (along === 'x') g.box(X, y + 1.9, Z, 3.4, 3.8, 0.12); else g.box(X, y + 1.9, Z, 0.12, 3.8, 3.4); g.tile(T.white).color(0x2ab04a); if (along === 'x') g.box(X, y + 4.3, Z, 2, 0.5, 0.16); else g.box(X, y + 4.3, Z, 0.16, 0.5, 2);
+  I.exits.push({ x: X, z: Z, y });
+}
+function facGen(I) {
+  const T = ATL.t; facFloor(I, -I.W / 2, I.W / 2, -I.D / 2, I.D / 2); I.S[I.S.length - 1].cp = { x: I.ox, z: I.oz - I.D / 2 + 4, y: I.Y };
+  I.entry = [0, -I.D / 2 + 2.5, 0, 0]; facExitDoor(I, 0, -I.D / 2 + 0.08, 0, 'x');
+  facBelt(I, -20, 20, -9.2, -6.8, 0.9, 1.4, 0, 'crate'); facBelt(I, -20, 20, 0.8, 3.2, 0.9, -1.4, 0, 'crate');
+  facPress(I, 6, -8, 0.9, 3.2, 0.2, -1, 10);
+  facPlat(I, -26, 26, 11, 17, 4.5, { cp: 1, rail: [[[0, 11.05], [52, 0.08]]] }); facRamp(I, 24.5, 27.5, -2, 11, 0, 4.5, 'z');
+  facLine(I, [[-22, 9.7], [21.5, 9.7], [21.5, -13], [-22, -13]], 4.5, 14, 1.8);
+  // three bags of coins: on a stack of crates, on a high shelf you reach from a bucket, at the end of the mezzanine
+  facPlat(I, -20, -18.5, -17, -15.5, 1.0, { solid: true, tile: T.crate, col: 0xffffff }); facPlat(I, -23.5, -21.5, -17, -15.5, 2.0, { solid: true, tile: T.crate, col: 0xffffff }); facPlat(I, -27.5, -24.5, -17.5, -14.5, 3.0, { solid: true, tile: T.crate, col: 0xffffff, cp: 1 });
+  facPlat(I, -2.5, 2.5, -17.9, -14.4, 5.2, { cp: 1 });
+  facPrize(I, 'bag', -26, -16, 3.0, 'b0'); facPrize(I, 'bag', 0, -16.4, 5.2, 'b1'); facPrize(I, 'bag', -24.5, 14.5, 4.5, 'b2');
+  // robot arms over the belts, shelves of boxes along the walls
+  for (const [x, z] of [[-12, -4.5], [0, -4.5], [12, 5.5], [-6, 5.5]]) { const X = I.ox + x, Z = I.oz + z, g = wg('atl', X, Z); g.tile(T.white).color(0xf07a20); g.cyl(X, I.Y, Z, 0.5, 0.45, 1.4, 10, 2); g.push(X, I.Y + 1.4, Z, 0, 0, -0.5); g.box(0, 1.1, 0, 0.3, 2.2, 0.3); g.push(0, 2.2, 0, 0, 0, 1.5); g.box(0, 0.9, 0, 0.25, 1.8, 0.25); g.color(0x2a2c30); g.box(0, 1.9, 0, 0.5, 0.25, 0.5); g.pop(); g.pop(); addCircle(X, Z, 0.55, I.Y + 1.6, I.Y - 1); }
+  for (let x = -18; x <= 18; x += 9) { const X = I.ox + x, Z = I.oz + I.D / 2 - 0.9, g = wg('atl', X, Z); g.tile(T.metal).color(0x3a6aa0); for (let k = 0; k < 3; k++) g.box(X, I.Y + 0.5 + k * 1.3, Z, 6, 0.08, 1.2); g.tile(T.crate).color(0xffffff); for (let k = 0; k < 6; k++) g.box(X - 2.2 + (k % 3) * 2.2, I.Y + 1.1 + Math.floor(k / 3) * 1.3, Z, 1.1, 1.1, 1.0); }
+}
+function facForge(I) {
+  const T = ATL.t;
+  facFloor(I, -33, 33, -25, -9); I.S[I.S.length - 1].cp = { x: I.ox, z: I.oz - 21, y: I.Y }; facFloor(I, -33, 33, 9, 25); I.S[I.S.length - 1].cp = { x: I.ox - 4, z: I.oz + 14, y: I.Y }; facLava(I, -33, 33, -9, 9);
+  I.entry = [0, -22.5, 0, 0]; facExitDoor(I, 0, -24.92, 0, 'x');
+  // two belts over the river of molten metal: hot ingots going north on one, south on the other
+  facBelt(I, -19.2, -16.8, -12, 12, 0.5, 0, 1.6, 'ingot'); facBelt(I, -13.2, -10.8, -12, 12, 0.5, 0, -1.6, 'ingot');
+  // the bucket line, and the ramp up to where you get on
+  facLine(I, [[-26, 18], [-26, -16], [26, -16], [26, 18]], 8.4, 16, 2.0);
+  facRamp(I, -31.5, -28, -23, -6, 0, 8.4, 'z'); facPlat(I, -31.5, -27.5, -6, 1, 8.4, { cp: 1 });
+  // 1. the helmet on top of the furnace (jump up from a passing bucket)
+  facPlat(I, 16, 24, 19.6, 24.5, 9.4, { solid: true, cp: 1, tile: T.brick, col: 0x9a5a40 });
+  { const X = I.ox + 20, Z = I.oz + 19.55, g = wg('atl', X, Z); g.tile(T.white).color(0xff8a20); g.box(X, I.Y + 2, Z, 4, 3, 0.1); g.color(0xffd060); g.box(X, I.Y + 1.2, Z - 0.02, 3, 1, 0.1); g.tile(T.metal).color(0x3a3e44); g.box(X, I.Y + 9.55, I.oz + 22, 8.4, 0.3, 5.2); I.glow.push([X, I.Y + 2, Z - 0.6, 5, 0]); }
+  facPrize(I, 'casco', 20, 22.2, 9.4);
+  // 2. the breastplate at the end of a crane girder over the river (a crane hook runs along it)
+  facPlat(I, 6, 22.5, -0.55, 0.55, 8.4, { col: 0xd0a020 }); facPlat(I, 22.5, 24.75, -1.4, 1.4, 8.4, { col: 0xd0a020 }); facPlat(I, 3, 6, -1.6, 1.6, 8.4, { cp: 1, col: 0xd0a020 }); facPrize(I, 'coraza', 4.5, 0, 8.4);
+  I.hz.push({ k: 'sweep', x0: I.ox + 8.6, x1: I.ox + 21.2, z: I.oz, y: I.Y + 8.4, per: 6.5, dmg: 12 });
+  { const g = wg('atl', I.ox + 15, I.oz); g.tile(T.metal).color(0x2a2c30); g.box(I.ox + 15.7, I.Y + 12.3, I.oz, 14.6, 0.4, 0.5); }
+  // 3. the gauntlets on an island, reached on two stone platforms that slide across the molten metal
+  facPlat(I, -1.5, 1.5, 0.2, 3.2, 0.4, { solid: true, cp: 1, tile: T.stone, col: 0x6a645a });
+  facMover(I, 0, -6.25, 'z', 1.65, 4, 0, 0.4); facMover(I, 0, -1.85, 'z', 1.65, 4, Math.PI, 0.4); facPrize(I, 'guantes', 0, 1.9, 0.4);
+  // 4. the boots on a high ledge, up hot ingot blocks with a drop hammer over the third
+  facPlat(I, 13, 15, -21, -18.5, 1.0, { solid: true, col: 0xc86a30 }); facPlat(I, 16.5, 18.5, -21, -18.5, 2.0, { solid: true, col: 0xc86a30 }); facPlat(I, 20, 22, -21, -18.5, 3.0, { solid: true, col: 0xc86a30 });
+  facPlat(I, 23.5, 25.5, -21, -18.5, 4.0, { solid: true, col: 0xc86a30 }); facPlat(I, 27, 32.5, -24.5, -17, 5.0, { solid: true, cp: 1, col: 0x6a6e74 });
+  facPress(I, 21, -19.75, 3.0, 2.2, 0, -1, 26); facPrize(I, 'botas', 30, -21, 5.0);
+  // anvils and a rack of armour (just for looks)
+  for (const [x, z] of [[-6, 15], [4, 15], [-6, -15], [6, -14]]) { const X = I.ox + x, Z = I.oz + z, g = wg('atl', X, Z); g.tile(T.metal).color(0x2a2c30); g.box(X, I.Y + 0.35, Z, 0.6, 0.7, 0.5); g.box(X, I.Y + 0.85, Z, 1.3, 0.3, 0.6); g.box(X + 0.75, I.Y + 0.9, Z, 0.3, 0.16, 0.3); addCircle(X, Z, 0.6, I.Y + 1, I.Y - 1); }
+  for (let k = 0; k < 5; k++) { const X = I.ox - 24 + k * 2.2, Z = I.oz + 24.2, g = wg('atl', X, Z); g.tile(T.white).color(0xd8dce4); g.box(X, I.Y + 1.4, Z, 0.8, 1, 0.35); g.sph(X, I.Y + 2.2, Z, 0.28, 0.3, 0.28, 8, 5); g.color(0x5a3a24); g.box(X, I.Y + 0.4, Z, 0.12, 0.8, 0.12); }
+}
+function facGunHall(I) {
+  const T = ATL.t;
+  facFloor(I, -59, -46, -20, 20); I.S[I.S.length - 1].cp = { x: I.ox - 52, z: I.oz, y: I.Y }; facLava(I, -46, 59, -20, 20);
+  I.entry = [-56, 0, 0, Math.PI / 2]; facExitDoor(I, -58.92, 0, 0, 'z');
+  facRamp(I, -50, -42, -1.5, 1.5, 0, 4, 'x'); facPlat(I, -42, -38, -2, 2, 4, { cp: 1 });
+  // A: a belt under three stamping presses
+  facBelt(I, -38, -18, -1.3, 1.3, 4, 1.2, 0, 'part'); facPress(I, -33, 0, 4, 2.4, 0, -1); facPress(I, -27.5, 0, 4, 2.0, 0.33, -1); facPress(I, -22, 0, 4, 2.6, 0.66, -1);
+  facPlat(I, -18, -14, -2, 2, 4, { cp: 1 });
+  // B: buckets over the molten metal, under a pouring ladle
+  facLine(I, [[-12.9, 1.4], [-12.9, -1.4], [4.9, -1.4], [4.9, 1.4]], 4, 6, 1.6); facPour(I, -4, -1.4, 4, 3.0, 0, 0);
+  facPlat(I, 6, 10, -2, 2, 4, { cp: 1 });
+  // C: a catwalk with three clamps; D: a catwalk under four pouring ladles
+  facPlat(I, 10, 24, -0.9, 0.9, 4); facClamp(I, 13, 0, 4, 2.6, 0, -1); facClamp(I, 17, 0, 4, 2.6, 0.35, -1); facClamp(I, 21, 0, 4, 2.6, 0.7, -1);
+  facPlat(I, 24, 38, -0.9, 0.9, 4); facPour(I, 26.5, 0, 4, 2.8, 0, -1); facPour(I, 30, 0, 4, 2.8, 0.5, -1); facPour(I, 33.5, 0, 4, 2.8, 0.25, -1); facPour(I, 36.5, 0, 4, 2.8, 0.75, -1);
+  facPlat(I, 38, 42, -2, 2, 4, { cp: 1 });
+  // E: a belt running against you, with a press and a clamp
+  facBelt(I, 42, 55, -1.3, 1.3, 4, -1.5, 0, 'part'); facPress(I, 46, 0, 4, 2.3, 0.5, -1); facClamp(I, 51, 0, 4, 2.4, 0.1, -1);
+  facPlat(I, 55, 59, -3, 3, 4, { cp: 1 }); facPrize(I, 'gun', 57, 0, 4); facExitDoor(I, 58.92, 0, 4, 'z');
+  { const X = I.ox + 57, Z = I.oz, g = wg('atl', X, Z); g.tile(T.metal).color(0x2a2c30); g.box(X, I.Y + 4.45, Z, 1.2, 0.9, 1.2); g.tile(T.white).color(0x6ad0ff); g.box(X, I.Y + 4.92, Z, 1.3, 0.04, 1.3); }
+  // moulds of molten metal along the sides (for looks)
+  for (let x = -40; x <= 52; x += 8) for (const s of [-1, 1]) { const X = I.ox + x, Z = I.oz + s * 14, g = wg('atl', X, Z); g.tile(T.metal).color(0x3a3c40); g.box(X, I.Y + 0.2, Z, 5, 1.6, 3); g.tile(T.white).color(0xffa030); g.box(X, I.Y + 1.02, Z, 4.4, 0.04, 2.4); }
+}
+function facBuildAll() {
+  const kinds = ['gun', 'gen', 'gen', 'gen', 'forge']; let x = 460;
+  FAC.sites.forEach((s, i) => {
+    const k = kinds[i] || 'gen', W = k === 'gun' ? 118 : k === 'forge' ? 66 : 56, D = k === 'gun' ? 40 : k === 'forge' ? 50 : 36;
+    const I = { i, k, site: s, ox: x + W / 2, oz: 1700, W, D, Y: FAC.Y, H: k === 'gen' ? 14 : 18, S: [], lines: [], mv: [], belts: [], hz: [], lava: [], prizes: [], glow: [], exits: [], cp: null };
+    x += W + 30; I.x0 = I.ox - W / 2 - 1; I.x1 = I.ox + W / 2 + 1; I.z0 = I.oz - D / 2 - 1; I.z1 = I.oz + D / 2 + 1;
+    facShell(I); if (k === 'gun') facGunHall(I); else if (k === 'forge') facForge(I); else facGen(I);
+    // outside: a big door with a coloured sign on the factory's front wall
+    const c = Math.cos(s.rot), sn = Math.sin(s.rot), g = wg('atl', s.x, s.z), col = k === 'gun' ? 0xc02a2a : k === 'forge' ? 0xe0702a : 0x2a7ad0;
+    g.push(s.x, s.y, s.z, s.rot); g.tile(ATL.t.dark).color(0x15171a); g.box(0, 2.3, -9.12, 5, 4.6, 0.12); g.tile(ATL.t.white).color(col); g.box(0, 5.25, -9.16, 6.4, 0.9, 0.1); g.color(0xf2c230); g.box(0, 4.75, -9.15, 5.4, 0.12, 0.1); g.pop();
+    s.door = { x: s.x - sn * 10.6, z: s.z - c * 10.6, out: { x: s.x - sn * 11.8, z: s.z - c * 11.8, yaw: Math.atan2(-sn, -c) } };
+    const l = LAND.find(q => q.en === 'Factory' && Math.abs(q.x - s.x) < 1 && Math.abs(q.z - s.z) < 1);
+    if (l && k === 'gun') { l.vi = ST('La fábrica de armas', 'Xưởng vũ khí'); l.en = 'Gun factory'; } if (l && k === 'forge') { l.vi = ST('La forja', 'Lò rèn'); l.en = 'Forge'; }
+    I.label = k === 'gun' ? [ST('la fábrica de armas', 'xưởng vũ khí'), 'the gun factory'] : k === 'forge' ? [ST('la forja', 'lò rèn'), 'the forge'] : [ST('la fábrica', 'nhà máy'), 'the factory'];
+    FAC.list.push(I);
+  });
+}
+// record where the Great Jungle's factories stand (their sheds are 30 x 18 m) and build the halls right after
+{ const _gjFF = gjFarmsAndFactories; gjFarmsAndFactories = function () {
+    const _shed = shed; shed = function (x, z, rot, w, d) { const r = _shed.apply(this, arguments); if (w === 30 && d === 18) FAC.sites.push({ x, z, rot, y: r.y }); return r; };
+    try { return _gjFF.apply(this, arguments); } finally { shed = _shed; try { facBuildAll(); } catch (e) { console.warn('factories', e); } } }; }
+
+// ---------- floors: inside a hall you stand on the highest surface at or just above your feet ----------
+function facFloorAt(I, x, z) {
+  const ref = P.y + 0.6; let best = -1e9, hit = null;
+  for (const s of I.S) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) { const h = s.y1 === undefined ? s.y : s.y + (s.y1 - s.y) * (s.ax === 'x' ? (x - s.x0) / (s.x1 - s.x0) : (z - s.z0) / (s.z1 - s.z0)); if (h <= ref && h > best) { best = h; hit = s; } }
+  for (const L of I.lines) for (const b of L.b) { const dx = x - b.x, dz = z - b.z; if (dx * dx + dz * dz < 1.0 && b.y <= ref && b.y > best) { best = b.y; hit = b; } }
+  for (const m of I.mv) if (Math.abs(x - m.x) < m.hw && Math.abs(z - m.z) < m.hw && m.y <= ref && m.y > best) { best = m.y; hit = m; }
+  if (best > -1e8) { FAC.hit = hit; return best; }
+  for (const r of I.lava) if (x > r[0] && x < r[2] && z > r[1] && z < r[3]) { FAC.hit = 'lava'; return I.Y - 1.6; }
+  FAC.hit = null; return I.Y;
+}
+{ const _gy = groundY; groundY = function (x, z) { const I = FAC.cur; if (I && x > I.x0 && x < I.x1 && z > I.z0 && z < I.z1) return facFloorAt(I, x, z); return _gy(x, z); }; }
+// patrols never spawn in here, and the hall belongs to the area of its factory
+{ const _z = zoneOf; zoneOf = function (x, z) { const I = FAC.list.find(I => x > I.x0 && x < I.x1 && z > I.z0 && z < I.z1); return I ? _z(I.site.x, I.site.z) : _z(x, z); };
+  const _s = spotAround; spotAround = function () { const f = _s.apply(this, arguments); if (f && f.x > FAC.box[0] && f.x < FAC.box[2] && f.z > FAC.box[1] && f.z < FAC.box[3]) return null; return f; }; }
+
+// ---------- going in and out ----------
+function facGo(I, x, z, y, yaw, msg) {
+  if (FAC.busy) return; FAC.busy = true; fadeOut(); SFX.play('whoosh');
+  setTimeout(() => { FAC.busy = false; FAC.cur = I; CAVE_IN = null; P.x = x; P.z = z; P.y = y; P.vy = 0; P.air = false; P.swim = false; P.dive = 0; P.stun = 0; P.kx = P.kz = 0; P.yaw = yaw; cam.yaw = yaw + Math.PI; if (I) { I.cp = null; facMove(I, G.time); } if (msg) toast(msg[0], msg[1]); fadeIn(); }, 420);
+}
+function facEnter(I) {
+  const [x, z, h, yaw] = I.entry, msg = I.k === 'gun' ? [ST('Al final de la línea hay un arma muy fuerte. ¡Cuidado con las prensas, las pinzas y el metal caliente!', 'Ở cuối dây chuyền có một khẩu súng rất mạnh. Cẩn thận máy dập, cái kẹp và kim loại nóng!'), 'At the end of the line is a very powerful gun. Watch out for the presses, the clamps and the hot metal!']
+    : I.k === 'forge' ? [ST('Es la forja. Hay cuatro piezas de armadura muy fuerte en lugares difíciles.', 'Đây là lò rèn. Có bốn món áo giáp rất mạnh ở những chỗ khó.'), 'This is the forge. Four pieces of very strong armour are in hard places.']
+    : [ST('Las máquinas trabajan. ¡Salta a un cubo!', 'Máy đang chạy. Nhảy vào một cái xô!'), 'The machines are working. Jump into a bucket!'];
+  facGo(I, I.ox + x, I.oz + z, I.Y + h, yaw, msg);
+}
+function facLeave(I) { const o = I.site.door.out; facGo(null, o.x, o.z, groundY(o.x, o.z) - 0 , o.yaw); setTimeout(() => { P.y = groundY(P.x, P.z); }, 460); }
+EXTRA_IA.push(add => {
+  if (P.veh) return; const I = FAC.cur;
+  if (I) { for (const e of I.exits) if (Math.abs(P.y - e.y) < 2) add('x', e.x, e.z, 3.2, ST('Salir de la fábrica', 'Ra khỏi nhà máy'), 'Leave the factory', () => facLeave(I), true, 2); return; }
+  for (const J of FAC.list) { const d = J.site.door; if (d && Math.abs(d.x - P.x) < 6 && Math.abs(d.z - P.z) < 6) add('x', d.x, d.z, 3, J.k === 'gun' ? ST('Entrar en la fábrica de armas', 'Vào xưởng vũ khí') : J.k === 'forge' ? ST('Entrar en la forja', 'Vào lò rèn') : ST('Entrar en la fábrica', 'Vào nhà máy'), J.k === 'gun' ? 'Go into the gun factory' : J.k === 'forge' ? 'Go into the forge' : 'Go into the factory', () => facEnter(J), true, 0.8); }
+});
+
+// ---------- the machines move ----------
+const _flp = { x: 0, z: 0, yaw: 0 };
+function facLinePos(L, s) { s = ((s % L.len) + L.len) % L.len; for (const g of L.seg) { if (s <= g.l) { const f = s / g.l; _flp.x = g.ax + (g.bx - g.ax) * f; _flp.z = g.az + (g.bz - g.az) * f; _flp.yaw = g.yaw; return _flp; } s -= g.l; } return _flp; }
+function facMove(I, t) {
+  for (const L of I.lines) L.b.forEach((b, k) => { const p = facLinePos(L, t * L.v + k * L.len / L.n); b.dx = b.init ? p.x - b.x : 0; b.dz = b.init ? p.z - b.z : 0; b.x = p.x; b.z = p.z; b.yaw = p.yaw; b.init = true; });
+  for (const m of I.mv) { const s = Math.sin(t * TAU / m.per + m.ph) * m.amp, ox = m.x, oz = m.z; if (m.axis === 'x') m.x = m.cx + s; else m.z = m.cz + s; m.dx = m.x - ox; m.dz = m.z - oz; }
+}
+const facPh = (h, t) => (((t / h.per + h.ph) % 1) + 1) % 1;
+// press head height above its base: waits up, slams down, stays, rises
+function facPressH(p) { return p < 0.55 ? 3.4 : p < 0.62 ? 3.4 - (p - 0.55) / 0.07 * 3.2 : p < 0.78 ? 0.2 : 0.2 + (p - 0.78) / 0.22 * 3.2; }
+function facClampO(h, p) { return p < 0.5 ? h.open : p < 0.6 ? h.open - (p - 0.5) / 0.1 * (h.open - 0.15) : p < 0.74 ? 0.15 : 0.15 + (p - 0.74) / 0.26 * (h.open - 0.15); }
+function facTilt(p) { return p < 0.35 ? 0 : p < 0.5 ? (p - 0.35) / 0.15 : p < 0.9 ? 1 : 1 - (p - 0.9) / 0.1; }
+function facHurt(I, h, vi, en) {
+  FAC.hitT = G.time + 1.1; SFX.play('crash'); sparks(P.x, P.y + 1, P.z, 10); knockPlayer(h.kx || 0, h.kz || 0, 4, h.dmg);
+  if (G.time - (I.tT || -9) > 4) { I.tT = G.time; toast(vi, en, 'danger'); }
+}
+function facBack(I, burn) {
+  if (I.back) return; I.back = true; if (burn) { damagePlayer(15); SFX.play('splash'); sparks(P.x, I.Y, P.z, 16, [255, 160, 60]); if (G.time - (I.tB || -9) > 6) { I.tB = G.time; toast(ST('¡Ay! ¡Metal caliente! Vuelves atrás.', 'Ối! Kim loại nóng! Bạn quay lại.'), 'Ouch! Molten metal! Back you go.', 'danger'); } }
+  fadeOut(); setTimeout(() => { const c = I.cp || { x: I.ox + I.entry[0], z: I.oz + I.entry[1], y: I.Y + I.entry[2] }; P.x = c.x; P.z = c.z; P.y = c.y; P.vy = 0; P.stun = 0; P.kx = P.kz = 0; P.air = false; I.back = false; fadeIn(); }, 320);
+}
+function facTake(I, z) {
+  if (z.k === 'bag') { const f = 'fc_' + I.i + '_' + z.id; if (G.flags[f]) return; G.flags[f] = 1; addCoins(15); toast(ST('¡Una bolsa de monedas! +15 monedas.', 'Một túi tiền! +15 đồng.'), 'A bag of coins! +15 coins.'); saveGame(); return; }
+  if (z.k === 'gun') { if (G.time - (z.t || -99) < 20) return; z.t = G.time; const had = inv.has('trueno'); inv.add('trueno', AMMO_PACK.trueno); inv.pri = 'trueno'; SFX.play('ok');
+    if (!had) openOv(`<div class="card story"><div class="eyebrow">${L('Gun factory', ST('La fábrica de armas', 'Xưởng vũ khí'))}</div><p>${glossHTML(ST('¡El cañón del trueno! Es el arma más fuerte. Mantén □ para disparar.', 'Pháo sấm sét! Đây là vũ khí mạnh nhất. Giữ □ để bắn.'))}</p><p class="en">The Thunder Cannon! It is the strongest weapon. Hold □ to fire.</p><div class="row"><button class="btn pri" id="facOk">OK</button></div></div>`), wireTrans(ov), $('#facOk').onclick = () => closeOv(), Speech.say(ST('¡El cañón del trueno! Es el arma más fuerte.', 'Pháo sấm sét! Đây là vũ khí mạnh nhất.'), 3);
+    else toast(ST('Más balas para el cañón del trueno.', 'Thêm đạn cho pháo sấm sét.'), 'More ammo for the Thunder Cannon.');
+    G.flags.facGun = 1; saveGame(); return; }
+  const a = G.flags.facArm = G.flags.facArm || {}; if (a[z.k]) return; a[z.k] = 1; const n = facArmN(), A = FAC_ARM[z.k], nm = ST(A[0], A[1]); SFX.play('ok'); P.hp = Math.min(hpMax(), P.hp + 25);
+  openOv(`<div class="card story"><div class="eyebrow">${L('The forge', ST('La forja', 'Lò rèn'))} · ${n}/4</div><p>${glossHTML(ST(`¡${nm}! Es muy fuerte. Ahora el daño es menor.`, `${nm}! Rất chắc. Bây giờ bạn bị thương ít hơn.`))}</p><p class="en">${esc(A[2])}! It is very strong. You take less damage now (${Math.round(18 * n)}% less with ${n} of the 4 pieces).</p><div class="row"><button class="btn pri" id="facOk">OK</button></div></div>`); wireTrans(ov); $('#facOk').onclick = () => closeOv(); Speech.say(ST(`¡${nm}!`, `${nm}!`), 3);
+  saveGame();
+}
+function facHazards(I) {
+  const t = G.time, px = P.x, pz = P.z, py = P.y;
+  if (py < I.Y - 0.9) { facBack(I, FAC.hit === 'lava' || I.lava.some(r => px > r[0] && px < r[2] && pz > r[1] && pz < r[3])); return; }
+  if (P.stun <= 0 && !G.ov) { facFloorAt(I, px, pz); const on = FAC.hit; if (on && on.cp && !P.air) I.cp = on.cp; }
+  if (t > FAC.hitT && !G.ov && !I.back) for (const h of I.hz) {
+    if (h.k === 'press') { if (Math.abs(px - h.x) > h.hw + 0.3 || Math.abs(pz - h.z) > h.hd + 0.3) continue; const yb = h.y + facPressH(facPh(h, t)); if (py < yb && py + 1.5 > yb) { facHurt(I, h, ST('¡La prensa te golpea!', 'Máy dập đập trúng bạn!'), 'The press hits you!'); break; } }
+    else if (h.k === 'clamp') { const o = facClampO(h, facPh(h, t)); if (o < 0.8 && Math.abs(px - h.x) < h.len / 2 + 0.3 && Math.abs(pz - h.z) < o + 0.35 && py > h.y - 0.5 && py < h.y + 1.7) { facHurt(I, h, ST('¡La pinza te aprieta!', 'Cái kẹp kẹp bạn!'), 'The clamp catches you!'); break; } }
+    else if (h.k === 'pour') { const p = facPh(h, t); if (p > 0.5 && p < 0.9 && Math.hypot(px - h.x, pz - h.z) < h.r && py < h.y + 5) { facHurt(I, h, ST('¡El metal caliente te quema!', 'Kim loại nóng làm bạn bỏng!'), 'The hot metal burns you!'); break; } }
+    else if (h.k === 'sweep') { const hx = (h.x0 + h.x1) / 2 + Math.sin(t * TAU / h.per) * (h.x1 - h.x0) / 2; if (Math.abs(pz - h.z) < 1.2 && Math.abs(py - h.y) < 0.3 && !G.flags.facHookTip) { G.flags.facHookTip = 1; toast(ST('Agáchate para pasar bajo el gancho.', 'Cúi xuống để đi qua dưới cái móc.'), 'Crouch to get under the hook.'); } if (P.stance === 'stand' && Math.abs(px - hx) < 0.95 && Math.abs(pz - h.z) < 0.95 && py > h.y - 0.5 && py < h.y + 1.8) { const s = pz >= h.z ? 1 : -1; facHurt(I, { kx: 0, kz: s, dmg: h.dmg }, ST('¡El gancho te empuja!', 'Cái móc đẩy bạn!'), 'The hook knocks you!'); break; } }
+  }
+  for (const z of I.prizes) if (Math.abs(px - z.x) < 1.2 && Math.abs(pz - z.z) < 1.2 && Math.abs(py - z.y) < 1.4 && !G.ov) facTake(I, z);
+}
+const _facM = m4();
+function facDraw(I) {
+  const t = G.time, D = (k, x, y, z, ry = 0, rx = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { m4trs(_facM, x, y, z, ry, rx, rz, sx, sy, sz); R.draw(propMesh(k), MAT.prop, _facM.slice()); };
+  for (const L of I.lines) for (const b of L.b) D('facBucket', b.x, b.y, b.z, b.yaw + Math.PI / 2);
+  for (const m of I.mv) D('facPlate', m.x, m.y, m.z);
+  for (const B of I.belts) {
+    const s = Math.abs(B.v), sg = Math.sign(B.v), o = (t * s) % 1, a = sg > 0 ? B.a0 - 1 + o : B.a0 - o;
+    m4trs(_facM, B.alongX ? a : B.c, B.y, B.alongX ? B.c : a, B.alongX ? Math.PI / 2 : 0); R.draw(B.mesh, MAT.prop, _facM.slice());
+    if (B.cargo) { const k = B.cargo === 'ingot' ? 'facIngot' : B.cargo === 'crate' ? 'facCrate' : 'facPart'; for (let u = (t * s) % B.gap; u < B.L - 0.6; u += B.gap) { const p = sg > 0 ? B.a0 + u : B.a1 - u; D(k, B.alongX ? p : B.c, B.y, B.alongX ? B.c : p, B.alongX ? 0 : Math.PI / 2); } }
+  }
+  for (const h of I.hz) {
+    const p = h.per ? facPh(h, t) : 0;
+    if (h.k === 'press') { const hh = facPressH(p); D('facPress', h.x, h.y + hh, h.z); if (p > 0.42 && p < 0.62) sprite(true, 'glow', h.x, h.y + 6.7, h.z + 2.5, 0.9, 255, 40, 30, 0.9); if (p > 0.62 && p < 0.64) sparks(h.x + rand(-1, 1), h.y + 0.3, h.z + rand(-1.4, 1.4), 2); }
+    else if (h.k === 'clamp') { const o = facClampO(h, p); D('facJaw', h.x, h.y, h.z - o - 0.5, 0); D('facJaw', h.x, h.y, h.z + o + 0.5, Math.PI); if (p > 0.38 && p < 0.6) sprite(true, 'glow', h.x, h.y + 2.4, h.z - h.open - 1.5, 0.8, 255, 40, 30, 0.9); }
+    else if (h.k === 'pour') { const k = facTilt(p), ly = h.y + 6; D('facLadle', h.x - 1.1, ly, h.z, 0, 0, -k * 1.1); if (p > 0.5 && p < 0.9) { const top = ly + 0.1; D('facStream', h.x, top, h.z, 0, 0, 0, 1, top - h.y + 0.4, 1); sprite(true, 'glow', h.x, h.y + 0.3, h.z, 2.2, 255, 150, 40, 0.8); if (Math.random() < 0.3) sparks(h.x, h.y + 0.2, h.z, 2, [255, 170, 60]); } else if (p > 0.4 && p < 0.5) sprite(true, 'glow', h.x, ly + 0.4, h.z, 1.2, 255, 120, 30, 0.7); }
+    else if (h.k === 'sweep') { const hx = (h.x0 + h.x1) / 2 + Math.sin(t * TAU / h.per) * (h.x1 - h.x0) / 2; D('facHook', hx, h.y + 0.6, h.z); }
+  }
+  for (const z of I.prizes) {
+    const done = z.k === 'bag' ? G.flags['fc_' + I.i + '_' + z.id] : FAC_ARM[z.k] ? G.flags.facArm && G.flags.facArm[z.k] : false; if (done) continue;
+    D(FAC_PRIZE_MESH[z.k], z.x, z.y + 0.35 + Math.sin(t * 2) * 0.12, z.z, t * 1.4, 0, 0, z.k === 'bag' ? 1.4 : 1.9); sprite(true, 'glow', z.x, z.y + 0.9, z.z, 2.2, 255, 220, 120, 0.45 + 0.15 * Math.sin(t * 3));
+  }
+  for (const q of I.glow) sprite(true, 'glow', q[0], q[1], q[2], q[3], 255, 110, 30, 0.28 + 0.1 * Math.sin(t * 1.7 + q[4]));
+}
+{ const _up = updatePlayer; updatePlayer = function (dt) {
+    const I = FAC.cur; if (!I) return _up(dt);
+    if (P.veh || Math.abs(P.y - I.Y) > 60 || P.x < I.x0 - 4 || P.x > I.x1 + 4 || P.z < I.z0 - 4 || P.z > I.z1 + 4) { FAC.cur = null; return _up(dt); }
+    const h0 = facFloorAt(I, P.x, P.z), on = FAC.hit, grounded = !P.air && Math.abs(P.y - h0) < 0.2;
+    facMove(I, G.time);
+    if (grounded && on && typeof on === 'object' && dt > 0 && !P.tea && !I.back) {
+      if (on.bk || on.mv) { P.x += on.dx; P.z += on.dz; P.y = on.y; if (on.bk && !P.stun) { const dx = P.x - on.x, dz = P.z - on.z, d = Math.hypot(dx, dz); if (d > 0.72) { P.x = on.x + dx / d * 0.72; P.z = on.z + dz / d * 0.72; } } }
+      else if (on.belt) { P.x += on.belt[0] * dt; P.z += on.belt[1] * dt; }
+    }
+    _up(dt);
+    if (dt > 0) facHazards(I);
+    facDraw(I);
+  }; }
+// ===================== END OF THE FACTORIES =====================
 // ===================== MAIN LOOP =====================
 let last = performance.now(); const FOCUS = [0, 0, 0], PERF = { t: 0, n: 0, fps: 60, slowT: 0, good: 0, up: false, lock: false };
 function frame(t) {
