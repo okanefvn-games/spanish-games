@@ -20962,11 +20962,11 @@ buildHamlets = function () { _buildHamletsWJ.apply(this, arguments); plantWildJu
 
 // ---------- the creatures ----------
 const WILD_DEF = {
-  spider: { hp: 5, sp: 7, dmg: 9, r: 1.5, h: 1.8, cr: 0.7, aggro: 26, coins: 10, sc: 1.1, es: ['una araña gigante', 'arañas gigantes'], vi: ['một con nhện khổng lồ', 'nhện khổng lồ'], en: ['a giant spider', 'giant spiders'], f: 900 },
-  ape: { hp: 8, sp: 5.6, dmg: 13, r: 0.7, h: 2.4, cr: 0.5, aggro: 24, coins: 12, sc: 1.15, throws: true, es: ['un hombre mono', 'hombres mono'], vi: ['một người vượn', 'người vượn'], en: ['an ape man', 'ape men'], f: 140 },
+  spider: { hp: 5, sp: 5.4, dmg: 9, r: 1.5, h: 1.8, cr: 0.7, aggro: 26, coins: 10, sc: 1.1, es: ['una araña gigante', 'arañas gigantes'], vi: ['một con nhện khổng lồ', 'nhện khổng lồ'], en: ['a giant spider', 'giant spiders'], f: 900 },
+  ape: { hp: 8, sp: 4.6, dmg: 13, r: 0.7, h: 2.4, cr: 0.5, aggro: 24, coins: 12, sc: 1.15, throws: true, es: ['un hombre mono', 'hombres mono'], vi: ['một người vượn', 'người vượn'], en: ['an ape man', 'ape men'], f: 140 },
   snake: { hp: 10, sp: 4.2, dmg: 17, r: 1.2, h: 1.1, cr: 0.6, aggro: 16, coins: 14, sc: 1, segs: [2.4, 0, -2.4], es: ['una serpiente gigante', 'serpientes gigantes'], vi: ['một con trăn khổng lồ', 'trăn khổng lồ'], en: ['a giant snake', 'giant snakes'], f: 220 },
-  tiger: { hp: 9, sp: 8, dmg: 15, r: 1.1, h: 1.4, cr: 0.6, aggro: 30, coins: 14, sc: 1.1, es: ['un tigre', 'tigres'], vi: ['một con hổ', 'hổ'], en: ['a tiger', 'tigers'], f: 110 },
-  centi: { hp: 4, sp: 6, dmg: 8, r: 1.0, h: 0.8, cr: 0.5, aggro: 18, coins: 8, sc: 1, segs: [1.6, 0, -1.6], es: ['un ciempiés gigante', 'ciempiés gigantes'], vi: ['một con rết khổng lồ', 'rết khổng lồ'], en: ['a giant centipede', 'giant centipedes'], f: 600 }
+  tiger: { hp: 9, sp: 5.8, dmg: 15, r: 1.1, h: 1.4, cr: 0.6, aggro: 30, coins: 14, sc: 1.1, es: ['un tigre', 'tigres'], vi: ['một con hổ', 'hổ'], en: ['a tiger', 'tigers'], f: 110 },
+  centi: { hp: 4, sp: 5, dmg: 8, r: 1.0, h: 0.8, cr: 0.5, aggro: 18, coins: 8, sc: 1, segs: [1.6, 0, -1.6], es: ['un ciempiés gigante', 'ciempiés gigantes'], vi: ['một con rết khổng lồ', 'rết khổng lồ'], en: ['a giant centipede', 'giant centipedes'], f: 600 }
 };
 const WILD_KINDS = Object.keys(WILD_DEF);
 const WILD = { list: [], byId: new Map(), nid: 1, sendT: 0, popT: 0, cryT: {}, guestReady: false, err: 0, rocks: [] };
@@ -21044,7 +21044,8 @@ function wildThink(c, dt, tg) {
   const d = c.d; c.t += dt; c.cool -= dt; if (c.flinch > 0) c.flinch -= dt;
   const n = wildTarget(c, tg), home = c.home, far = Math.hypot((c.x - home.x) / (home.rx + 260), (c.z - home.z) / (home.rz + 260)) > 1;
   if (n && c.st !== 'chase' && n.d < d.aggro * (n.t.veh ? 0.5 : 1)) { c.st = 'chase'; wildGrowl(c); }
-  if (c.st === 'chase' && (!n || n.d > 70 || far)) { c.st = 'roam'; c.idle = 0; }
+  if (c.st === 'chase' && (!n || n.d > 50 || far))   // O (2026-12-16): every chaser is slower than a run (6.8 m/s), so you can get away
+  { c.st = 'roam'; c.idle = 0; }
   let sp = 0;
   if (c.st === 'chase' && n) {
     const T = n.t, dx = T.x - c.x, dz = T.z - c.z, l = n.d || 1; c.yaw = lerpAngle(c.yaw, Math.atan2(dx, dz), dt * 8);
@@ -22141,14 +22142,15 @@ const gjR = () => GJ_RNG(), gjRand = (a, b) => a + gjR() * (b - a), gjPick = a =
 function gjNearCanyon(x, z, pad) { for (const c of GJ_CANYONS) { if (x < c.bb[0] || x > c.bb[2] || z < c.bb[1] || z > c.bb[3]) continue; const o = gjLocate(c, x, z, {}); if (o.s > 60 && o.d < gjW(c, o.s) + pad) return o; if (Math.hypot(x - c.end[0], z - c.end[1]) < GJ_BOWL + 6) return o; } return null; }
 // a light jungle tree (a trunk and two or three blobs of leaves): cheap, so there can be thousands of them
 function gjTree(x, z, s) {
-  const y = groundY(x, z), g = wg('veg', x, z), h = gjRand(7, 15) * s, gr = gjPick(GREENS).map(v => v * gjRand(0.62, 0.9)), r = gjRand(3.8, 6.5) * s;
+  const y = groundY(x, z), g = wg('veg', x, z), h = gjRand(5, 12) * s, gr = gjPick(GREENS).map(v => v * gjRand(0.62, 0.9)), r = gjRand(4.8, 7.8) * s;
   g.aux = 0; g.color([98, 78, 56]); g.cyl(x, y - 0.3, z, 0.45 * s, 0.25 * s, h + 0.3, 5, 0);
-  g.aux = 60; g.color(gr); g.sph(x, y + h + r * 0.3, z, r, r * 0.7, r, 6, 3); g.color(gr.map(v => v * 1.12)); g.sph(x + r * 0.5, y + h + r * 0.75, z - r * 0.3, r * 0.7, r * 0.55, r * 0.7, 5, 3);
+  g.aux = 60; g.color(gr); g.sph(x, y + h + r * 0.3, z, r, r * 0.7, r, 5, 3); g.color(gr.map(v => v * 1.12)); g.sph(x + r * 0.5, y + h + r * 0.75, z - r * 0.3, r * 0.7, r * 0.55, r * 0.7, 5, 3);
   if (gjR() < 0.5) { g.color(gr.map(v => v * 0.88)); g.sph(x - r * 0.6, y + h - r * 0.1, z + r * 0.4, r * 0.75, r * 0.55, r * 0.75, 5, 3); }
   if (s > 1.1) addCircle(x, z, 0.35 * s, y + h);
 }
 function gjBush(x, z, s) { const y = groundY(x, z), g = wg('veg', x, z), gr = gjPick(GREENS).map(v => v * gjRand(0.7, 0.95)); g.aux = 40; g.color(gr); g.sph(x, y + 0.7 * s, z, 2.6 * s, 1.6 * s, 2.6 * s, 6, 3); }
 GJ.trees = 0;
+const GJ_PLANT_TRIES = 34000;   // O (2026-12-16): as thick as the other jungles
 function plantGreatJungle() {
   const t0 = performance.now();
   if (MAT && MAT.veg && !MAT.veg2) MAT.veg2 = MAT.veg;
@@ -22157,13 +22159,21 @@ function plantGreatJungle() {
     const kinds = ['banana', 'bamboo', 'round', 'palm', 'banyan', 'bamboo', 'banana', 'round'];
     const [X0, Z0] = [-7790, -1770], [X1, Z1] = [-3620, 1540];
     let big = 0, light = 0, bush = 0;
-    for (let t = 0; t < 14000; t++) {
+    for (let t = 0; t < GJ_PLANT_TRIES; t++) {
       const x = X0 + gjR() * (X1 - X0), z = Z0 + gjR() * (Z1 - Z0), h = groundY(x, z), f = gjFloor(x, z), up = h - f;
       if (up > 60 || h > 150) continue; if (up > 25 && gjR() < (up - 25) / 40) continue;
       if (roadDist(x, z) < 7 || avoided(x, z, 3)) continue;
       const cn = gjNearCanyon(x, z, 3); if (cn && (cn.s > 150 || gjR() < 0.7)) continue;
       const r = gjR();
-      if (r < 0.12) { tree(gjPick(kinds), x, z, gjRand(0.9, 1.6)); big++; } else if (r < 0.78) { gjTree(x, z, gjRand(0.8, 1.35)); light++; } else { gjBush(x, z, gjRand(0.8, 1.5)); bush++; }
+      if (r < 0.3) { tree(gjPick(kinds), x, z, gjRand(0.9, 1.6)); big++; } else if (r < 0.62) { gjTree(x, z, gjRand(0.8, 1.35)); light++; } else { gjBush(x, z, gjRand(0.8, 1.5)); bush++; }
+    }
+    // undergrowth: cheap low clumps between the trees, so the floor is thick like the other jungles (O, 2026-12-16)
+    for (let t = 0; t < 22000; t++) {
+      const x = X0 + gjR() * (X1 - X0), z = Z0 + gjR() * (Z1 - Z0), h = groundY(x, z), up = h - gjFloor(x, z);
+      if (up > 30 || h > 150 || roadDist(x, z) < 5 || avoided(x, z, 2)) continue;
+      const cn = gjNearCanyon(x, z, 2); if (cn) continue;
+      const g = wg('veg', x, z), gr = gjPick(GREENS).map(v => v * gjRand(0.55, 0.85)), k = gjRand(0.8, 1.7); g.aux = 30; g.color(gr);
+      g.sph(x, h + 0.5 * k, z, 1.9 * k, 1.2 * k, 1.9 * k, 6, 3); if (gjR() < 0.4) g.sph(x + 1.6 * k, h + 0.35 * k, z - 0.8 * k, 1.3 * k, 0.9 * k, 1.3 * k, 5, 3); bush++;
     }
     // the temple valleys: a few trees clinging along the foot of the cliffs, never in the way of the traps
     for (const c of GJ_TEMPLES) for (let s = 160; s < c.L - GJ_BOWL; s += 9) { const sd = gjR() < 0.5 ? -1 : 1, o = {}; gjPt(c, s, sd * (gjW(c, s) - gjRand(1, 2.5)), o); if (c.traps.some(t => Math.abs(t.s - s) < t.l / 2 + 4)) continue; if (gjR() < 0.6) gjBush(o.x, o.z, gjRand(0.6, 1)); else gjTree(o.x, o.z, gjRand(0.6, 0.9)); light++; }
