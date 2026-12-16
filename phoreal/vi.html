@@ -21118,6 +21118,12 @@ const GJ_TEMPLES = [
 // the cave: up a short side valley off the southern valley, its mouth in the cliff at the end
 const GJ_CAVEV = { id: 'cave', pts: [[-4900, 900], [-4885, 1120], [-4790, 1290]], cave: true };
 for (const c of [...GJ_TEMPLES, GJ_CAVEV]) c.pts = c.pts.map(gjXZ);
+// O (2026-12-16): temples in the other jungles too, up canyons cut into the mountains round the old western jungle.
+// These are outside the Great Jungle's box: their floor starts at the old land's height where the canyon leaves the jungle.
+GJ_TEMPLES.push(
+  { id: 'mono', inner: true, es: 'Templo del Mono', vi: 'Đền Khỉ', en: 'Temple of the Monkey', pts: [[-2960, -1080], [-2850, -1130], [-2730, -1230], [-2600, -1290], [-2470, -1300]], coins: 300, w: 'shotgun', col: 0xb07a40 },
+  { id: 'lluvia', inner: true, es: 'Templo de la Lluvia', vi: 'Đền Mưa', en: 'Temple of the Rain', pts: [[-2400, -830], [-2390, -960], [-2340, -1090], [-2260, -1200], [-2170, -1260]], coins: 350, w: 'sniper', col: 0x6ab0e8 },
+  { id: 'aguila', inner: true, es: 'Templo del Águila', vi: 'Đền Đại Bàng', en: 'Temple of the Eagle', pts: [[-1930, -230], [-1830, -260], [-1760, -360], [-1730, -500], [-1760, -640]], coins: 300, w: 'ak47', col: 0xe0e0e0 });
 const GJ_BOWL = 46, GJ_TRAP_SEQ = ['pit', 'pit', 'pitH', 'chasm', 'pit', 'pitH', 'pit', 'chasm', 'pit', 'pitH', 'chasm'];
 const gjWall = e => e <= 0 ? 0 : 36 * sstep(0, 7, e) + 1.0 * e;
 function gjCanyonInit(c) {
@@ -21131,6 +21137,8 @@ function gjCanyonInit(c) {
 }
 for (const c of GJ_TEMPLES) gjCanyonInit(c); gjCanyonInit(GJ_CAVEV);
 const GJ_CANYONS = [...GJ_TEMPLES, GJ_CAVEV];
+// is (x, z) near a temple canyon? (the traps, doors and ropes only need checking there)
+function gjNear(x, z, m = 0) { for (const c of GJ_CANYONS) if (x > c.bb[0] - m && x < c.bb[2] + m && z > c.bb[1] - m && z < c.bb[3] + m) return true; return false; }
 const gjW = (c, s) => c.cave ? lerp(40, 22, sstep(0, 120, s)) : lerp(42, 13, sstep(0, 160, s));
 const gjFl = (c, s) => c.f0 + c.rise * sstep(0, 1, s / c.L);
 // where a point is along a valley: s (metres from the mouth), d (from the middle line), u (signed, to the right), and the nearest point
@@ -21158,18 +21166,21 @@ function gjCanyonH(x, z) {
 const gjFar = (x, z) => Math.max(Math.pow(380 / 55, 1.45) * 16 * (0.55 + fbm(x / 95 + 5, z / 95 + 1) * 1.05) + 44, 240 + fbm(x / 45 + 3, z / 45 + 8) * 120);
 { const T0 = terrainH0;
   terrainH0 = function (x, z) {
-    const B = GJ.box; if (x < B[0] || x > B[2] || z < B[1] || z > B[3]) return T0(x, z);
+    const B = GJ.box; if (x < B[0] || x > B[2] || z < B[1] || z > B[3]) {
+      if (!gjNear(x, z)) return T0(x, z);
+      if (!GJ.innerF0) { GJ.innerF0 = 1; for (const c of GJ_TEMPLES) if (c.inner) c.f0 = T0(c.pts[0][0], c.pts[0][1]) - 0.5; }
+      const h = T0(x, z), k = gjCanyonH(x, z); return k < h ? k : h; }
     if (!GJ.cap) gjBuildCap(T0); let c = gjCapAt(x, z);
     if (x < -3700) { const k = gjCanyonH(x, z); if (k < c) c = k; const v = c <= 240 ? c : Math.min(c, gjFar(x, z)); return x > -3760 ? lerp(Math.min(T0(x, z), c), v, sstep(-3700, -3760, x)) : v; }
     const h = T0(x, z); if (c >= h && x > -3560) return h;
     const k = gjCanyonH(x, z); if (k < c) c = k; return c < h ? c : h;
   }; }
 // land squares: the jungle valleys get the finer squares (the bare peaks stay coarse); the trap squares are finer still
-function gjSpecial(X0, Z0, lo, hi) { if (X0 + 192 < GJ.box[0] || X0 > -3560 || Z0 + 192 < GJ.box[1] || Z0 > GJ.box[3]) return 0; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) if (GJ_CANYON_CH.has(Math.floor(X0 / 96 + a) + '|' + Math.floor(Z0 / 96 + b))) return 1; return lo < 80 ? 1 : 0; }
+function gjSpecial(X0, Z0, lo, hi) { if (X0 > GJ.box[2]) { if (gjNear(X0, Z0) || gjNear(X0 + 192, Z0) || gjNear(X0, Z0 + 192) || gjNear(X0 + 192, Z0 + 192)) return 1; return 0; } if (X0 + 192 < GJ.box[0] || X0 > -3560 || Z0 + 192 < GJ.box[1] || Z0 > GJ.box[3]) return 0; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) if (GJ_CANYON_CH.has(Math.floor(X0 / 96 + a) + '|' + Math.floor(Z0 / 96 + b))) return 1; return lo < 80 ? 1 : 0; }
 // the land squares the temple valleys run through are drawn finer (4 m), so their cliffs stay sharp
 const GJ_CANYON_CH = new Set();
-for (const c of GJ_CANYONS) { for (const p of c.P) for (const [a, b] of [[-40, -40], [40, -40], [-40, 40], [40, 40], [0, 0]]) GJ_CANYON_CH.add(Math.floor((p[0] + a) / 96) + '|' + Math.floor((p[1] + b) / 96));
-  for (let a = -60; a <= 60; a += 30) for (let b = -60; b <= 60; b += 30) GJ_CANYON_CH.add(Math.floor((c.end[0] + a) / 96) + '|' + Math.floor((c.end[1] + b) / 96)); }
+for (const c of GJ_CANYONS) { const m = c.inner ? 110 : 40; for (const p of c.P) for (const [a, b] of [[-m, -m], [m, -m], [-m, m], [m, m], [0, 0], [-m, 0], [m, 0], [0, -m], [0, m]]) GJ_CANYON_CH.add(Math.floor((p[0] + a) / 96) + '|' + Math.floor((p[1] + b) / 96));
+  const me = c.inner ? 150 : 60; for (let a = -me; a <= me; a += 30) for (let b = -me; b <= me; b += 30) GJ_CANYON_CH.add(Math.floor((c.end[0] + a) / 96) + '|' + Math.floor((c.end[1] + b) / 96)); }
 const GJ_FINE = new Set();
 for (const c of GJ_TEMPLES) for (const t of c.traps) { const o = {}; gjPt(c, t.s, 0, o); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) GJ_FINE.add(Math.floor((o.x + a * 22) / 96) + '|' + Math.floor((o.z + b * 22) / 96)); }
 function gjPt(c, s, u, o) {   // the point s metres up a valley and u metres to the right of its middle line
@@ -21177,7 +21188,7 @@ function gjPt(c, s, u, o) {   // the point s metres up a valley and u metres to 
   const a = c.P[j - 1], b = c.P[j], t = (s - c.cum[j - 1]) / ((c.cum[j] - c.cum[j - 1]) || 1), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
   o.tx = dx / l; o.tz = dz / l; o.x = a[0] + dx * t - o.tz * u; o.z = a[1] + dz * t + o.tx * u; o.yaw = Math.atan2(o.tx, o.tz); return o;
 }
-{ const _tc = terrainChunk; terrainChunk = function (cx, cz, N, span = 96) { if (span === 96 && N === 16) { if (GJ_FINE.has(cx + '|' + cz)) N = 48; else if (GJ_CANYON_CH.has(cx + '|' + cz)) N = 24; else if (cx * 96 < -3800) N = 12; } return _tc.call(this, cx, cz, N, span); }; }
+{ const _tc = terrainChunk; terrainChunk = function (cx, cz, N, span = 96) { if (span === 96 && N === 16) { if (GJ_FINE.has(cx + '|' + cz)) N = 48; else if (GJ_CANYON_CH.has(cx + '|' + cz)) N = cx * 96 > GJ.box[2] ? 48 : 24; else if (cx * 96 < -3800) N = 12; } return _tc.call(this, cx, cz, N, span); }; }
 // ---------- dirt roads through the passes, and one along the eastern valley joining them ----------
 Object.assign(NODES, { GJN: GJ_PASSES[0][3], GJC: GJ_PASSES[1][3], GJS: GJ_PASSES[2][3], GJW: [gjX(-4620), -150] });
 { const even = P => { const out = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const n = Math.max(1, Math.round(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) / 14)); for (let k = 1; k <= n; k++) out.push([lerp(P[i][0], P[i + 1][0], k / n), lerp(P[i][1], P[i + 1][1], k / n)]); } return out.slice(1, -1); };
@@ -21228,6 +21239,31 @@ function plantGreatJungle() {
     for (const c of GJ_TEMPLES) for (let s = 160; s < c.L - GJ_BOWL; s += 9) { const sd = gjR() < 0.5 ? -1 : 1, o = {}; gjPt(c, s, sd * (gjW(c, s) - gjRand(1, 2.5)), o); if (c.traps.some(t => Math.abs(t.s - s) < t.l / 2 + 4)) continue; if (gjR() < 0.6) gjBush(o.x, o.z, gjRand(0.6, 1)); else gjTree(o.x, o.z, gjRand(0.6, 0.9)); light++; }
     GJ.trees = big + light; GJ.bush = bush; GJ.tPlant = performance.now() - t0;
   } finally { wg = _wg; }
+}
+// O (2026-12-16): the other jungles grow up the mountains round them, as thick as the Great Jungle
+const GJ_INNER_AREAS = [[-2400, -1180, 560, 330], [-1790, -470, 260, 420], [-2800, -640, 110, 320]];
+function plantInnerJungles() {
+  const _wg = wg; wg = (m, x, z) => _wg(m === 'veg' ? 'veg2' : m === 'cut' ? 'cut2' : m, x, z);
+  const kinds = ['banana', 'bamboo', 'round', 'palm', 'banyan', 'bamboo', 'banana', 'round'], terr = BASINS.find(b => b.k === 'terraces' || b.name === 'terraces');
+  const inBox = (b, x, z, m) => b && x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m;
+  let n = 0;
+  try {
+    for (const [cx, cz, rx, rz] of GJ_INNER_AREAS) {
+      const tries = Math.round(Math.PI * rx * rz / 1e6 * 5200);
+      for (let t = 0; t < tries; t++) {
+        const a = gjR() * TAU, r = Math.sqrt(gjR()), x = cx + Math.cos(a) * rx * r, z = cz + Math.sin(a) * rz * r;
+        const h = groundY(x, z); if (h > 270 || inWater(x, z) || roadDist(x, z) < 7 || avoided(x, z, 3)) continue;
+        if (inBox(typeof MP !== 'undefined' && MP.box, x, z, 30) || inBox(typeof DAM !== 'undefined' && DAM.box, x, z, 30)) continue;
+        if (terr && Math.hypot((x - terr.x) / (terr.rx + 30), (z - terr.z) / (terr.rz + 30)) < 1) continue;
+        if (h < 30 && !(typeof inWildJungle === 'function' && inWildJungle(x, z))) continue;   // low farmland round the edge stays open
+        const cn = gjNearCanyon(x, z, 3); if (cn && (cn.s > 150 || gjR() < 0.7)) continue;
+        const q = gjR();
+        if (q < 0.3) tree(gjPick(kinds), x, z, gjRand(0.9, 1.6)); else if (q < 0.62) gjTree(x, z, gjRand(0.8, 1.35)); else gjBush(x, z, gjRand(0.8, 1.5)); n++;
+      }
+    }
+  } finally { wg = _wg; }
+  GJ.innerPlants = n;
+  for (const [cx, cz, rx, rz] of GJ_INNER_AREAS) WILD_ZONES.push({ k: 'gji' + cx, x: cx, z: cz, rx, rz, n: Math.max(2, Math.round(rx * rz / 40000)) });
 }
 // ---------- the lost temples ----------
 const GJ_DOOR = { w: 2.3, h: 5.6 };   // half width of the doorway; height of the stone slab
@@ -21328,7 +21364,7 @@ buildHamlets = function () {
   _buildHamletsGJ.apply(this, arguments);
   try {
     for (const c of GJ_TEMPLES) { gjTempleSite(c); gjTempleBuild(c); gjTrapsBuild(c); }
-    gjStonesBuild(); plantGreatJungle();
+    gjStonesBuild(); plantGreatJungle(); plantInnerJungles();
     LAND.push({ x: gjX(-5300), z: 430, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: gjX(-6300), z: -760, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: gjX(-4620), z: -150, vi: ST('Campamento de la selva', 'Trại trong rừng'), en: 'Jungle camp' });
     gjCamp();
     // wild creatures all over the new valleys
@@ -21622,7 +21658,14 @@ vang|to echo, to ring out|tiếng kêu to và đi xa
 tảng|block, slab|miếng lớn
 tảng đá|boulder, stone slab|miếng đá lớn
 vực|chasm|chỗ rất sâu
-đu|to swing|đi qua đi lại trên dây`;
+đu|to swing|đi qua đi lại trên dây
+águila|eagle|Un pájaro muy grande que caza.
+lluvia|rain|Agua que cae de las nubes.
+mono|monkey|Un animal que sube a los árboles.
+đại bàng|eagle|con chim rất lớn, biết săn mồi
+bàng|(in đại bàng) eagle|con chim rất lớn
+khỉ|monkey|con vật leo cây giỏi
+mưa|rain|nước rơi từ mây`;
 GJ_DEFS.trim().split('\n').forEach(l => { const [w, e, v] = l.split('|'); if (!w || !e) return; const k = w.normalize('NFC').toLowerCase(); if (!DICT[k]) DICT[k] = { w, en: e, vi: v || '' }; else if (!DICT[k].vi && v) DICT[k].vi = v; });
 // a riddle as a question for the question cards: the answer among three answers to other riddles
 function gjRiddleQ(i) {
@@ -21686,7 +21729,7 @@ const gjNoFly = (x, z) => { const c = gjCanyonAt(x, z, 25); return c && _gjl.s >
 const gjCovered = t => t.hid && !(t.brokeT > 0 && G.time - t.brokeT < 45);
 // standing on the leaves over a hidden pit (until they give way)
 { const G0 = groundY; groundY = function (x, z) {
-  const g = G0(x, z); if (x > -4300 || !GJ.pits) return g;
+  const g = G0(x, z); if (!GJ.pits || !gjNear(x, z)) return g;
   for (const t of GJ.pits) { if (Math.abs(x - t.x) > 30 || Math.abs(z - t.z) > 30 || !gjCovered(t)) continue; const dx = x - t.x, dz = z - t.z, a = dx * t.tx + dz * t.tz, b = dx * t.tz - dz * t.tx; if (Math.abs(a) < t.l / 2 + 0.3 && Math.abs(b) < t.w + 3) return Math.max(g, t.y); }
   return g; }; }
 function gjBack(c, t, sgn, msg) {
@@ -21743,7 +21786,7 @@ function gjSwing(dt) {
     if (P.ropeFly && P.air && dt > 0 && !P.veh) { _vp.x = P.x + P.ropeFly.vx * dt; _vp.z = P.z + P.ropeFly.vz * dt; resolve(_vp, 0.34, P.y, 1.6); P.x = _vp.x; P.z = _vp.z; }
     const r = _up.apply(this, arguments);
     if (P.ropeFly && (!P.air || P.veh)) P.ropeFly = null;
-    if (G.mode === 'play' && dt > 0 && (P.x < -4250 || (P.veh && P.veh.x < -4250))) { gjTraps(dt); gjDoors(); }
+    if (G.mode === 'play' && dt > 0 && (gjNear(P.x, P.z) || (P.veh && gjNear(P.veh.x, P.veh.z)))) { gjTraps(dt); gjDoors(); }
     if (G.mode === 'play' && P.x < -3700 && !gjF().hi) { gjF().hi = 1; toast(ST('Bienvenido a la Gran Selva. Los templos perdidos están muy lejos, en el oeste, al final de valles estrechos.', 'Chào mừng đến Đại Ngàn. Các ngôi đền bị lãng quên ở rất xa về phía tây, cuối những thung lũng hẹp.'), 'Welcome to the Great Jungle. The lost temples are far away in the west, at the end of narrow valleys.'); }
     return r;
   }; }
@@ -21759,7 +21802,7 @@ function gjDoors() {
 { const _as = actionSq; actionSq = function () { if (P.rope) return; return _as.apply(this, arguments); }; }
 { const _bi = bestInteract; bestInteract = function (btn) { if (P.rope) return null; return _bi.apply(this, arguments); }; }
 EXTRA_IA.push(add => {
-  if (P.x < -3600 && !P.veh) {
+  if (!P.veh && gjNear(P.x, P.z)) {
     for (const c of GJ_TEMPLES) { if (Math.abs(P.x - c.qx) > 40 || Math.abs(P.z - c.qz) > 40) continue; const f = gjF();
       if (!f.open[c.id]) { add('x', c.stone.x, c.stone.z, 3.2, ST('Leer la piedra de los acertijos', 'Đọc bia câu đố'), 'Read the riddle stone (it opens the door)', () => gjDoorCard(c), true, 1); add('x', c.door.x, c.door.z, 3.2, ST('Leer la piedra de los acertijos', 'Đọc bia câu đố'), 'The door is shut: read the riddle stone beside it', () => gjDoorCard(c), true, 0.5); }
       else add('x', c.chest.x, c.chest.z, 3.2, f.loot[c.id] ? ST('Mirar el cofre', 'Xem rương') : ST('Abrir el cofre del tesoro', 'Mở rương kho báu'), f.loot[c.id] ? 'Look in the chest' : 'Open the treasure chest', () => gjChest(c), true, 2); }
@@ -21783,7 +21826,7 @@ function gjDraw(mesh, x, y, z, yaw, pitch = 0, sy = 1) { m4trs(_gjM, x, y, z, ya
 function gjUpdate(dt) {
   if (G.mode !== 'play' || !GJ.ropes) return; gjMeshes(); gjRopesStep(dt);
   const cx = cam.x, cz = cam.z, f = gjF(), o = {};
-  if (cx < -4250) {
+  if (gjNear(cx, cz, 100)) {
     for (const t of GJ.ropes) { const r = t.rope; if (Math.abs(r.px - cx) > 160 || Math.abs(r.pz - cz) > 160) continue; gjRopeEnd(r, o); gjDraw(GJ_ROPE_MESH, r.px, r.py, r.pz, Math.atan2(r.fx, r.fz), -r.th, r.L); gjDraw(GJ_KNOT, o.x, o.y + 0.15, o.z, Math.atan2(r.fx, r.fz), -r.th); }
     for (const t of GJ.pits) if (gjCovered(t) && Math.abs(t.x - cx) < 140 && Math.abs(t.z - cz) < 140) { m4trs(_gjM, t.x, t.y + 0.04, t.z, t.yaw, 0, 0, (t.w + 3) * 2, 1, t.l + 1.2); R.draw(gjCoverMesh(), MAT.prop, _gjM.slice()); }
     for (const c of GJ_TEMPLES) {
