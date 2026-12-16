@@ -4497,7 +4497,7 @@ function propMesh(k) { if (PMESH[k]) return PMESH[k]; const g = new Geo(); g.til
 const SEA = -0.9;
 const RIVER = [[-1236, 132], [-1130, 112], [-1010, 90], [-890, 70], [-770, 54], [-640, 30], [-460, 40], [-330, 50], [-230, 72], [-120, 88], [0, 96], [110, 92], [200, 106], [300, 124], [460, 136]];
 // the world reaches west to the mountains: Bến Mây by the sea in the east, then the plain, then the high range
-const WORLD = { x0: -8000, x1: 1450, z0: -2000, z1: 1750 };
+const WORLD = { x0: -5900, x1: 1450, z0: -2000, z1: 1750 };
 // the old western edge of the map (Dec 2026 the world grew west into the Great Jungle; things placed before then keep using this)
 const WX0 = -3600;
 // four regions beyond the mountains, each reached by a pass: the land inside a basin is levelled to its height,
@@ -4717,7 +4717,7 @@ function nearestRoad(x, z, maxD = 1e9) {
   return best;
 }
 // rough distance to the nearest road, from a grid filled in once (used to paint dirt verges and to keep trees off roads)
-const RD = { nx: 1615, nz: 650, minx: -8110, minz: -2080, cs: 6, d: null };
+const RD = { nx: 1255, nz: 650, minx: -5950, minz: -2080, cs: 6, d: null };
 function buildRoadDist() {
   const nx = RD.nx, nz = RD.nz, D = RD.d = new Float32Array(nx * nz).fill(99);
   for (const e of EDGES) for (let j = 1; j < e.pts.length; j++) {
@@ -4828,7 +4828,7 @@ function terrainGroup(cell) {
 function buildTerrain0() {
   // land in 96 m squares; out in the high mountains, where nobody drives, four of them are drawn as one coarser square
   const col = [0, 0, 0, 0], tiles = [];
-  for (let sz = -11; sz < 10; sz++) for (let sx = -42; sx < 9; sx++) {
+  for (let sz = -11; sz < 10; sz++) for (let sx = -31; sx < 9; sx++) {
     const X0 = sx * 192, Z0 = sz * 192; let lo = 1e9, hi = -1e9, road = 1e9, special = false;
     for (let j = 0; j <= 6; j++) for (let i = 0; i <= 6; i++) { const x = X0 + i * 32, z = Z0 + j * 32, h = terrainH(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); road = Math.min(road, roadDist(x, z)); if (basinAt(x, z)) special = true; }
     for (const p of PASSES) if (X0 < p.x1 && X0 + 192 > p.x0 && Z0 < p.z1 && Z0 + 192 > p.z0) special = true;
@@ -4886,7 +4886,7 @@ function buildBackdrop() {
   for (const [x, z, r, h] of [[430, -120, 26, 54], [470, 40, 34, 78], [520, -260, 30, 66], [410, 210, 22, 44]]) { karst(x, z, r, h); addCircle(x, z, r * 0.7); }
   R.addStatic(g.mesh(), MAT.veg, 1e9, false);
   // the far mountains beyond the edge of the land (the box is exactly the land squares of buildTerrain0, so this sheet never covers land you can reach): high in the west, lower to the north and south, seen through the haze
-  const S = 96, TX0 = -8064, TX1 = 1728, TZ0 = -2112, TZ1 = 1920, uv = DYN.t.white, uu = (uv[0] + uv[2]) / 2, vv = (uv[1] + uv[3]) / 2, col = [0, 0, 0, 0];
+  const S = 96, TX0 = -5952, TX1 = 1728, TZ0 = -2112, TZ1 = 1920, uv = DYN.t.white, uu = (uv[0] + uv[2]) / 2, vv = (uv[1] + uv[3]) / 2, col = [0, 0, 0, 0];
   const farH = (x, z) => { const west = sstep(-2600, -3300, x), n = fbm(x / 260 + 4, z / 260 + 2), n2 = fbm(x / 90 + 1, z / 90 + 7); return (60 + 140 * n + 30 * n2) * (1 - west) + (230 + 330 * n + 70 * n2) * west; };
   const H = (x, z) => { const bx = clamp(x, TX0, TX1), bz = clamp(z, TZ0, TZ1), d = Math.hypot(x - bx, z - bz); return d < 1 ? terrainH(x, z) : lerp(terrainH(bx, bz), farH(x, z), sstep(0, 500, d)); };
   const parts = new Map();
@@ -21044,9 +21044,9 @@ EXTRA_IA.push(add => {
 // A temple door opens when you solve three riddles in the language you are learning; inside is treasure: gold,
 // armour, a weapon and magic potions. Every other temple has a riddle stone too: two riddles give you 1 to 3 potions.
 // The land is only ever lowered here (min of the old land and the new valleys), and the old world is unchanged.
-const GJ = { box: [-8064, -2000, -3250, 1750], cs: 8, cap: null, F0: null };
+const GJ = { box: [-5952, -2000, -3250, 1750], cs: 8, cap: null, F0: null };
 // the valley floor: about 36 m by the passes, rising slowly to about 60 m in the far west, with soft humps
-const gjFloor = (x, z) => 36 + Math.max(0, -3700 - x) * 0.0055 + (fbm(x / 95 + 21, z / 95 + 4) - 0.5) * 9 + (fbm(x / 31 + 2, z / 31 + 9) - 0.5) * 1.6;
+const gjFloor = (x, z) => 36 + Math.max(0, -3700 - x) * 0.013 + (fbm(x / 95 + 21, z / 95 + 4) - 0.5) * 9 + (fbm(x / 31 + 2, z / 31 + 9) - 0.5) * 1.6;
 // the mountains between the valleys
 const gjMount = (x, z) => 175 + 190 * fbm(x / 330 + 13, z / 330 + 7) + 45 * fbm(x / 85 + 3, z / 85 + 1);
 // the wide valleys: [half width of the floor, points]. Passes: [ring road node, points]; their floor climbs from the road to the jungle.
@@ -21058,8 +21058,12 @@ const GJ_VALLEYS = [
   [125, [[-5550, -310], [-5700, -750], [-5600, -1300]]],
   [135, [[-5050, -30], [-5000, 400], [-5100, 950]]],
   [125, [[-6600, -150], [-6700, 300], [-6600, 950]]],
-  [115, [[-7000, -1350], [-7150, -800], [-7100, -250]]],
   [250, [[-5300, 430]]], [210, [[-6300, -760]]], [175, [[-4600, -620]]], [190, [[-6150, 330]]]];
+// O (2026-12-16): the jungle is a third of the size it first was. The layout below was drawn for a jungle reaching x -7600;
+// it is squeezed east towards the passes (x * 0.42 west of -3960) and every valley is half as wide, so the temples are
+// still at the far ends, about 1.2 km from the passes.
+const GJ_K = 0.42, gjX = x => x < -3960 ? -3960 + (x + 3960) * GJ_K : x, gjXZ = p => [gjX(p[0]), p[1]];
+for (const v of GJ_VALLEYS) { v[0] = Math.round(v[0] * 0.5); v[1] = v[1].map(gjXZ); }
 const GJ_PASSES = [
   ['RW1', 'GJN', [[-3450, -905], [-3600, -930], [-3760, -960]], [-3960, -985]],
   ['RW2', 'GJC', [[-3420, -268], [-3600, -252], [-3800, -240]], [-3990, -235]],
@@ -21113,6 +21117,7 @@ const GJ_TEMPLES = [
   { id: 'serp', es: 'Templo de la Serpiente', vi: 'Đền Rắn Thần', en: 'Temple of the Serpent', pts: [[-5700, -1280], [-5705, -1480], [-5700, -1690]], coins: 350, w: 'deagle', col: 0x5ad06a }];
 // the cave: up a short side valley off the southern valley, its mouth in the cliff at the end
 const GJ_CAVEV = { id: 'cave', pts: [[-4900, 900], [-4885, 1120], [-4790, 1290]], cave: true };
+for (const c of [...GJ_TEMPLES, GJ_CAVEV]) c.pts = c.pts.map(gjXZ);
 const GJ_BOWL = 46, GJ_TRAP_SEQ = ['pit', 'pit', 'pitH', 'chasm', 'pit', 'pitH', 'pit', 'chasm', 'pit', 'pitH', 'chasm'];
 const gjWall = e => e <= 0 ? 0 : 36 * sstep(0, 7, e) + 1.0 * e;
 function gjCanyonInit(c) {
@@ -21174,12 +21179,12 @@ function gjPt(c, s, u, o) {   // the point s metres up a valley and u metres to 
 }
 { const _tc = terrainChunk; terrainChunk = function (cx, cz, N, span = 96) { if (span === 96 && N === 16) { if (GJ_FINE.has(cx + '|' + cz)) N = 48; else if (GJ_CANYON_CH.has(cx + '|' + cz)) N = 24; else if (cx * 96 < -3800) N = 12; } return _tc.call(this, cx, cz, N, span); }; }
 // ---------- dirt roads through the passes, and one along the eastern valley joining them ----------
-Object.assign(NODES, { GJN: GJ_PASSES[0][3], GJC: GJ_PASSES[1][3], GJS: GJ_PASSES[2][3], GJW: [-4620, -150] });
+Object.assign(NODES, { GJN: GJ_PASSES[0][3], GJC: GJ_PASSES[1][3], GJS: GJ_PASSES[2][3], GJW: [gjX(-4620), -150] });
 { const even = P => { const out = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const n = Math.max(1, Math.round(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) / 14)); for (let k = 1; k <= n; k++) out.push([lerp(P[i][0], P[i + 1][0], k / n), lerp(P[i][1], P[i + 1][1], k / n)]); } return out.slice(1, -1); };
   for (const [a, b, mid] of GJ_PASSES) EDGE_DEF.push([a, b, 'dirt', even([NODES[a], ...mid, NODES[b]])]);
-  EDGE_DEF.push(['GJN', 'GJC', 'dirt', even([NODES.GJN, [-4060, -760], [-4090, -480], NODES.GJC])], ['GJC', 'GJS', 'dirt', even([NODES.GJC, [-4120, 0], [-4140, 230], NODES.GJS])],
-    ['GJC', 'GJW', 'dirt', even([NODES.GJC, [-4250, -215], [-4450, -165], NODES.GJW])]); }
-AVOID.push({ x0: -4660, z0: -190, x1: -4580, z1: -110 });
+  EDGE_DEF.push(['GJN', 'GJC', 'dirt', even([NODES.GJN, [gjX(-4060), -760], [gjX(-4090), -480], NODES.GJC])], ['GJC', 'GJS', 'dirt', even([NODES.GJC, [gjX(-4120), 0], [gjX(-4140), 230], NODES.GJS])],
+    ['GJC', 'GJW', 'dirt', even([NODES.GJC, [gjX(-4250), -215], [gjX(-4450), -165], NODES.GJW])]); }
+AVOID.push({ x0: gjX(-4620) - 40, z0: -190, x1: gjX(-4620) + 40, z1: -110 });
 // ---------- the jungle itself ----------
 const GJ_RNG = RNG(90917);
 const gjR = () => GJ_RNG(), gjRand = (a, b) => a + gjR() * (b - a), gjPick = a => a[Math.floor(gjR() * a.length)];
@@ -21201,7 +21206,7 @@ function plantGreatJungle() {
   const _wg = wg; wg = (m, x, z) => _wg(m === 'veg' ? 'veg2' : m === 'cut' ? 'cut2' : m, x, z); if (MAT && MAT.cut && !MAT.cut2) MAT.cut2 = MAT.cut; FARCULL.cut2 = 330;
   try {
     const kinds = ['banana', 'bamboo', 'round', 'palm', 'banyan', 'bamboo', 'banana', 'round'];
-    const [X0, Z0] = [-7790, -1770], [X1, Z1] = [-3620, 1540];
+    const [X0, Z0] = [-5560, -1770], [X1, Z1] = [-3620, 1540];
     let big = 0, light = 0, bush = 0;
     for (let t = 0; t < GJ_PLANT_TRIES; t++) {
       const x = X0 + gjR() * (X1 - X0), z = Z0 + gjR() * (Z1 - Z0), h = groundY(x, z), f = gjFloor(x, z), up = h - f;
@@ -21324,15 +21329,15 @@ buildHamlets = function () {
   try {
     for (const c of GJ_TEMPLES) { gjTempleSite(c); gjTempleBuild(c); gjTrapsBuild(c); }
     gjStonesBuild(); plantGreatJungle();
-    LAND.push({ x: -5300, z: 430, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: -6300, z: -760, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: -4620, z: -150, vi: ST('Campamento de la selva', 'Trại trong rừng'), en: 'Jungle camp' });
+    LAND.push({ x: gjX(-5300), z: 430, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: gjX(-6300), z: -760, vi: ST('La Gran Selva', 'Đại Ngàn'), en: 'The Great Jungle' }, { x: gjX(-4620), z: -150, vi: ST('Campamento de la selva', 'Trại trong rừng'), en: 'Jungle camp' });
     gjCamp();
     // wild creatures all over the new valleys
-    let n = 0; for (const [w, P] of GJ_VALLEYS) { const S = P.length > 1 ? gjSpline(P, 300).pts : P; for (const p of S) WILD_ZONES.push({ k: 'gj' + (n++), x: p[0], z: p[1], rx: w + 40, rz: w + 40, n: 2 }); }
+    let n = 0; for (const [w, P] of GJ_VALLEYS) { const S = P.length > 1 ? gjSpline(P, 300).pts : P; for (const p of S) WILD_ZONES.push({ k: 'gj' + (n++), x: p[0], z: p[1], rx: w + 30, rz: w + 30, n: 1 }); }
   } catch (e) { console.warn('great jungle', e); }
 };
 // a camp at the end of the road in: tents, a fire and a tea stall to rest at
 function gjCamp() {
-  const T = ATL.t, X = -4620, Z = -150, g = wg('atl', X, Z);
+  const T = ATL.t, X = gjX(-4620), Z = -150, g = wg('atl', X, Z);
   for (const [dx, dz, r, col] of [[-14, -8, 0.4, 0x4a6a3a], [-6, -16, -0.3, 0x8a6a3a], [10, -12, 0.9, 0x3a5a6a]]) { const x = X + dx, z = Z + dz, y = groundY(x, z); g.push(x, y, z, r); g.tile(T.white).color(col); g.push(0, 0, 0, 0, 0, 0.62); g.box(1.1, 0, 0, 2.6, 0.08, 4); g.pop(); g.push(0, 0, 0, 0, 0, -0.62); g.box(-1.1, 0, 0, 2.6, 0.08, 4); g.pop(); g.pop(); addBox(x, z, 1.6, 2, r, y + 2, y - 1); }
   { const y = groundY(X, Z); g.push(X, y, Z, 0); g.tile(T.stone).color(0x6a6258); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; g.sph(Math.sin(a) * 1.2, 0.1, Math.cos(a) * 1.2, 0.35, 0.25, 0.35, 5, 3); } g.tile(T.white).color(0x5a3a20); g.box(0, 0.15, 0, 1.6, 0.2, 0.25); g.box(0, 0.15, 0, 0.25, 0.2, 1.6); g.pop(); SMOKE.push({ x: X, y: y + 0.3, z: Z, k: 'chimney' }); }
   teaStall(X + 14, Z + 8, -0.8);
@@ -21340,7 +21345,7 @@ function gjCamp() {
 // ---------- the big map: the valleys of the Great Jungle in dark green, the mountains round them grey ----------
 let GJ_MAPC = null;
 function gjMapCanvas() {
-  if (GJ_MAPC) return GJ_MAPC; const [x0, z0, x1, z1] = [-8000, -2000, -3560, 1750], S = 20, W = Math.ceil((x1 - x0) / S), H = Math.ceil((z1 - z0) / S);
+  if (GJ_MAPC) return GJ_MAPC; const [x0, z0, x1, z1] = [-5900, -2000, -3560, 1750], S = 20, W = Math.ceil((x1 - x0) / S), H = Math.ceil((z1 - z0) / S);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), im = c.createImageData(W, H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = x0 + i * S, z = z0 + j * S, h = terrainH(x, z), up = h - gjFloor(x, z), k = (j * W + i) * 4, t = clamp(up / 160, 0, 1);
     im.data[k] = lerp(58, 140, t); im.data[k + 1] = lerp(104, 130, t); im.data[k + 2] = lerp(52, 110, t); im.data[k + 3] = 255; }
@@ -21681,7 +21686,7 @@ const gjNoFly = (x, z) => { const c = gjCanyonAt(x, z, 25); return c && _gjl.s >
 const gjCovered = t => t.hid && !(t.brokeT > 0 && G.time - t.brokeT < 45);
 // standing on the leaves over a hidden pit (until they give way)
 { const G0 = groundY; groundY = function (x, z) {
-  const g = G0(x, z); if (x > -5400 || !GJ.pits) return g;
+  const g = G0(x, z); if (x > -4300 || !GJ.pits) return g;
   for (const t of GJ.pits) { if (Math.abs(x - t.x) > 30 || Math.abs(z - t.z) > 30 || !gjCovered(t)) continue; const dx = x - t.x, dz = z - t.z, a = dx * t.tx + dz * t.tz, b = dx * t.tz - dz * t.tx; if (Math.abs(a) < t.l / 2 + 0.3 && Math.abs(b) < t.w + 3) return Math.max(g, t.y); }
   return g; }; }
 function gjBack(c, t, sgn, msg) {
@@ -21738,7 +21743,7 @@ function gjSwing(dt) {
     if (P.ropeFly && P.air && dt > 0 && !P.veh) { _vp.x = P.x + P.ropeFly.vx * dt; _vp.z = P.z + P.ropeFly.vz * dt; resolve(_vp, 0.34, P.y, 1.6); P.x = _vp.x; P.z = _vp.z; }
     const r = _up.apply(this, arguments);
     if (P.ropeFly && (!P.air || P.veh)) P.ropeFly = null;
-    if (G.mode === 'play' && dt > 0 && (P.x < -4800 || (P.veh && P.veh.x < -4800))) { gjTraps(dt); gjDoors(); }
+    if (G.mode === 'play' && dt > 0 && (P.x < -4250 || (P.veh && P.veh.x < -4250))) { gjTraps(dt); gjDoors(); }
     if (G.mode === 'play' && P.x < -3700 && !gjF().hi) { gjF().hi = 1; toast(ST('Bienvenido a la Gran Selva. Los templos perdidos están muy lejos, en el oeste, al final de valles estrechos.', 'Chào mừng đến Đại Ngàn. Các ngôi đền bị lãng quên ở rất xa về phía tây, cuối những thung lũng hẹp.'), 'Welcome to the Great Jungle. The lost temples are far away in the west, at the end of narrow valleys.'); }
     return r;
   }; }
@@ -21778,7 +21783,7 @@ function gjDraw(mesh, x, y, z, yaw, pitch = 0, sy = 1) { m4trs(_gjM, x, y, z, ya
 function gjUpdate(dt) {
   if (G.mode !== 'play' || !GJ.ropes) return; gjMeshes(); gjRopesStep(dt);
   const cx = cam.x, cz = cam.z, f = gjF(), o = {};
-  if (cx < -5200) {
+  if (cx < -4250) {
     for (const t of GJ.ropes) { const r = t.rope; if (Math.abs(r.px - cx) > 160 || Math.abs(r.pz - cz) > 160) continue; gjRopeEnd(r, o); gjDraw(GJ_ROPE_MESH, r.px, r.py, r.pz, Math.atan2(r.fx, r.fz), -r.th, r.L); gjDraw(GJ_KNOT, o.x, o.y + 0.15, o.z, Math.atan2(r.fx, r.fz), -r.th); }
     for (const t of GJ.pits) if (gjCovered(t) && Math.abs(t.x - cx) < 140 && Math.abs(t.z - cz) < 140) { m4trs(_gjM, t.x, t.y + 0.04, t.z, t.yaw, 0, 0, (t.w + 3) * 2, 1, t.l + 1.2); R.draw(gjCoverMesh(), MAT.prop, _gjM.slice()); }
     for (const c of GJ_TEMPLES) {
