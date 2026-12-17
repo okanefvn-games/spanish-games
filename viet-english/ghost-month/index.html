@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Ghost Month</title>
+<title>Bánh Mì Battlers</title>
 <meta name="theme-color" content="#0d171b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ghost Month">
+<meta name="apple-mobile-web-app-title" content="Bánh Mì Battlers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -304,12 +304,12 @@ body.hasfs #menu{padding-left:calc(120px + env(safe-area-inset-left,0px))}
   <div class="ctl" id="compassWrap" data-id="compass"><canvas id="compass" width="220" height="220"></canvas></div>
 </div>
 <div id="menu" hidden>
-  <div class="place">Hầm số 7 · Tháng cô hồn</div>
-  <h1>GHOST MONTH</h1>
-  <p class="tag">Sống sót qua đêm, bắn xác sống, và học từ vựng tiếng Việt về ma quỷ và mê tín. <span class="en" style="display:block">Survive the night, shoot zombies, and learn Vietnamese words for ghosts, horror and superstitions.</span></p>
+  <div class="place">Tiệm bánh mì số 7 · Đêm đông khách</div>
+  <h1>BÁNH MÌ BATTLERS</h1>
+  <p class="tag">Cho khách hàng đói ăn bánh mì đến sáng, giữ cửa sổ thật chắc, và học từ vựng tiếng Việt về đồ ăn và cửa hàng. <span class="en" style="display:block">Feed the hungry customers bánh mì until morning, keep the windows boarded up, and learn Vietnamese words for food and shops.</span></p>
   <div class="mbtns">
     <button class="btn pri" id="mOnline" data-en="Play online together" data-vi="Jugar en línea juntos">Play online together</button>
-    <button class="btn" id="mPlay" data-en="Play alone (with Rumpleforeskin)" data-vi="Jugar solo (con Rumpleforeskin)">Play alone (with Rumpleforeskin)</button>
+    <button class="btn" id="mPlay" data-en="Play alone (with Mr Ciaran)" data-vi="Jugar solo (con Mr Ciaran)">Play alone (with Mr Ciaran)</button>
     <button class="btn" id="mContinue" hidden data-en="Continue saved game" data-vi="Continuar la partida">Continue saved game</button>
     <button class="btn" id="mHelp" data-en="Controls" data-vi="Controles">Controls</button>
     <button class="btn" id="mLayout" data-en="Move and resize buttons" data-vi="Mover y cambiar los botones">Move and resize buttons</button>
@@ -328,145 +328,152 @@ body.hasfs #menu{padding-left:calc(120px + env(safe-area-inset-left,0px))}
 
 // ===================== STORY & LANGUAGE DATA =====================
 const INTRO = [
-  ['Một đêm tháng Bảy âm lịch.', 'A night in the seventh lunar month.'],
-  ['Người Việt gọi tháng này là tháng cô hồn.', 'The Vietnamese call this month the ghost month.'],
-  ['Anh là một người lính. Đêm nay anh gác ở hầm số 7 với đồng đội của anh, Rumpleforeskin.', 'You are a soldier. Tonight you are on guard at Bunker 7 with your comrade, Rumpleforeskin.'],
-  ['Nửa đêm, có tiếng động lạ ở nghĩa địa bên ngoài.', 'At midnight, there is a strange noise from the graveyard outside.'],
-  ['Người chết đã sống lại. Và chúng đang đến đây!', 'The dead have come back to life. And they are coming this way!']
+  ['Một đêm mùa hè ở Hà Nội.', 'A summer night in Hanoi.'],
+  ['Anh làm ở tiệm bánh mì số 7 với đồng nghiệp của anh, Mr Ciaran.', 'You work at Bánh Mì Shop No. 7 with your co-worker, Mr Ciaran.'],
+  ['Nửa đêm, có tiếng ồn lớn ở ngoài đường.', 'At midnight, there is a loud noise out in the street.'],
+  ['Cả thành phố đói bụng rồi. Ai cũng muốn ăn bánh mì!', 'The whole city is hungry. Everyone wants a bánh mì!'],
+  ['Khách hàng đang đến! Hãy cho họ ăn thật no.', 'The customers are coming! Feed them until they are full.']
 ];
 const INTRO_MP = [
-  ['Một đêm tháng Bảy âm lịch.', 'A night in the seventh lunar month.'],
-  ['Người Việt gọi tháng này là tháng cô hồn.', 'The Vietnamese call this month the ghost month.'],
-  ['Các anh là lính. Đêm nay các anh gác ở hầm số 7.', 'You are soldiers. Tonight you are all on guard at Bunker 7.'],
-  ['Nửa đêm, có tiếng động lạ ở nghĩa địa bên ngoài.', 'At midnight, there is a strange noise from the graveyard outside.'],
-  ['Người chết đã sống lại. Và chúng đang đến đây!', 'The dead have come back to life. And they are coming this way!']
+  ['Một đêm mùa hè ở Hà Nội.', 'A summer night in Hanoi.'],
+  ['Các anh làm ở tiệm bánh mì số 7.', 'You all work at Bánh Mì Shop No. 7.'],
+  ['Nửa đêm, có tiếng ồn lớn ở ngoài đường.', 'At midnight, there is a loud noise out in the street.'],
+  ['Cả thành phố đói bụng rồi. Ai cũng muốn ăn bánh mì!', 'The whole city is hungry. Everyone wants a bánh mì!'],
+  ['Khách hàng đang đến! Hãy cho họ ăn thật no.', 'The customers are coming! Feed them until they are full.']
 ];
 const BARKS = {
-  start: [['Chúng ta phải sống sót đến sáng.', 'We have to survive until morning.']],
-  round: [['Chúng lại đến nữa rồi!', 'Here they come again!'], ['Cẩn thận, xác sống đến kìa!', 'Careful, the zombies are coming!'], ['Đêm nay dài quá...', 'This night is so long...']],
-  clear: [['Hết rồi. Nghỉ một chút đi.', "That's all of them. Rest a moment."], ['Tốt lắm, đồng đội!', 'Well done, comrade!']],
-  reload: [['Tôi đang nạp đạn!', "I'm reloading!"]],
-  down: [['Tôi bị thương rồi! Cứu tôi với!', "I'm hurt! Help me!"]],
-  help: [['Cứu tôi với!', 'Help me!'], ['Đồng đội ơi, tôi ở đây!', "Comrade, I'm over here!"]],
-  thanks: [['Cảm ơn anh! Tôi đứng dậy được rồi.', "Thank you! I'm back on my feet."]],
-  power: [['Có điện rồi! Bây giờ đi mua bùa hộ mệnh đi.', 'The power is on! Now go and buy a protection charm.']],
-  idle: [['Tháng cô hồn mà, ma ở khắp nơi.', "It's the ghost month, after all. Ghosts are everywhere."], ['Tôi nổi da gà rồi.', "I've got goosebumps."], ['Anh có tin là có ma không?', 'Do you believe in ghosts?'],
-    ['Bà tôi nói phải thắp hương mỗi ngày rằm.', 'My grandmother says you must burn incense every full-moon day.'], ['Nghĩa địa ở ngay bên ngoài. Thật rùng rợn!', 'The graveyard is right outside. How creepy!'], ['Tôi không nhát gan, tôi chỉ cẩn thận thôi.', "I'm not a coward, I'm just careful."]]
+  start: [['Chúng ta phải bán bánh mì đến sáng.', 'We have to sell bánh mì until morning.']],
+  round: [['Khách lại đến nữa rồi!', 'Here come more customers!'], ['Cẩn thận, khách đói đến kìa!', 'Careful, hungry customers are coming!'], ['Đêm nay đông khách quá...', 'So many customers tonight...']],
+  clear: [['Hết khách rồi. Nghỉ một chút đi.', 'No more customers. Rest a moment.'], ['Tốt lắm, đồng nghiệp!', 'Well done, partner!']],
+  reload: [['Tôi đang lấy thêm bánh mì!', "I'm getting more bánh mì!"]],
+  down: [['Tôi mệt quá! Giúp tôi với!', "I'm worn out! Help me!"]],
+  help: [['Giúp tôi với!', 'Help me!'], ['Bạn ơi, tôi ở đây!', "Hey, I'm over here!"]],
+  thanks: [['Cảm ơn anh! Tôi khỏe lại rồi.', 'Thank you! I feel better now.']],
+  power: [['Có điện rồi! Bây giờ đi mua bùa may mắn đi.', 'The power is on! Now go and buy a lucky charm.']],
+  idle: [['Bánh mì của tiệm mình ngon nhất phố!', 'Our bánh mì is the best on the street!'], ['Tôi đói bụng quá.', "I'm so hungry."], ['Anh thích bánh mì pa tê không?', 'Do you like pâté bánh mì?'],
+    ['Mẹ tôi làm bánh mì mỗi sáng.', 'My mum makes bánh mì every morning.'], ['Ngoài đường đông người quá!', 'The street outside is so crowded!'], ['Tôi không sợ đông khách, tôi chỉ cẩn thận thôi.', "I'm not scared of crowds, I'm just careful."]]
 };
 
-// The words this game teaches: horror, ghosts and superstitions. Each line is
+// The words this game teaches: food, shops and customers. Each line is
 // word | English | a sentence that uses the word | the sentence in English | three wrong words for the gap | group | the word explained in simple Vietnamese
 // Every word is asked three ways, one after another: what it means, which Vietnamese word has that meaning, and the missing word.
-// Groups (c people and creatures, p places, t things, a describing words, v actions) supply the wrong answers for the first two.
+// Groups (c people and animals, p places, t things, a describing words, v actions) supply the wrong answers for the first two.
 const VOCAB_RAW = `
-ma|ghost|Người ta nói ma là hồn của người đã chết.|People say a ghost is the soul of a dead person.|phù thủy,bộ xương,nghĩa địa|c|Hồn của người chết, theo nhiều người tin.
-xác sống|zombie|Trong phim, xác sống là người chết đứng dậy và đi tìm người sống.|In films, a zombie is a dead person who gets up and looks for the living.|thầy bói,nhện,ngôi mộ|c|Người chết đứng dậy và đi lại được, trong phim kinh dị.
-quỷ|demon, devil|Trong truyện, con quỷ sống ở địa ngục và rất độc ác.|In stories, the demon lives in hell and is very cruel.|mèo,nhện,quạ|c|Một loài rất ác, sống ở địa ngục, trong truyện.
-ma cà rồng|vampire|Trong phim, ma cà rồng sợ ánh nắng và thích uống máu người.|In films, a vampire is afraid of sunlight and likes to drink human blood.|người sói,thầy cúng,nạn nhân|c|Một loài trong truyện, ban đêm đi uống máu người.
-phù thủy|witch|Bà phù thủy bay trên một cái chổi và nấu thuốc trong một cái nồi to.|The witch flies on a broom and cooks potions in a big pot.|thầy bói,nạn nhân,xác sống|c|Người có phép thuật, thường là người xấu trong truyện.
-người sói|werewolf|Vào đêm trăng tròn, anh ấy biến thành người sói và hú rất to.|On the night of the full moon, he turns into a werewolf and howls very loudly.|thầy bói,nhện,bộ xương|c|Người biến thành chó sói vào đêm trăng tròn, trong truyện.
-quái vật|monster|Em bé sợ có một con quái vật to trốn dưới giường.|The little child is afraid there is a big monster hiding under the bed.|nghĩa địa,lời nguyền,ngày rằm|c|Một con vật rất to, xấu và đáng sợ, không có thật.
-bộ xương|skeleton|Trong phòng học sinh học có một bộ xương người bằng nhựa.|In the biology classroom there is a plastic human skeleton.|hồn ma,lời nguyền,ác mộng|t|Tất cả xương của một người hoặc một con vật.
-xác chết|corpse, dead body|Cảnh sát tìm thấy một xác chết trong khu rừng.|The police found a dead body in the forest.|lời nguyền,ngày rằm,điềm xấu|t|Cơ thể của người hoặc con vật đã chết.
-linh hồn|soul|Nhiều người tin rằng sau khi chết, linh hồn của con người vẫn còn.|Many people believe that after death, a person's soul still remains.|đám tang,nghĩa địa,mạng nhện|t|Phần không nhìn thấy của con người, nhiều người tin là vẫn sống sau khi chết.
-hồn ma|ghost, spirit of a dead person|Nửa đêm, một hồn ma mặc áo trắng đi xuyên qua bức tường.|At midnight, a ghost in white clothes walks straight through the wall.|thầy cúng,nạn nhân,thầy bói|c|Hồn của người chết hiện ra cho người sống thấy.
-thần chết|the Grim Reaper, Death|Trong tranh, thần chết mặc áo đen và cầm một cái lưỡi hái.|In pictures, the Grim Reaper wears black and holds a scythe.|thầy bói,em bé,tổ tiên|c|Vị thần đến đưa người chết đi, trong truyện và tranh.
-cô hồn|wandering spirits with no family|Tháng Bảy âm lịch, người ta cúng cô hồn ở trước cửa nhà.|In the seventh lunar month, people make offerings to the wandering spirits in front of their houses.|mê tín,kinh dị,xui xẻo|c|Hồn của những người chết không có ai thờ cúng.
-ma trơi|will-o'-the-wisp|Ban đêm ở nghĩa địa, người ta đôi khi thấy ma trơi, những đốm lửa xanh bay trên các ngôi mộ.|At night in the cemetery, people sometimes see will-o'-the-wisps, little blue flames floating over the graves.|mạng nhện,vàng mã,tiếng hét|c|Đốm lửa xanh bay trên mặt đất ở nghĩa địa vào ban đêm.
-dơi|bat|Ban đêm, những con dơi bay ra khỏi hang để tìm thức ăn.|At night, the bats fly out of the cave to look for food.|nhện,mèo,rắn|c|Con vật nhỏ biết bay, ngủ ban ngày và bay ban đêm.
-nhện|spider|Con nhện có tám chân và làm mạng ở góc nhà.|A spider has eight legs and makes its web in the corner of the house.|dơi,quạ,mèo|c|Con vật nhỏ có tám chân, hay làm mạng.
-quạ|crow|Con quạ là một loài chim màu đen, kêu rất to.|The crow is a black bird with a very loud call.|dơi,nhện,mèo|c|Một loài chim to màu đen.
-mèo đen|black cat|Con mèo đen kêu meo meo, và nhiều người nghĩ gặp nó là xui xẻo.|The black cat miaows, and many people think meeting it is unlucky.|quạ,dơi,nhện|c|Con mèo có lông màu đen.
-thầy bói|fortune teller|Chị ấy đi gặp thầy bói để hỏi về chuyện lấy chồng.|She goes to see a fortune teller to ask about getting married.|xác sống,thần chết,nạn nhân|c|Người nói trước về tương lai của người khác.
-thầy cúng|ritual master, shaman|Gia đình mời thầy cúng đến làm lễ để đuổi tà ma ra khỏi nhà.|The family invites a ritual master to hold a ceremony to drive evil spirits out of the house.|ma cà rồng,nạn nhân,xác sống|c|Người làm lễ cúng cho các gia đình.
-tổ tiên|ancestors|Ngày Tết, cả gia đình thắp hương để nhớ tổ tiên.|At Tet, the whole family burns incense to remember their ancestors.|phù thủy,quái vật,nạn nhân|c|Ông bà và những người trong gia đình đã sống từ rất lâu trước mình.
-nạn nhân|victim|Trong phim kinh dị, nạn nhân đầu tiên thường là người đi một mình.|In horror films, the first victim is usually the person who goes off alone.|thầy cúng,tổ tiên,quái vật|c|Người bị hại, bị thương hoặc bị giết.
-đồng đội|comrade, teammate|Trong chiến tranh, người lính luôn giúp đồng đội của mình.|In war, a soldier always helps his comrades.|kẻ thù,quái vật,thần chết|c|Người cùng đội, cùng chiến đấu với mình.
-kẻ thù|enemy|Hai nước đó đã là kẻ thù trong chiến tranh, nhưng bây giờ là bạn.|Those two countries were enemies in the war, but now they are friends.|đồng đội,tổ tiên,nạn nhân|c|Người hoặc nước đánh nhau với mình.
-nghĩa địa|cemetery, graveyard|Người ta chôn người chết ở nghĩa địa.|People bury the dead in the cemetery.|bàn thờ,thiên đường,nhà ma|p|Nơi chôn người chết.
-ngôi mộ|grave, tomb|Mỗi năm, gia đình tôi đến thăm ngôi mộ của ông bà và mang hoa đến.|Every year my family visits my grandparents' grave and brings flowers.|quan tài,lời nguyền,ác mộng|p|Chỗ chôn một người chết.
-quan tài|coffin|Trong đám tang, người chết nằm trong một cái quan tài bằng gỗ.|At the funeral, the dead person lies in a wooden coffin.|nghĩa địa,bàn thờ,mặt nạ|t|Cái hòm dài để đặt người chết vào.
-nhà hoang|abandoned house|Ngôi nhà đó không có ai ở mười năm rồi. Nó là một nhà hoang.|Nobody has lived in that house for ten years. It is an abandoned house.|nghĩa địa,quan tài,bàn thờ|p|Ngôi nhà không còn ai ở.
-nhà ma|haunted house|Ở công viên giải trí có một nhà ma, vào đó ai cũng hét.|At the amusement park there is a haunted house; everyone screams in there.|nghĩa địa,bàn thờ,chùa|p|Ngôi nhà mà người ta nói là có ma.
-địa ngục|hell|Trong nhiều tôn giáo, người ác sẽ xuống địa ngục sau khi chết.|In many religions, bad people go down to hell after they die.|thiên đường,bàn thờ,nhà hoang|p|Nơi người ác phải đến sau khi chết, theo nhiều tôn giáo.
-thiên đường|heaven, paradise|Bà tôi tin rằng người tốt sẽ lên thiên đường sau khi chết.|My grandmother believes good people go up to heaven after they die.|địa ngục,bàn thờ,nhà ma|p|Nơi rất đẹp mà người tốt được đến sau khi chết, theo nhiều tôn giáo.
-bàn thờ|altar|Ngày Tết, mẹ tôi đặt hoa quả lên bàn thờ để cúng tổ tiên.|At Tet, my mother puts fruit on the altar as an offering to the ancestors.|quan tài,nghĩa địa,mạng nhện|p|Cái bàn trong nhà để thắp hương và cúng tổ tiên.
-chùa|pagoda, Buddhist temple|Ngày rằm, bà tôi đi chùa để thắp hương và cầu nguyện.|On the full-moon day, my grandmother goes to the pagoda to burn incense and pray.|địa ngục,nhà hoang,quan tài|p|Nơi người theo đạo Phật đến cầu nguyện.
-hầm|bunker, underground shelter|Khi có bom, mọi người chạy xuống hầm để trốn.|When there are bombs, everyone runs down into the bunker to hide.|thiên đường,bàn thờ,mạng nhện|p|Phòng ở dưới đất để trốn bom đạn.
-máu|blood|Anh ấy bị đứt tay và chảy rất nhiều máu.|He cut his hand and it bled a lot.|xương,bóng tối,sương mù|t|Chất lỏng màu đỏ trong cơ thể.
-xương|bone|Con chó thích gặm xương.|Dogs like to gnaw bones.|máu,nến,bùa|t|Phần cứng màu trắng ở trong cơ thể.
-đầu lâu|skull|Trên lá cờ của cướp biển có hình một cái đầu lâu và hai cái xương.|On the pirates' flag there is a picture of a skull and two bones.|quan tài,nến,mạng nhện|t|Xương đầu của người chết.
-nến|candle|Mất điện rồi, mẹ thắp một cây nến để có ánh sáng.|The power is out, so Mum lights a candle to have some light.|bùa,xương,gương|t|Một cây nhỏ, khi thắp thì cháy và sáng.
-đèn pin|torch, flashlight|Trời tối quá, anh bật đèn pin để nhìn đường.|It is too dark, so he switches on the torch to see the way.|gương,mặt nạ,bùa|t|Cái đèn nhỏ cầm tay, dùng pin.
-bóng tối|darkness|Con gái tôi sợ bóng tối nên luôn bật đèn khi ngủ.|My daughter is afraid of the dark, so she always keeps the light on when she sleeps.|sương mù,mặt nạ,trăng tròn|t|Chỗ không có ánh sáng.
-cái bóng|shadow|Buổi chiều, cái bóng của tôi trên mặt đất dài hơn tôi.|In the late afternoon, my shadow on the ground is longer than I am.|hồn ma,bộ xương,quan tài|t|Hình màu đen trên đất hay trên tường khi ánh sáng chiếu vào mình.
-gương|mirror|Cô ấy nhìn vào gương và chải tóc.|She looks into the mirror and combs her hair.|nến,quan tài,bóng tối|t|Vật để soi, nhìn vào thì thấy mặt mình.
-búp bê|doll|Em gái tôi có một con búp bê mặc váy hồng.|My little sister has a doll in a pink dress.|dơi,nhện,quạ|t|Đồ chơi có hình em bé hoặc một người nhỏ.
-mặt nạ|mask|Ở lễ hội Halloween, cậu bé đeo mặt nạ quỷ để dọa bạn.|At Halloween, the boy wears a demon mask to scare his friends.|gương,nến,quan tài|t|Vật đeo lên mặt để che mặt.
-sương mù|fog, mist|Sáng nay có sương mù dày, tôi không nhìn thấy con đường.|This morning there is thick fog; I can't see the road.|mạng nhện,máu,trăng tròn|t|Hơi nước trắng ở gần mặt đất, làm mình khó nhìn xa.
-trăng tròn|full moon|Đêm rằm, trăng tròn sáng trên bầu trời.|On the night of the fifteenth, the full moon shines in the sky.|sương mù,bóng tối,nến|t|Mặt trăng khi tròn nhất, vào giữa tháng âm lịch.
-mạng nhện|spider's web, cobweb|Nhà cũ không ai dọn nên có nhiều mạng nhện ở góc trần.|Nobody cleans the old house, so there are lots of cobwebs in the corners of the ceiling.|trăng tròn,quan tài,tiếng hét|t|Cái lưới mà con nhện làm ra để bắt côn trùng.
-tiếng hét|a scream|Nửa đêm, chúng tôi nghe thấy một tiếng hét rất to từ nhà bên cạnh.|At midnight we heard a very loud scream from the house next door.|cái bóng,mặt nạ,sương mù|t|Tiếng kêu rất to khi sợ hoặc đau.
-tiếng bước chân|footsteps|Tôi ở nhà một mình nhưng nghe thấy tiếng bước chân đi lên cầu thang.|I am home alone, but I hear footsteps going up the stairs.|tiếng hét,mạng nhện,bóng tối|t|Tiếng của chân khi có người đi.
-ác mộng|nightmare|Đêm qua tôi ngủ không ngon vì gặp một cơn ác mộng.|I didn't sleep well last night because I had a nightmare.|lời nguyền,điềm xấu,tiếng hét|t|Giấc mơ xấu và đáng sợ.
-lời nguyền|curse|Trong truyện, bà phù thủy đọc một lời nguyền và hoàng tử biến thành con ếch.|In the story, the witch says a curse and the prince turns into a frog.|ác mộng,mặt nạ,quan tài|t|Lời nói có phép thuật để làm điều xấu xảy ra với người khác.
-bùa|charm, talisman|Thầy cúng viết chữ đỏ lên giấy vàng để làm bùa.|The ritual master writes red characters on yellow paper to make a charm.|nến,gương,quan tài|t|Tờ giấy hoặc vật nhỏ mà người ta tin là có phép.
-bùa hộ mệnh|protective amulet, lucky charm|Mẹ cho tôi một cái bùa hộ mệnh để đeo ở cổ, cho tôi được bình an.|My mother gave me a protective amulet to wear around my neck, to keep me safe.|mặt nạ,quan tài,mạng nhện|t|Vật nhỏ mang theo người để được bảo vệ, theo người tin.
-hương|incense|Ông tôi thắp ba cây hương trên bàn thờ.|My grandfather lights three incense sticks on the altar.|bùa,gương,xương|t|Cây nhỏ, khi đốt thì có khói thơm, dùng để cúng. Miền Nam gọi là nhang.
-vàng mã|votive paper (paper money and paper things burned for the dead)|Người ta đốt vàng mã để gửi tiền và đồ dùng cho người đã chết.|People burn votive paper to send money and things to the dead.|hương,nến,mặt nạ|t|Tiền và đồ vật bằng giấy, đốt để gửi cho người chết.
-hình nhân|paper effigy (a paper figure of a person)|Thầy cúng đốt một cái hình nhân bằng giấy để thay cho người bệnh.|The ritual master burns a paper effigy to stand in for the sick person.|gương,đèn pin,đầu lâu|t|Hình người làm bằng giấy, dùng khi cúng.
-điềm xấu|bad omen|Bà tôi nói làm vỡ gương là một điềm xấu.|My grandmother says breaking a mirror is a bad omen.|điềm lành,đám tang,bàn thờ|t|Dấu hiệu cho biết chuyện xấu sắp xảy ra.
-điềm lành|good omen|Ngày cưới mà trời đẹp là một điềm lành.|Fine weather on the wedding day is a good omen.|điềm xấu,ác mộng,lời nguyền|t|Dấu hiệu cho biết chuyện tốt sắp xảy ra.
-đám tang|funeral|Mọi người mặc áo trắng đến đám tang của ông cụ.|Everyone wears white to the old man's funeral.|ác mộng,linh hồn,bàn thờ|t|Lễ đưa người chết đi chôn.
-tháng cô hồn|the ghost month (the seventh lunar month)|Nhiều người không mua nhà hay cưới vào tháng cô hồn, tức là tháng Bảy âm lịch.|Many people don't buy a house or get married in the ghost month, that is, the seventh lunar month.|ngày rằm,mùng một,nửa đêm|t|Tháng Bảy âm lịch, khi các cô hồn được về với người sống, theo người tin.
-ngày rằm|the full-moon day (the fifteenth of the lunar month)|Mỗi tháng âm lịch có một ngày rằm, đó là ngày mười lăm, khi trăng tròn.|Each lunar month has a full-moon day: the fifteenth, when the moon is full.|mùng một,tháng cô hồn,nửa đêm|t|Ngày mười lăm âm lịch, khi trăng tròn.
-mùng một|the first day of the lunar month|Ngày đầu tiên của tháng âm lịch gọi là ngày mùng một.|The first day of the lunar month is called "mùng một".|rằm,cô hồn,xui xẻo|t|Ngày đầu tiên của một tháng.
-âm lịch|lunar calendar|Tết Việt Nam tính theo âm lịch, không theo dương lịch.|Vietnamese New Year follows the lunar calendar, not the solar calendar.|vàng mã,tổ tiên,bùa|t|Lịch tính theo mặt trăng.
-sợ|afraid, scared of|Em trai tôi rất sợ ma nên không dám ngủ một mình.|My little brother is very scared of ghosts, so he doesn't dare sleep alone.|thích,may mắn,bình tĩnh|a|Cảm thấy không an toàn khi gặp nguy hiểm.
-sợ hãi|frightened, terrified|Khi thấy con rắn, cô ấy sợ hãi và chạy đi ngay.|When she saw the snake, she was terrified and ran away at once.|bình tĩnh,may mắn,dũng cảm|a|Rất sợ.
-hoảng sợ|to panic; panic-stricken|Đèn tắt, mọi người hoảng sợ và chạy ra cửa.|The lights went out; everyone panicked and ran for the door.|bình tĩnh,may mắn,dũng cảm|a|Sợ quá, không còn bình tĩnh nữa.
-đáng sợ|scary, frightening|Bộ phim này đáng sợ quá, tôi không dám xem một mình.|This film is too scary; I don't dare watch it alone.|may mắn,bình tĩnh,nhát gan|a|Làm cho người ta sợ.
-kinh dị|horror; horrifying|Tôi không thích xem phim kinh dị vì tôi hay gặp ác mộng.|I don't like watching horror films because I often have nightmares.|may mắn,bình tĩnh,dũng cảm|a|Rất đáng sợ; phim kinh dị là phim làm người xem sợ.
-rùng rợn|creepy, spine-chilling|Ban đêm, tiếng gió trong ngôi nhà hoang nghe thật rùng rợn.|At night, the sound of the wind in the abandoned house is really creepy.|may mắn,dũng cảm,mê tín|a|Đáng sợ đến mức làm mình run.
-bí ẩn|mysterious|Không ai biết tại sao ông ấy biến mất; đó là một chuyện bí ẩn.|Nobody knows why he disappeared; it is a mysterious affair.|may mắn,dũng cảm,nhát gan|a|Khó hiểu, chưa ai biết rõ.
-kỳ lạ|strange, odd|Thật kỳ lạ, cửa tự mở mà không có ai ở đó.|How strange: the door opens by itself and nobody is there.|bình tĩnh,dũng cảm,nhát gan|a|Khác với bình thường, khó hiểu.
-dũng cảm|brave|Anh lính rất dũng cảm, anh không sợ gì cả.|The soldier is very brave; he is not afraid of anything.|nhát gan,mê tín,xui xẻo|a|Không sợ nguy hiểm.
-nhát gan|cowardly, easily scared|Nó rất nhát gan, thấy con gián cũng hét lên.|He is a real coward; he screams even when he sees a cockroach.|dũng cảm,bình tĩnh,may mắn|a|Hay sợ, không dũng cảm.
-bình tĩnh|calm|Khi có cháy, bạn phải bình tĩnh và đi ra ngoài theo lối thoát.|When there is a fire, you must stay calm and leave by the exit.|hoảng sợ,nhát gan,mê tín|a|Không lo, không sợ, vẫn nghĩ được rõ ràng.
-mê tín|superstitious|Bà ấy rất mê tín: bà không bao giờ ra khỏi nhà vào thứ Sáu ngày 13.|She is very superstitious: she never leaves the house on Friday the 13th.|dũng cảm,bình tĩnh,kinh dị|a|Tin vào những điều như ma quỷ, bói toán, ngày tốt ngày xấu.
-may mắn|lucky|Tôi rất may mắn: tôi tìm thấy ví tiền sau khi đánh rơi.|I am very lucky: I found my wallet after dropping it.|xui xẻo,nhát gan,mê tín|a|Gặp được điều tốt mà không ngờ.
-xui xẻo|unlucky|Hôm nay tôi thật xui xẻo: đánh rơi ví tiền rồi lại lỡ xe buýt.|Today I am really unlucky: I dropped my wallet and then missed the bus.|may mắn,dũng cảm,bình tĩnh|a|Gặp phải điều không may.
-độc ác|cruel, wicked|Trong truyện cổ tích, mụ phù thủy rất độc ác và muốn hại cô bé.|In the fairy tale, the witch is very wicked and wants to harm the little girl.|nhát gan,may mắn,bình tĩnh|a|Rất ác, thích làm hại người khác.
-hét|to scream, to shout|Thấy con chuột, chị tôi hét lên thật to.|Seeing a mouse, my sister screams really loudly.|thì thầm,cầu nguyện,biến mất|v|Kêu thật to.
-run|to tremble, to shake|Trời lạnh quá, tay tôi run không cầm được bút.|It is so cold that my hands shake and I can't hold a pen.|hét,cắn,chôn|v|Cơ thể rung nhẹ vì lạnh hoặc vì sợ.
-thì thầm|to whisper|Trong thư viện, hai bạn ấy thì thầm rất nhỏ với nhau.|In the library, those two whisper very quietly to each other.|hét,cắn,đuổi theo|v|Nói rất nhỏ.
-biến mất|to disappear, to vanish|Tôi quay lại nhìn thì cái bóng đã biến mất, không còn ở đó nữa.|When I turned to look, the shadow had vanished; it was no longer there.|sống lại,thì thầm,cầu nguyện|v|Không còn nhìn thấy nữa.
-đuổi theo|to chase|Con chó đuổi theo con mèo quanh sân.|The dog chases the cat around the yard.|thì thầm,cầu nguyện,biến mất|v|Chạy theo sau để bắt.
-chạy trốn|to run away, to flee|Thấy cảnh sát, tên trộm chạy trốn qua cửa sau.|Seeing the police, the thief runs away through the back door.|thì thầm,cầu nguyện,sống lại|v|Chạy đi để không bị bắt.
-cắn|to bite|Cẩn thận, con chó đó hay cắn người lạ!|Careful, that dog often bites strangers!|chôn,thì thầm,cầu nguyện|v|Dùng răng giữ chặt hoặc làm đau.
-chôn|to bury|Con chó chôn cái xương ở dưới đất trong vườn.|The dog buries the bone under the ground in the garden.|thì thầm,hét,cầu nguyện|v|Để xuống dưới đất rồi lấp đất lên.
-sống lại|to come back to life|Trong phim, người chết sống lại và đi ra khỏi ngôi mộ.|In the film, the dead come back to life and walk out of their graves.|biến mất,thì thầm,cầu nguyện|v|Đã chết rồi nhưng lại sống.
-cứu|to rescue, to save|Người lính nhảy xuống sông và cứu em bé.|The soldier jumps into the river and rescues the child.|chôn,cắn,cúng|v|Giúp người khác thoát khỏi nguy hiểm.
-cúng|to make offerings (to spirits or ancestors)|Ngày rằm, mẹ tôi nấu xôi và gà để cúng tổ tiên.|On the full-moon day, my mother cooks sticky rice and chicken as an offering to the ancestors.|đuổi theo,cắn,chôn|v|Đặt thức ăn, hoa quả lên bàn thờ để mời tổ tiên hoặc thần.
-thắp hương|to burn incense|Trước khi cầu nguyện, bà tôi thắp hương trên bàn thờ.|Before praying, my grandmother burns incense on the altar.|chạy trốn,sống lại,đuổi theo|v|Đốt cây hương để cúng.
-xem bói|to have your fortune told|Đầu năm, nhiều người đi xem bói để biết năm mới có may mắn không.|At the start of the year, many people go to have their fortune told, to learn whether the new year will be lucky.|chạy trốn,trừ tà,sống lại|v|Nhờ thầy bói nói trước về tương lai của mình.
-kiêng|to avoid something because it is thought to bring bad luck|Ba ngày Tết, người Việt kiêng quét nhà vì sợ quét hết may mắn đi.|During the three days of Tet, Vietnamese people avoid sweeping the house for fear of sweeping all the luck away.|thích,cúng,cứu|v|Không làm một việc vì tin rằng nó mang lại điều xấu.
-ám|to haunt|Người ta nói ngôi nhà đó bị ma ám nên không ai dám mua.|People say that house is haunted by a ghost, so nobody dares buy it.|cúng,cứu,kiêng|v|Ma ở lại một nơi hoặc đi theo một người để làm hại.
-trừ tà|to exorcise, to drive out evil spirits|Thầy cúng đến nhà để trừ tà, đuổi con ma đi.|The ritual master comes to the house to perform an exorcism and drive the ghost away.|chạy trốn,thì thầm,sống lại|v|Làm lễ để đuổi ma quỷ đi.
-đầu thai|to be reincarnated, to be reborn|Người theo đạo Phật tin rằng sau khi chết, con người sẽ đầu thai sang một kiếp khác.|Buddhists believe that after death, a person is reborn into another life.|thì thầm,chạy trốn,thắp hương|v|Sau khi chết, được sinh ra lần nữa thành một người hoặc con vật khác.
-nổi da gà|to get goosebumps|Nghe chuyện ma, tôi sợ đến mức nổi da gà khắp hai tay.|Listening to the ghost story, I was so scared that I got goosebumps all over my arms.|thắp hương,xem bói,đầu thai|v|Da nổi lên những chấm nhỏ khi lạnh hoặc sợ.
-giật mình|to be startled, to jump|Tiếng sấm to quá làm tôi giật mình.|The thunder was so loud that it made me jump.|bình tĩnh,xem bói,đầu thai|v|Cơ thể bật lên một cái vì bất ngờ.
-hiện về|(of a spirit) to come back and appear|Bà kể rằng đêm rằm, hồn ông đã hiện về thăm con cháu.|Grandma says that on the night of the full moon, Grandpa's spirit came back to visit his children and grandchildren.|chạy trốn,trừ tà,xem bói|v|Hồn người chết trở về và cho người sống thấy.
-tấn công|to attack|Đêm đó, xác sống tấn công ngôi làng và mọi người phải chạy trốn.|That night, the zombies attacked the village and everyone had to run away.|bảo vệ,cứu,cúng|v|Đánh trước vào người khác hoặc nơi khác.
-bảo vệ|to protect|Người lính ở lại để bảo vệ ngôi làng khỏi kẻ thù.|The soldier stays behind to protect the village from the enemy.|tấn công,chôn,cắn|v|Giữ cho người hoặc vật được an toàn.
-sống sót|to survive|Chỉ có ba người sống sót sau tai nạn máy bay.|Only three people survived the plane crash.|thì thầm,trừ tà,thắp hương|v|Vẫn còn sống sau một việc rất nguy hiểm.
+khách hàng|customer|Khách hàng xếp hàng dài trước tiệm bánh mì.|The customers stand in a long queue in front of the bánh mì shop.|cái chảo,nước mắm,cái thớt|c|Người đến mua đồ hoặc ăn uống ở một cửa hàng.
+người bán hàng|shop assistant, seller|Người bán hàng cười và đưa bánh mì cho tôi.|The shop assistant smiles and hands me a bánh mì.|cái khay,bột mì,đồ chua|c|Người làm ở cửa hàng và bán đồ cho khách.
+đầu bếp|chef, cook|Đầu bếp đang nấu ăn trong nhà bếp.|The chef is cooking in the kitchen.|cái đĩa,hóa đơn,thực đơn|c|Người nấu ăn giỏi, thường làm ở nhà hàng.
+bồi bàn|waiter, waitress|Bồi bàn mang hai cốc cà phê ra bàn.|The waiter brings two cups of coffee to the table.|muối,đường,cái thớt|c|Người mang đồ ăn và đồ uống ra cho khách ở nhà hàng.
+chủ quán|shop owner|Chủ quán mở cửa hàng lúc sáu giờ sáng.|The owner opens the shop at six in the morning.|tiêu,bơ,túi giấy|c|Người có một quán ăn hoặc một cửa hàng.
+đồng nghiệp|co-worker|Tôi và đồng nghiệp ăn trưa cùng nhau mỗi ngày.|My co-worker and I have lunch together every day.|xì dầu,lò nướng,cái cốc|c|Người làm việc cùng một chỗ với mình.
+người giao hàng|delivery person|Người giao hàng mang bánh mì đến tận nhà tôi.|The delivery person brings the bánh mì right to my house.|rau mùi,cái tạp dề,trứng|c|Người mang đồ đến nhà cho khách.
+học sinh|pupil, student|Buổi sáng, nhiều học sinh mua bánh mì trước khi đến trường.|In the morning, lots of pupils buy bánh mì before going to school.|ớt,cái khay,pa tê|c|Người đi học ở trường.
+em bé|baby, little child|Em bé uống sữa rồi ngủ ngon.|The baby drinks milk and then sleeps soundly.|muối,tiêu,hóa đơn|c|Đứa trẻ còn rất nhỏ.
+bà|grandmother|Bà tôi nấu phở rất ngon.|My grandmother cooks delicious phở.|cái chảo,túi giấy,nước cam|c|Mẹ của bố hoặc mẹ của mẹ.
+hàng xóm|neighbour|Hàng xóm của tôi bán xôi ở đầu ngõ.|My neighbour sells sticky rice at the end of the alley.|bột mì,cái đĩa,đường|c|Người sống ở nhà bên cạnh.
+bạn thân|best friend|Tôi chia bánh mì với bạn thân của tôi.|I share my bánh mì with my best friend.|lò nướng,muối,thực đơn|c|Người bạn mình quý nhất.
+con mèo|cat|Con mèo ngủ dưới bàn trong tiệm.|The cat sleeps under the table in the shop.|nước mắm,xì dầu,hóa đơn|c|Con vật nhỏ kêu "meo meo", thích bắt chuột.
+con chó|dog|Con chó chờ ở cửa vì nó ngửi thấy mùi thịt nướng.|The dog waits at the door because it smells the grilled meat.|đường,cái thớt,cái cốc|c|Con vật nuôi trong nhà, kêu "gâu gâu".
+con gà|chicken|Con gà mái đẻ một quả trứng mỗi sáng.|The hen lays an egg every morning.|cái chảo,bột mì,tiền|c|Con vật có lông và cánh, gáy vào buổi sáng.
+tiệm bánh mì|bánh mì shop|Tiệm bánh mì ở góc phố mở cửa cả đêm.|The bánh mì shop on the corner is open all night.|cái thớt,nước mắm,rau mùi|p|Cửa hàng bán bánh mì.
+nhà bếp|kitchen|Mẹ đang nấu cơm trong nhà bếp.|Mum is cooking rice in the kitchen.|con mèo,trứng,tiền|p|Phòng để nấu ăn.
+chợ|market|Sáng nay tôi đi chợ mua rau và thịt.|This morning I went to the market to buy vegetables and meat.|cái thớt,đường,bơ|p|Nơi có nhiều người bán rau, thịt, cá và nhiều thứ khác.
+quầy|counter|Khách hàng trả tiền ở quầy.|Customers pay at the counter.|con gà,ớt,nước cam|p|Cái bàn dài trong cửa hàng, người bán đứng sau nó.
+vỉa hè|pavement|Ở Hà Nội, nhiều người ngồi ăn trên vỉa hè.|In Hanoi, lots of people sit and eat on the pavement.|muối,thực đơn,bồi bàn|p|Phần đường ở hai bên, dành cho người đi bộ.
+siêu thị|supermarket|Siêu thị gần nhà tôi bán rất nhiều loại bánh.|The supermarket near my house sells lots of kinds of bread.|ớt,xì dầu,cái tạp dề|p|Cửa hàng rất to, bán đủ thứ, khách tự lấy đồ.
+nhà hàng|restaurant|Tối thứ bảy, cả gia đình tôi đi ăn ở nhà hàng.|On Saturday evening, my whole family goes out to eat at a restaurant.|cái cốc,muối,trứng|p|Nơi người ta đến để ăn và trả tiền.
+quán cà phê|café|Bố tôi đọc báo ở quán cà phê mỗi sáng.|My dad reads the newspaper at the café every morning.|đồ chua,tiêu,cái khay|p|Nơi người ta ngồi uống cà phê và nói chuyện.
+lò bánh|bakery|Lò bánh nướng bánh mì từ ba giờ sáng.|The bakery bakes bread from three in the morning.|rau mùi,nước mắm,cái đĩa|p|Nơi làm và nướng bánh.
+bánh mì|bread; a bánh mì sandwich|Sáng nào tôi cũng ăn một ổ bánh mì.|Every morning I eat a bánh mì.|cái thớt,quầy,vỉa hè|t|Bánh làm từ bột mì, vỏ giòn, có thể kẹp thịt và rau.
+pa tê|pâté|Bánh mì pa tê là món tôi thích nhất.|Pâté bánh mì is my favourite.|cái chảo,quầy,hóa đơn|t|Món mềm làm từ gan, phết vào bánh mì.
+chả lụa|Vietnamese pork sausage|Bà cắt chả lụa thành từng miếng mỏng.|Grandma cuts the pork sausage into thin slices.|cái cốc,tiền,vỉa hè|t|Món làm từ thịt lợn xay, gói trong lá chuối rồi luộc.
+thịt nướng|grilled meat|Thịt nướng thơm quá, ai đi qua cũng muốn mua.|The grilled meat smells so good that everyone walking past wants to buy some.|hóa đơn,tiền,cái tạp dề|t|Thịt được nướng trên lửa.
+trứng|egg|Tôi muốn một ổ bánh mì trứng.|I'd like an egg bánh mì.|quầy,siêu thị,nhà bếp|t|Thứ tròn có vỏ, con gà đẻ ra.
+dưa chuột|cucumber|Bánh mì có dưa chuột ăn rất mát.|Bánh mì with cucumber tastes very fresh.|lò nướng,tiền,cái chảo|t|Quả dài màu xanh, ăn sống, rất mát.
+rau mùi|coriander|Cho tôi thêm rau mùi nhé!|Add some more coriander for me, please!|cái khay,lò bánh,quầy|t|Loại rau thơm có lá nhỏ.
+ớt|chilli|Bạn có muốn cho ớt vào bánh mì không?|Do you want chilli in your bánh mì?|cái đĩa,quầy,lò bánh|t|Quả nhỏ màu đỏ hoặc xanh, ăn rất cay.
+đồ chua|pickles|Đồ chua làm từ cà rốt và củ cải.|The pickles are made from carrot and radish.|con mèo,quầy,cái cốc|t|Rau củ ngâm giấm, ăn chua chua ngọt ngọt.
+nước mắm|fish sauce|Người Việt dùng nước mắm trong rất nhiều món ăn.|Vietnamese people use fish sauce in lots of dishes.|vỉa hè,quầy,hóa đơn|t|Nước chấm mặn làm từ cá.
+xì dầu|soy sauce|Tôi chấm đậu phụ vào xì dầu.|I dip the tofu in soy sauce.|cái chảo,siêu thị,bồi bàn|t|Nước chấm màu nâu làm từ đậu nành.
+bơ|butter|Anh ấy phết bơ lên bánh mì.|He spreads butter on the bread.|quầy,con gà,cái khay|t|Thứ mềm màu vàng làm từ sữa, phết lên bánh.
+muối|salt|Canh này nhạt quá, cho thêm muối đi.|This soup is too bland, so add some more salt.|cái thớt,chợ,túi giấy|t|Thứ màu trắng, vị mặn, dùng để nấu ăn.
+đường|sugar|Tôi uống cà phê không đường.|I drink my coffee without sugar.|quầy,cái chảo,cái thớt|t|Thứ màu trắng, vị ngọt.
+tiêu|pepper|Rắc một chút tiêu lên trứng.|Sprinkle a little pepper on the eggs.|quầy,nhà hàng,cái khay|t|Hạt nhỏ màu đen, hơi cay, dùng để nấu ăn.
+cái thớt|chopping board|Đầu bếp thái rau trên cái thớt.|The chef chops the vegetables on the chopping board.|muối,đường,nước mắm|t|Miếng gỗ để đặt đồ ăn lên rồi cắt.
+lò nướng|oven|Bánh mì được nướng trong lò nướng.|The bread is baked in the oven.|ớt,muối,rau mùi|t|Cái hộp to và nóng, dùng để nướng bánh.
+cái chảo|frying pan|Mẹ rán trứng bằng cái chảo nhỏ.|Mum fries the eggs in the small frying pan.|đường,rau mùi,ớt|t|Đồ dùng tròn và nông để rán đồ ăn.
+cái đĩa|plate|Đặt bánh mì lên cái đĩa này nhé.|Put the bánh mì on this plate.|muối,tiêu,đường|t|Đồ dùng tròn và phẳng để đựng đồ ăn.
+cái cốc|cup, glass|Cho tôi một cái cốc để uống nước.|Give me a cup to drink some water.|chợ,quầy,vỉa hè|t|Đồ dùng để đựng nước khi uống.
+túi giấy|paper bag|Người bán hàng cho bánh mì vào túi giấy.|The shop assistant puts the bánh mì in a paper bag.|rau mùi,ớt,muối|t|Cái túi làm bằng giấy để đựng đồ.
+tiền|money|Ổ bánh mì này bao nhiêu tiền?|How much is this bánh mì?|cái chảo,rau mùi,lò nướng|t|Thứ dùng để mua và trả.
+hóa đơn|bill|Bồi bàn ơi, cho tôi xin hóa đơn!|Excuse me, waiter, can I have the bill, please?|ớt,muối,lò nướng|t|Tờ giấy ghi số tiền phải trả.
+thực đơn|menu|Thực đơn có hai mươi loại bánh mì.|The menu has twenty kinds of bánh mì.|cái thớt,ớt,muối|t|Tờ giấy ghi tên các món ăn và giá tiền.
+cà phê sữa đá|iced milk coffee|Trời nóng, tôi gọi một cốc cà phê sữa đá.|It's hot, so I order an iced milk coffee.|cái thớt,quầy,lò nướng|t|Cà phê có sữa đặc và đá, uống mát và ngọt.
+trà đá|iced tea|Ngồi ở vỉa hè uống trà đá là thói quen của nhiều người Hà Nội.|Sitting on the pavement drinking iced tea is a habit for lots of people in Hanoi.|cái chảo,quầy,lò nướng|t|Nước trà có đá, rất rẻ và mát.
+nước cam|orange juice|Em bé thích uống nước cam.|The little child likes drinking orange juice.|cái đĩa,quầy,cái thớt|t|Nước làm từ quả cam.
+sữa đậu nành|soy milk|Sáng nay tôi ăn bánh mì và uống sữa đậu nành.|This morning I ate a bánh mì and drank some soy milk.|cái chảo,thực đơn,quầy|t|Sữa làm từ đậu nành, màu trắng.
+xôi|sticky rice|Tôi ăn xôi với chả lụa cho bữa sáng.|I eat sticky rice with pork sausage for breakfast.|cái thớt,quầy,hóa đơn|t|Món làm từ gạo nếp đồ chín.
+phở|phở (noodle soup)|Bát phở này có thịt bò và rất nhiều rau thơm.|This bowl of phở has beef and lots of herbs.|cái thớt,quầy,túi giấy|t|Món ăn có bánh phở, nước dùng và thịt.
+bột mì|flour|Bánh mì được làm từ bột mì, nước và muối.|Bread is made from flour, water and salt.|cái đĩa,quầy,hóa đơn|t|Bột màu trắng dùng để làm bánh.
+cái khay|tray|Bồi bàn mang năm cốc trà trên một cái khay.|The waiter carries five cups of tea on a tray.|muối,rau mùi,ớt|t|Tấm phẳng để bưng nhiều đồ ăn, đồ uống cùng một lúc.
+cái tạp dề|apron|Đầu bếp mặc cái tạp dề màu trắng.|The chef wears a white apron.|muối,tiêu,nước mắm|t|Miếng vải đeo phía trước để quần áo không bị bẩn khi nấu ăn.
+bánh ngọt|cake|Hôm nay là sinh nhật bạn tôi, nên chúng tôi ăn bánh ngọt.|Today is my friend's birthday, so we are eating cake.|cái thớt,quầy,lò nướng|t|Bánh có vị ngọt, hay ăn vào ngày sinh nhật.
+kem|ice cream|Trời nóng quá, tôi muốn ăn kem.|It's so hot that I want to eat ice cream.|cái chảo,quầy,hóa đơn|t|Món ăn rất lạnh và ngọt.
+ngon|delicious, tasty|Bánh mì của tiệm này rất ngon.|This shop's bánh mì is very tasty.|đói,no,đông|a|Ăn thấy thích, có vị rất tốt.
+nóng|hot|Cẩn thận, bánh mì còn nóng lắm!|Careful, the bánh mì is still very hot!|đói,no,đông|a|Có nhiệt độ cao, không lạnh.
+giòn|crispy|Vỏ bánh mì giòn và thơm.|The bread's crust is crispy and smells good.|đói,no,vui vẻ|a|Cắn vào thì kêu "rộp rộp".
+mềm|soft|Ruột bánh mì mềm như bông.|The inside of the bread is as soft as cotton.|đói,no,đông|a|Không cứng, bóp vào thấy lún xuống.
+cay|spicy|Ớt này cay quá, tôi phải uống nước.|This chilli is so spicy that I have to drink some water.|no,đông,sạch|a|Có vị như ớt, làm lưỡi nóng lên.
+mặn|salty|Nước mắm hơi mặn, cho ít thôi.|Fish sauce is a bit salty, so only add a little.|đói,đông,vui vẻ|a|Có vị như muối.
+ngọt|sweet|Cà phê sữa đá rất ngọt vì có sữa đặc.|Iced milk coffee is very sweet because it has condensed milk.|đói,đông,giòn|a|Có vị như đường.
+chua|sour|Quả chanh này chua quá!|This lime is so sour!|đói,đông,no|a|Có vị như quả chanh.
+tươi|fresh|Rau ở chợ sáng nay rất tươi.|The vegetables at the market this morning are very fresh.|đói,no,đông|a|Mới hái hoặc mới làm, chưa cũ.
+đói|hungry|Tôi chưa ăn sáng nên rất đói.|I haven't had breakfast, so I'm very hungry.|giòn,mặn,đắt|a|Muốn ăn vì chưa ăn gì.
+no|full (after eating)|Tôi ăn hai ổ bánh mì rồi, no quá!|I've eaten two bánh mì and I'm so full!|giòn,chua,rẻ|a|Đã ăn đủ, không muốn ăn nữa.
+rẻ|cheap|Ở đây bánh mì rất rẻ, chỉ mười lăm nghìn đồng.|Bánh mì is very cheap here, only fifteen thousand đồng.|đói,no,đông|a|Không mất nhiều tiền.
+đắt|expensive|Nhà hàng này đắt quá, tôi không có đủ tiền.|This restaurant is too expensive; I don't have enough money.|đói,giòn,chua|a|Mất nhiều tiền.
+sạch|clean|Rửa tay cho sạch trước khi ăn.|Wash your hands clean before you eat.|đói,giòn,cay|a|Không bẩn.
+đông|crowded, busy|Buổi sáng, tiệm bánh mì rất đông khách.|In the morning, the bánh mì shop is very busy with customers.|giòn,mặn,chua|a|Có rất nhiều người.
+vui vẻ|cheerful|Người bán hàng lúc nào cũng vui vẻ với khách.|The shop assistant is always cheerful with the customers.|giòn,mặn,cay|a|Hay cười, làm người khác thấy vui.
+thơm|smelling good, fragrant|Bánh mì vừa nướng xong thơm lắm.|Freshly baked bread smells wonderful.|đói,no,đông|a|Có mùi dễ chịu.
+ăn|to eat|Chúng tôi ăn sáng lúc bảy giờ.|We eat breakfast at seven o'clock.|rửa,đếm,giao hàng|v|Cho đồ ăn vào miệng, nhai rồi nuốt.
+uống|to drink|Ăn bánh mì xong, tôi uống một cốc trà đá.|After eating my bánh mì, I drink a glass of iced tea.|nướng,cắt,xếp hàng|v|Cho nước hoặc sữa vào miệng rồi nuốt.
+mua|to buy|Tôi muốn mua hai ổ bánh mì.|I want to buy two bánh mì.|uống,xếp hàng,cảm ơn|v|Đưa tiền để lấy một thứ gì đó.
+bán|to sell|Cô ấy bán bánh mì ở góc phố.|She sells bánh mì on the street corner.|uống,xếp hàng,cảm ơn|v|Đưa đồ cho người khác và lấy tiền.
+nấu|to cook|Tối nay mẹ nấu canh chua.|Tonight Mum is cooking sour soup.|đếm,xếp hàng,cảm ơn|v|Làm chín đồ ăn bằng lửa.
+nướng|to grill, to bake|Bố nướng thịt ở ngoài sân.|Dad grills the meat out in the yard.|uống,xếp hàng,cảm ơn|v|Làm chín đồ ăn trên lửa hoặc trong lò.
+cắt|to cut|Cắt bánh mì làm đôi giúp tôi nhé.|Cut the bánh mì in half for me, please.|uống,xếp hàng,chờ|v|Dùng dao chia một thứ thành nhiều phần.
+rửa|to wash|Rửa tay trước khi ăn nhé!|Wash your hands before you eat!|uống,nướng,bán|v|Dùng nước làm cho sạch.
+gọi món|to order (food)|Chúng tôi xem thực đơn rồi gọi món.|We look at the menu and then order.|rửa,nướng,cắt|v|Nói cho người bán biết mình muốn ăn gì.
+trả tiền|to pay|Ăn xong, chúng tôi trả tiền ở quầy.|When we have finished eating, we pay at the counter.|nướng,cắt,thêm|v|Đưa tiền cho người bán.
+xếp hàng|to queue|Mọi người xếp hàng để mua bánh mì.|Everyone queues to buy bánh mì.|nướng,cắt,nếm|v|Đứng thành một hàng để chờ đến lượt.
+mang đi|to take away|Bánh mì ăn ở đây hay mang đi?|Is the bánh mì to eat here or to take away?|rửa,nướng,đếm|v|Mua đồ ăn rồi mang về nhà hoặc đi chỗ khác ăn.
+giao hàng|to deliver|Tiệm này giao hàng miễn phí.|This shop delivers for free.|nếm,cắt,rửa|v|Mang đồ đến tận nơi cho khách.
+chờ|to wait|Chờ tôi một chút, bánh mì sắp xong rồi.|Wait a moment, the bánh mì is nearly ready.|nướng,cắt,nếm|v|Ở lại một chỗ cho đến khi có việc gì xảy ra.
+nếm|to taste|Nếm thử xem canh có mặn không.|Taste the soup to see if it's salty.|rửa,nướng,đếm|v|Ăn một chút để biết vị.
+thêm|to add|Đầu bếp thêm một chút muối vào canh.|The chef adds a little salt to the soup.|uống,đếm,xếp hàng|v|Cho vào nhiều hơn.
+chia|to share|Hai anh em chia nhau một ổ bánh mì.|The two brothers share one bánh mì.|rửa,nướng,xếp hàng|v|Cho mỗi người một phần.
+dọn dẹp|to tidy up|Sau giờ đóng cửa, chúng tôi dọn dẹp nhà bếp.|After closing time, we tidy up the kitchen.|nếm,uống,chia|v|Làm cho một chỗ sạch và gọn.
+mời|to invite, to treat|Tôi mời bạn ăn bánh mì nhé!|Let me treat you to a bánh mì!|rửa,nướng,đếm|v|Nói với ai đó là muốn họ cùng đến, cùng ăn.
+cảm ơn|to thank|Cảm ơn anh, bánh mì ngon lắm!|Thank you, the bánh mì is delicious!|nướng,rửa,đếm|v|Nói để cho người khác biết mình vui vì họ đã giúp.
+phục vụ|to serve|Nhà hàng này phục vụ khách đến nửa đêm.|This restaurant serves customers until midnight.|nếm,rửa,chia|v|Mang đồ ăn, đồ uống cho khách và giúp khách.
+làm|to make|Bà dạy tôi làm đồ chua.|Grandma teaches me to make pickles.|uống,xếp hàng,cảm ơn|v|Tạo ra một thứ gì đó.
+đếm|to count|Người bán hàng đếm tiền rất nhanh.|The shop assistant counts the money very quickly.|nếm,nướng,uống|v|Nói các con số một, hai, ba... để biết có bao nhiêu.
+đặt|to order ahead, to book|Anh có thể đặt bánh mì qua điện thoại.|You can order bánh mì by phone.|rửa,nướng,nếm|v|Hỏi trước để người bán chuẩn bị cho mình.
 `;
 const VOCAB = VOCAB_RAW.trim().split('\n').map((l, i) => { const [w, en, s, sen, d, g, def] = l.split('|'); return { i, w, en, s, sen, d: d.split(','), g, def }; });
 // words too close in meaning to be offered as each other's wrong answers
-const SYN = [['ma', 'hồn ma', 'linh hồn', 'cô hồn', 'ma trơi', 'quỷ'], ['sợ', 'sợ hãi', 'hoảng sợ'], ['đáng sợ', 'rùng rợn', 'kinh dị'], ['bí ẩn', 'kỳ lạ'], ['bùa', 'bùa hộ mệnh'], ['nghĩa địa', 'ngôi mộ'], ['thầy bói', 'thầy cúng'], ['xác sống', 'xác chết', 'bộ xương'], ['nhà hoang', 'nhà ma'], ['thắp hương', 'cúng'], ['hét', 'tiếng hét'], ['chạy trốn', 'sống sót'], ['ngày rằm', 'trăng tròn', 'mùng một', 'tháng cô hồn', 'âm lịch'], ['bóng tối', 'cái bóng'], ['xương', 'đầu lâu'], ['trừ tà', 'ám']];
+const SYN = [['người bán hàng', 'chủ quán', 'đầu bếp', 'bồi bàn'], ['nấu', 'nướng', 'làm'], ['ăn', 'nếm'], ['mua', 'gọi món', 'đặt'], ['rửa', 'dọn dẹp'], ['mời', 'phục vụ'], ['nóng', 'cay'], ['tiệm bánh mì', 'lò bánh'], ['nhà hàng', 'quán cà phê'], ['ngon', 'thơm'], ['bánh mì', 'bột mì', 'bánh ngọt'], ['khách hàng', 'người giao hàng']];
 // ===================== DICTIONARY: tap a Vietnamese word =====================
 // "word|English|simple Vietnamese definition (A1-A2)"
 const DICT_RAW = `
+tiệm|shop|Cửa hàng nhỏ.
+khách|customer, guest|Người đến mua hàng hoặc đến chơi nhà.
+đói bụng|hungry|Muốn ăn vì chưa ăn gì.
+tiếng ồn|noise|Âm thanh to, khó chịu.
+ngoài đường|out in the street|Ở trên đường, bên ngoài nhà.
+thành phố|city|Nơi rất to, có nhiều nhà và nhiều người.
+đông khách|busy, full of customers|Có rất nhiều khách.
+mệt|tired|Muốn nghỉ vì đã làm nhiều.
 anh|you (to a young man); older brother; he|Từ dùng để gọi một người đàn ông trẻ.
 anh ấy|he|Một người đàn ông, không phải tôi, không phải bạn.
 em|I/you (younger person); younger sibling|Người nhỏ tuổi hơn mình.
@@ -1116,7 +1123,7 @@ cài|to install; to fasten|Đặt vào máy để dùng.
 hồi|to recover|Trở lại như trước.
 bản|copy; version|Một tờ hoặc một phiên bản của cái gì.
 phóng lựu|grenade launcher|Bắn lựu đạn đi xa.
-Rumpleforeskin|Rumpleforeskin, your comrade|Tên đồng đội của anh.
+Mr Ciaran|Mr Ciaran, your comrade|Tên đồng đội của anh.
 ban đêm|at night, night-time|Thời gian trời tối, từ tối đến sáng.
 ban ngày|in the daytime|Thời gian trời sáng.
 bao giờ|ever; when|Lúc nào.
@@ -1401,7 +1408,7 @@ bật điện|to turn on the power|Làm cho điện chạy.
 dưới đất|under the ground|Ở phía dưới mặt đất.
 đốt|to burn (something)|Làm cho cháy.
 đội|team|Một nhóm người cùng làm việc hoặc cùng chơi.
-đợt|round, wave|Một lần xác sống kéo đến.
+đợt|round, wave|Một lần khách kéo đến.
 đủ|enough|Không thiếu.
 đứt tay|to cut your hand|Tay bị dao cắt vào.
 ơi|hey! (calling someone)|Từ dùng để gọi người khác.
@@ -1828,23 +1835,23 @@ const GMAT = {
   glove: { t: 'white', c: [0.20, 0.17, 0.14] }, sleeve: { t: 'cloth', c: [0.42, 0.47, 0.32] }
 };
 const WEAP = {
-  pistol: { vi: 'Súng lục', en: 'Pistol', dmg: 30, rpm: 380, mag: 8, res: 80, reload: 1.4, head: 3, spread: 1.3, pen: 1, kick: 0.5, snd: 0, hold: 1, muz: [0, 0.048, 0.18],
+  pistol: { vi: 'Súng bánh mì', en: 'Bánh mì blaster', dmg: 30, rpm: 380, mag: 8, res: 80, reload: 1.4, head: 3, spread: 1.3, pen: 1, kick: 0.5, snd: 0, hold: 1, muz: [0, 0.048, 0.18],
     parts: [['gm', 0, 0.048, 0.065, 0.032, 0.036, 0.21], ['st', 0, 0.02, 0.05, 0.03, 0.022, 0.15], ['wd', 0, -0.045, -0.012, 0.032, 0.11, 0.048, 0.22], ['gm', 0, -0.008, 0.05, 0.012, 0.03, 0.055], ['gm', 0, 0.071, 0.155, 0.008, 0.01, 0.012], ['gm', 0, 0.071, -0.03, 0.02, 0.01, 0.01]] },
-  rifle: { vi: 'Súng trường', en: 'Rifle', price: 500, dmg: 110, rpm: 250, mag: 10, res: 100, reload: 2.0, head: 2.5, spread: 0.8, pen: 2, kick: 0.8, snd: 1, muz: [0, 0.045, 0.7],
+  rifle: { vi: 'Súng bánh mì dài', en: 'Long bánh mì blaster', price: 500, dmg: 110, rpm: 250, mag: 10, res: 100, reload: 2.0, head: 2.5, spread: 0.8, pen: 2, kick: 0.8, snd: 1, muz: [0, 0.045, 0.7],
     parts: [['wd', 0, -0.03, -0.3, 0.04, 0.1, 0.24, -0.1], ['wd', 0, 0.0, 0.08, 0.044, 0.055, 0.5], ['gm', 0, 0.042, 0.0, 0.038, 0.04, 0.22], ['gm', 0, 0.045, 0.42, 0.024, 0.024, 0.54, 0, '', 1], ['bk', 0, -0.065, 0.05, 0.026, 0.09, 0.045, 0, 'mag'], ['gm', 0, 0.068, 0.66, 0.006, 0.02, 0.01], ['gm', 0, 0.07, 0.06, 0.02, 0.012, 0.012]] },
-  smg: { vi: 'Tiểu liên', en: 'Submachine gun', price: 1000, dmg: 40, rpm: 720, mag: 32, res: 192, reload: 2.0, head: 2.5, spread: 2.4, pen: 1, kick: 0.32, snd: 2, muz: [0, 0.03, 0.44],
+  smg: { vi: 'Súng bánh mì nhanh', en: 'Fast bánh mì blaster', price: 1000, dmg: 40, rpm: 720, mag: 32, res: 192, reload: 2.0, head: 2.5, spread: 2.4, pen: 1, kick: 0.32, snd: 2, muz: [0, 0.03, 0.44],
     parts: [['gm', 0, 0.03, 0.08, 0.05, 0.05, 0.36, 0, '', 1], ['gm', 0, 0.03, 0.34, 0.024, 0.024, 0.18, 0, '', 1], ['st', 0, 0.03, 0.2, 0.056, 0.056, 0.03, 0, '', 1], ['bk', 0, -0.12, 0.15, 0.026, 0.22, 0.042, 0, 'mag'], ['bk', 0, -0.06, -0.03, 0.03, 0.1, 0.042, 0.25], ['st', 0, 0.01, -0.22, 0.012, 0.012, 0.26], ['st', 0, -0.02, -0.35, 0.03, 0.09, 0.014], ['gm', 0, 0.062, 0.24, 0.006, 0.014, 0.01]] },
-  shotgun: { vi: 'Súng săn', en: 'Shotgun', price: 1500, dmg: 55, pellets: 8, rpm: 78, mag: 6, res: 48, reload: 0.5, shell: true, head: 1.5, spread: 5, pen: 1, kick: 1.3, snd: 3, muz: [0, 0.052, 0.86],
+  shotgun: { vi: 'Súng bánh mì chùm', en: 'Bánh mì spray', price: 1500, dmg: 55, pellets: 8, rpm: 78, mag: 6, res: 48, reload: 0.5, shell: true, head: 1.5, spread: 5, pen: 1, kick: 1.3, snd: 3, muz: [0, 0.052, 0.86],
     parts: [['wd', 0, -0.035, -0.3, 0.042, 0.11, 0.26, -0.1], ['gm', 0, 0.03, 0.02, 0.046, 0.075, 0.28], ['gm', 0, 0.052, 0.5, 0.03, 0.03, 0.7, 0, '', 1], ['gm', 0, 0.018, 0.44, 0.027, 0.027, 0.54, 0, '', 1], ['wd', 0, 0.014, 0.38, 0.05, 0.05, 0.18, 0, 'pump'], ['br', 0, 0.074, 0.83, 0.008, 0.012, 0.01]] },
-  auto: { vi: 'Súng tự động', en: 'Automatic rifle', price: 1200, dmg: 70, rpm: 540, mag: 30, res: 180, reload: 2.3, head: 2.5, spread: 1.6, pen: 2, kick: 0.42, snd: 4, muz: [0, 0.042, 0.68],
+  auto: { vi: 'Súng bánh mì tự động', en: 'Automatic bánh mì blaster', price: 1200, dmg: 70, rpm: 540, mag: 30, res: 180, reload: 2.3, head: 2.5, spread: 1.6, pen: 2, kick: 0.42, snd: 4, muz: [0, 0.042, 0.68],
     parts: [['gm', 0, 0.03, 0.05, 0.046, 0.072, 0.38], ['gm', 0, 0.042, 0.45, 0.022, 0.022, 0.42, 0, '', 1], ['wd', 0, 0.036, 0.33, 0.044, 0.048, 0.2], ['bk', 0, -0.095, 0.11, 0.028, 0.17, 0.058, -0.22, 'mag'], ['wd', 0, -0.06, -0.04, 0.03, 0.1, 0.04, 0.25], ['wd', 0, 0.0, -0.27, 0.04, 0.09, 0.24], ['st', 0, 0.072, 0.36, 0.014, 0.014, 0.3, 0, '', 1], ['gm', 0, 0.08, 0.6, 0.008, 0.04, 0.012], ['gm', 0, 0.075, 0.02, 0.022, 0.016, 0.03]] },
-  mg: { vi: 'Súng máy', en: 'Machine gun', box: 1, dmg: 85, rpm: 600, mag: 75, res: 300, reload: 4.2, head: 2.5, spread: 2.4, pen: 2, kick: 0.4, snd: 5, muz: [0, 0.05, 0.9],
+  mg: { vi: 'Máy bánh mì', en: 'Bánh mì machine', box: 1, dmg: 85, rpm: 600, mag: 75, res: 300, reload: 4.2, head: 2.5, spread: 2.4, pen: 2, kick: 0.4, snd: 5, muz: [0, 0.05, 0.9],
     parts: [['gm', 0, 0.035, 0.08, 0.056, 0.09, 0.44], ['gm', 0, 0.05, 0.58, 0.032, 0.032, 0.6, 0, '', 1], ['st', 0, 0.05, 0.4, 0.05, 0.05, 0.16, 0, '', 1], ['ol', 0, -0.085, 0.14, 0.1, 0.12, 0.12, 0, 'mag'], ['bk', 0, -0.06, -0.05, 0.03, 0.1, 0.04, 0.25], ['wd', 0, 0.01, -0.3, 0.042, 0.1, 0.26], ['st', 0, 0.105, 0.1, 0.012, 0.012, 0.18], ['st', 0.03, 0.005, 0.74, 0.008, 0.008, 0.22], ['st', -0.03, 0.005, 0.74, 0.008, 0.008, 0.22], ['gm', 0, 0.082, 0.86, 0.008, 0.03, 0.012]] },
-  sniper: { vi: 'Súng bắn tỉa', en: 'Sniper rifle', box: 1, dmg: 520, rpm: 48, mag: 5, res: 40, reload: 2.6, head: 3, spread: 0.2, pen: 5, kick: 1.5, snd: 6, scope: true, muz: [0, 0.048, 0.98],
+  sniper: { vi: 'Súng bánh mì xa', en: 'Long-range bánh mì blaster', box: 1, dmg: 520, rpm: 48, mag: 5, res: 40, reload: 2.6, head: 3, spread: 0.2, pen: 5, kick: 1.5, snd: 6, scope: true, muz: [0, 0.048, 0.98],
     parts: [['wd', 0, -0.035, -0.33, 0.042, 0.11, 0.26, -0.1], ['wd', 0, 0.0, 0.12, 0.046, 0.06, 0.66], ['gm', 0, 0.045, 0.0, 0.04, 0.045, 0.24], ['gm', 0, 0.048, 0.58, 0.026, 0.026, 0.8, 0, '', 1], ['bk', 0, 0.105, 0.06, 0.04, 0.04, 0.3, 0, '', 1], ['bk', 0, 0.105, 0.23, 0.052, 0.052, 0.05, 0, '', 1], ['gm', 0, 0.078, 0.0, 0.012, 0.03, 0.014], ['gm', 0, 0.078, 0.14, 0.012, 0.03, 0.014], ['st', -0.045, 0.055, -0.06, 0.06, 0.014, 0.014, 0, 'pump']] },
-  launcher: { vi: 'Súng phóng lựu', en: 'Grenade launcher', box: 1, dmg: 1100, proj: 'nade', radius: 3.6, rpm: 55, mag: 1, res: 20, reload: 1.9, head: 1, spread: 0.5, pen: 1, kick: 1.4, snd: 7, muz: [0, 0.045, 0.44],
+  launcher: { vi: 'Súng giỏ bánh mì', en: 'Bánh mì basket launcher', box: 1, dmg: 1100, proj: 'nade', radius: 3.6, rpm: 55, mag: 1, res: 20, reload: 1.9, head: 1, spread: 0.5, pen: 1, kick: 1.4, snd: 7, muz: [0, 0.045, 0.44],
     parts: [['ol', 0, 0.045, 0.22, 0.09, 0.09, 0.36, 0, 'mag', 1], ['gm', 0, 0.045, 0.41, 0.1, 0.1, 0.03, 0, '', 1], ['gm', 0, 0.03, 0.0, 0.05, 0.07, 0.16], ['wd', 0, -0.02, -0.26, 0.042, 0.1, 0.26, -0.1], ['bk', 0, -0.065, -0.02, 0.03, 0.09, 0.04, 0.25], ['st', 0, 0.11, 0.2, 0.01, 0.05, 0.01]] },
-  bua: { vi: 'Súng bùa', en: 'Magic gun', box: 0.5, dmg: 1500, proj: 'bua', radius: 1.9, rpm: 170, mag: 20, res: 120, reload: 2.6, head: 1, spread: 0.6, pen: 1, kick: 0.6, snd: 8, hold: 1, muz: [0, 0.04, 0.34],
+  bua: { vi: 'Súng bánh mì thần kỳ', en: 'Magic bánh mì blaster', box: 0.5, dmg: 1500, proj: 'bua', radius: 1.9, rpm: 170, mag: 20, res: 120, reload: 2.6, head: 1, spread: 0.6, pen: 1, kick: 0.6, snd: 8, hold: 1, muz: [0, 0.04, 0.34],
     parts: [['rd', 0, 0.04, 0.05, 0.054, 0.064, 0.2], ['br', 0, 0.04, 0.22, 0.03, 0.03, 0.2, 0, '', 1], ['pp', 0, 0.04, 0.09, 0.06, 0.07, 0.07], ['gl', 0, 0.04, 0.32, 0.052, 0.052, 0.02, 0, '', 1], ['gl', 0, 0.04, 0.2, 0.066, 0.066, 0.014, 0, '', 1], ['br', 0, 0.086, 0.0, 0.026, 0.026, 0.1, 0, 'mag', 1], ['wd', 0, -0.05, -0.03, 0.032, 0.1, 0.045, 0.28], ['br', 0, 0.04, -0.07, 0.03, 0.09, 0.02]] }
 };
 const WALL_GUNS = ['rifle', 'smg', 'shotgun', 'auto'];
@@ -1943,8 +1950,12 @@ function buildTextures() {
   };
   const arm = (c, w, h, sleeve, skin, zombie) => { fill(c, sleeve, 0, 0, w, h); for (let i = 0; i < w; i += 2) fill(c, 'rgba(0,0,0,.07)', i, 0, 1, h); fill(c, skin, 0, zombie ? 20 : 30, w, h); if (zombie) { for (let i = 0; i < w; i += 5) fill(c, sleeve, i, 20, 3, 2 + rr() * 5); for (let i = 0; i < 5; i++) fill(c, 'rgba(60,35,20,.55)', rr() * w, 22 + rr() * 16, 3, 3); } else fill(c, 'rgba(0,0,0,.3)', 0, 29, w, 1); speck(c, w, h, 70, 0.22); };
   const leg = (c, w, h, col, zombie) => { fill(c, col, 0, 0, w, h); for (let i = 0; i < w; i += 2) fill(c, 'rgba(0,0,0,.07)', i, 0, 1, h); if (zombie) for (let i = 0; i < 5; i++) fill(c, 'rgba(30,20,12,.5)', rr() * w, rr() * 30, 3 + rr() * 4, 3 + rr() * 6); fill(c, '#1d1814', 0, h - 9, w, 9); fill(c, 'rgba(255,255,255,.08)', 0, h - 9, w, 1); speck(c, w, h, 70, 0.22); };
-  const ZS = [['#7c8a66', '#565f3a', '#4a5232', '#20221a'], ['#8a8f7a', '#3d3229', '#2c2520', '#1b1814'], ['#a9b3a2', '#b9b7a6', '#aaa898', '#2a2c26']];
-  ZS.forEach(([skin, cloth, pants, hair], i) => { alloc('zHead' + i, 64, 32, (c, w, h) => head(c, w, h, skin, true, hair)); alloc('zTorso' + i, 64, 40, (c, w, h) => torso(c, w, h, i)); alloc('zArm' + i, 32, 40, (c, w, h) => arm(c, w, h, cloth, skin, true)); alloc('zLeg' + i, 32, 40, (c, w, h) => leg(c, w, h, pants, true)); });
+  const ZS = [['#e2b58c', '#d9473b', '#2f4f7a', '#1d1a18'], ['#c99a6e', '#2e8fd6', '#3a3530', '#2a1d14'], ['#a8774f', '#f2b630', '#5a4a3a', '#14110f']];
+  // a customer's T-shirt: bright, clean, with a little picture of a bánh mì on the front
+  const shirt = (c, w, h, col) => { fill(c, col, 0, 0, w, h); for (let i = 0; i < w; i += 2) fill(c, 'rgba(0,0,0,.05)', i, 0, 1, h); speck(c, w, h, 40, 0.08); fill(c, 'rgba(0,0,0,.18)', 26, 0, 12, 3); fill(c, '#d99a4a', 27, 14, 10, 5); fill(c, '#f1c27d', 28, 15, 8, 2); fill(c, '#4caf50', 29, 13, 3, 2); fill(c, 'rgba(0,0,0,.25)', 0, 0, w, 2); };
+  ZS.forEach(([skin, cloth, pants, hair], i) => { alloc('zHead' + i, 64, 32, (c, w, h) => head(c, w, h, skin, false, hair)); alloc('zTorso' + i, 64, 40, (c, w, h) => shirt(c, w, h, cloth)); alloc('zArm' + i, 32, 40, (c, w, h) => arm(c, w, h, cloth, skin, false)); alloc('zLeg' + i, 32, 40, (c, w, h) => leg(c, w, h, pants, false)); });
+  // a bánh mì: the loaf that flies out of the blasters
+  alloc('banhmi', 64, 24, (c, w, h) => { c.fillStyle = '#b8732e'; c.beginPath(); c.ellipse(32, 12, 30, 9, 0, 0, TAU); c.fill(); c.fillStyle = '#e3a35a'; c.beginPath(); c.ellipse(32, 10, 27, 6, 0, 0, TAU); c.fill(); c.strokeStyle = '#8a4f1c'; c.lineWidth = 2; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(14 + i * 11, 6); c.lineTo(20 + i * 11, 13); c.stroke(); } c.fillStyle = '#3fae49'; c.fillRect(8, 15, 48, 3); c.fillStyle = '#e53935'; c.fillRect(20, 15, 5, 3); c.fillRect(40, 15, 5, 3); });
   alloc('sHead', 64, 32, (c, w, h) => head(c, w, h, '#c99a6e', false, '#1d1a18')); alloc('sTorso', 64, 40, (c, w, h) => torso(c, w, h, 3)); alloc('sArm', 32, 40, (c, w, h) => arm(c, w, h, '#5f6b40', '#c99a6e', false)); alloc('sLeg', 32, 40, (c, w, h) => leg(c, w, h, '#4a5236', false));
   // machines and props
   const CH = { ho: ['#a8281e', 'HỘ', 'MỆNH'], tay: ['#2f8f3a', 'NHANH', 'TAY'], doi: ['#c9861a', 'BẮN', 'ĐÔI'], chay: ['#2f6fb8', 'CHẠY', 'NHANH'] };
@@ -2001,9 +2012,9 @@ const MEDS = [{ cx: 13, cz: 25, d: 'S' }, { cx: 7, cz: 13, d: 'W' }, { cx: 31, c
 const SWITCH = { cx: 40, cz: 9, d: 'E' };
 // machines that stand on the floor and block it: the cell, and the wall behind them
 const CHARMS = [
-  { id: 'ho', vi: 'Bùa hộ mệnh', en: 'Life charm', what: ['máu gấp đôi', 'double health'], cost: 2500, cx: 17, cz: 13, d: 'E', col: [1, 0.25, 0.18] },
-  { id: 'tay', vi: 'Bùa tay nhanh', en: 'Quick-hands charm', what: ['nạp đạn nhanh gấp đôi', 'reload twice as fast'], cost: 2000, cx: 19, cz: 24, d: 'W', col: [0.3, 1, 0.4] },
-  { id: 'doi', vi: 'Bùa bắn đôi', en: 'Double-shot charm', what: ['mỗi phát bắn hai viên đạn', 'two bullets with every shot'], cost: 2000, cx: 34, cz: 8, d: 'N', col: [1, 0.7, 0.2] },
+  { id: 'ho', vi: 'Bùa hộ mệnh', en: 'Life charm', what: ['sức gấp đôi', 'double energy'], cost: 2500, cx: 17, cz: 13, d: 'E', col: [1, 0.25, 0.18] },
+  { id: 'tay', vi: 'Bùa tay nhanh', en: 'Quick-hands charm', what: ['lấy bánh mì nhanh gấp đôi', 'refill twice as fast'], cost: 2000, cx: 19, cz: 24, d: 'W', col: [0.3, 1, 0.4] },
+  { id: 'doi', vi: 'Bùa bánh mì đôi', en: 'Double bánh mì charm', what: ['mỗi lần ném hai ổ bánh mì', 'two bánh mì every time'], cost: 2000, cx: 34, cz: 8, d: 'N', col: [1, 0.7, 0.2] },
   { id: 'chay', vi: 'Bùa chạy nhanh', en: 'Fast-run charm', what: ['chạy nhanh và lâu hơn', 'run faster for longer'], cost: 1500, cx: 19, cz: 14, d: 'W', col: [0.3, 0.6, 1] }
 ];
 const BOXSPOTS = [{ x: 30, z: 17.5, d: 'N', cells: [[29, 17], [30, 17]] }, { x: 16, z: 14.5, d: 'S', cells: [[15, 14], [16, 14]] }, { x: 31.5, z: 14, d: 'E', cells: [[31, 13], [31, 14]] }];
@@ -2257,8 +2268,8 @@ setInterval(() => { const d = settings.voice && Speech.busy(); if (d !== Music.d
 const SKINS = {}; const BOOT = [0.11, 0.09, 0.08], OLIVE = [0.34, 0.4, 0.25];
 function buildSkins() {
   const mk = (p, skinCol, extra) => Object.assign({ head: R[p + 'Head'], torso: R[p + 'Torso'], thigh: sub(R[p + 'Leg'], 0, 0, 1, 0.5), shin: sub(R[p + 'Leg'], 0, 0.5, 1, 1), upper: sub(R[p + 'Arm'], 0, 0, 1, 0.5), fore: sub(R[p + 'Arm'], 0, 0.5, 1, 1), skinCol }, extra);
-  const zs = [[0.49, 0.54, 0.4], [0.54, 0.56, 0.48], [0.66, 0.7, 0.64]];
-  for (let i = 0; i < 3; i++) { const p = 'z' + i; SKINS[p] = { head: R['zHead' + i], torso: R['zTorso' + i], thigh: sub(R['zLeg' + i], 0, 0, 1, 0.5), shin: sub(R['zLeg' + i], 0, 0.5, 1, 1), upper: sub(R['zArm' + i], 0, 0, 1, 0.5), fore: sub(R['zArm' + i], 0, 0.5, 1, 1), skinCol: zs[i], eyes: true }; }
+  const zs = [[0.89, 0.71, 0.55], [0.79, 0.6, 0.43], [0.66, 0.47, 0.31]];
+  for (let i = 0; i < 3; i++) { const p = 'z' + i; SKINS[p] = { head: R['zHead' + i], torso: R['zTorso' + i], thigh: sub(R['zLeg' + i], 0, 0, 1, 0.5), shin: sub(R['zLeg' + i], 0, 0.5, 1, 1), upper: sub(R['zArm' + i], 0, 0, 1, 0.5), fore: sub(R['zArm' + i], 0, 0.5, 1, 1), skinCol: zs[i], eyes: false }; }
   SKINS.s = mk('s', [0.79, 0.6, 0.43], { helmet: true });
 }
 // e: { x, y, z, heading, skin, lit, ph (walk cycle), mv (0 standing .. 1 striding), armL, armR (how far each arm is raised),
@@ -2393,7 +2404,7 @@ const G = { mode: 'menu', paused: true, over: false, time: 0, flags: {}, ov: 0, 
 const P = { down: false, x: SPAWN.x, z: SPAWN.z, vx: 0, vz: 0, hp: 100, maxHp: 100, pts: 500, guns: [], cur: 0, nades: 2, perks: {}, fireCd: 0, reloadT: 0, reloadDur: 1, swapT: 0, swapTo: -1, knifeT: 0, knifeHit: false, throwT: 0, kick: 0, aim: false, scope: false, aimK: 0, bob: 0, mvK: 0, runK: 0, stam: 1, stamWait: 0, tired: false, inv: 0, lowK: 0, flashT: 0, pumpT: 9, swayX: 0, swayY: 0, moving: false, mode: null, turn: 0, fixT: 0, emptyT: -9, forging: false, fixW: null };
 const cam = { yaw: SPAWN.yaw, ap: 0, lastLook: -9, fov: 68, roll: 0 };
 const IN = { jx: 0, jy: 0, kx: 0, ky: 0, kt: 0, kp: 0, klevel: false, held: { x: false, sq: false, o: false, tri: false }, keys: {}, shift: false };
-const C = { name: 'Rumpleforeskin', x: 0, z: 0, y: 0, heading: 0, skin: 's', lit: [1, 1, 1], litT: 0, hp: 160, maxHp: 160, state: 'follow', ph: 0, mv: 0, armL: 0.2, armR: 0.2, elbow: 0.2, gun: true, fireCd: 1, shots: 0, hurtT: -9, inv: 0, barkT: -9, idleT: 25, fall: 0, sink: 0, swing: true, lean: 0, helpT: 0 };
+const C = { name: 'Mr Ciaran', x: 0, z: 0, y: 0, heading: 0, skin: 's', lit: [1, 1, 1], litT: 0, hp: 160, maxHp: 160, state: 'follow', ph: 0, mv: 0, armL: 0.2, armR: 0.2, elbow: 0.2, gun: true, fireCd: 1, shots: 0, hurtT: -9, inv: 0, barkT: -9, idleT: 25, fall: 0, sink: 0, swing: true, lean: 0, helpT: 0 };
 const camFwd = () => ({ x: -Math.sin(cam.yaw), z: -Math.cos(cam.yaw) });
 const camRight = () => ({ x: Math.cos(cam.yaw), z: -Math.sin(cam.yaw) });
 const curGun = () => P.guns[P.cur];
@@ -2450,7 +2461,7 @@ function pay(n) { if (P.pts < n) { SFX.play('bad'); toast('Không đủ điểm.
 // ---------- guns ----------
 function startReload() {
   const w = curGun(); if (!w || P.reloadT > 0 || P.swapT > 0 || P.forging) return; const d = wstat(w);
-  if (w.mag >= d.mag) { toast('Băng đạn còn đầy.', 'The magazine is already full.'); return; } if (w.res <= 0) { toast('Hết đạn rồi!', 'Out of ammo!'); return; }
+  if (w.mag >= d.mag) { toast('Bánh mì vẫn còn đầy.', 'You’re still full of bánh mì.'); return; } if (w.res <= 0) { toast('Hết bánh mì rồi!', 'Out of bánh mì!'); return; }
   P.reloadDur = P.reloadT = d.reload * (P.perks.tay ? 0.5 : 1); P.aim = false; SFX.play('reload'); tutEvent('reload');
 }
 function startSwap(i) { if (P.guns.length < 2 || P.swapT > 0 || P.forging) return; P.swapT = 0.5; P.swapTo = i; P.reloadT = 0; P.aim = false; SFX.play('tap'); tutEvent('swap'); }
@@ -2480,7 +2491,7 @@ function updateGun(dt) {
 function tryFire() {
   const w = curGun(); if (!w || P.fireCd > 0 || P.swapT > 0 || P.knifeT > 0 || P.throwT > 0 || P.forging) return; const d = wstat(w);
   if (P.reloadT > 0) { if (d.shell && w.mag > 0) P.reloadT = 0; else return; }
-  if (w.mag <= 0) { if (w.res > 0) startReload(); else if (G.time - P.emptyT > 1.5) { P.emptyT = G.time; SFX.play('empty'); toast('Hết đạn rồi!', 'Out of ammo!'); } return; }
+  if (w.mag <= 0) { if (w.res > 0) startReload(); else if (G.time - P.emptyT > 1.5) { P.emptyT = G.time; SFX.play('empty'); toast('Hết bánh mì rồi!', 'Out of bánh mì!'); } return; }
   w.mag--; P.fireCd = 60 / d.rpm; P.kick = Math.min(1.6, P.kick + d.kick); P.flashT = 0.05; P.pumpT = 0; tutEvent('fire');
   const cp = Math.cos(cam.ap), fx = -Math.sin(cam.yaw) * cp, fy = Math.sin(cam.ap), fz = -Math.cos(cam.yaw) * cp, r = camRight();
   const ox = P.x, oy = 1.62, oz = P.z, mx = ox + fx * 0.6 + r.x * 0.14, my = oy + fy * 0.6 - 0.1, mz = oz + fz * 0.6 + r.z * 0.14;
@@ -2521,7 +2532,7 @@ function shoot(ox, oy, oz, dx, dy, dz, d, assist, mx, my, mz, fx) {
   HITS.sort((a, b) => a.t - b.t); let n = 0, endT = wallT;
   for (const h of HITS) { if (n >= d.pen) break; let dmg = h.head ? h.z.hp + 1 : BODY_HIT * (d.upg ? 2 : 1); if (d.pellets > 1 && !h.head) dmg *= clamp(1 - (h.t - 5) / 14, 0.25, 1); hurtZombie(h.z, dmg, h.head, 'bullet', ox + dx * h.t, oy + dy * h.t, oz + dz * h.t, dx, dz); n++; endT = h.t; }
   if (n < d.pen) { endT = wallT; if (wallT < 90 && fx) impact(ox + dx * wallT, oy + dy * wallT, oz + dz * wallT, wnx, wny, wnz); }
-  if (fx) { G.tracers.push({ ax: mx, ay: my, az: mz, bx: ox + dx * endT, by: oy + dy * endT, bz: oz + dz * endT, t: 0.06 }); if (NET.on) NET.tr.push([mx, my, mz, ox + dx * endT, oy + dy * endT, oz + dz * endT].map(v => Math.round(v * 100) / 100)); }
+  if (fx) { G.tracers.push({ ax: mx, ay: my, az: mz, bx: ox + dx * endT, by: oy + dy * endT, bz: oz + dz * endT, t: 0.16, max: 0.16 }); if (NET.on) NET.tr.push([mx, my, mz, ox + dx * endT, oy + dy * endT, oz + dz * endT].map(v => Math.round(v * 100) / 100)); }
   return n > 0;
 }
 function knife() { if (P.knifeT > 0 || P.swapT > 0 || P.forging) return; P.knifeT = 0.45; P.knifeHit = false; P.reloadT = 0; P.aim = false; SFX.play('swish'); tutEvent('knife'); }
@@ -2535,7 +2546,7 @@ function knifeHit() {
   SFX.play('stab'); hurtZombie(best, head ? best.hp + 1 : BODY_HIT, head, 'knife', best.x, head ? best.y + 1.56 : best.y + 1.2, best.z, f.x, f.z);
 }
 function throwGrenade() {
-  if (P.throwT > 0 || P.forging) return; if (P.nades <= 0) { toast('Anh hết lựu đạn rồi.', 'No grenades left.'); return; }
+  if (P.throwT > 0 || P.forging) return; if (P.nades <= 0) { toast('Anh hết giỏ bánh mì rồi.', 'No bánh mì baskets left.'); return; }
   P.nades--; P.throwT = 0.45; P.aim = false; SFX.play('swish'); tutEvent('throw');
   const cp = Math.cos(cam.ap), fx = -Math.sin(cam.yaw) * cp, fy = Math.sin(cam.ap), fz = -Math.cos(cam.yaw) * cp;
   G.proj.push({ kind: 'nade', x: P.x + fx * 0.5, y: 1.55, z: P.z + fz * 0.5, vx: fx * 12, vy: fy * 12 + 4.2, vz: fz * 12, life: 2.3, dmg: Math.max(700, G.zHp * 1.3), rad: 4.2, spin: 0 });
@@ -2548,9 +2559,9 @@ function spawnZombie() {
   const act = WINDOWS.filter(w => flowAtWin(w) >= 0); if (!act.length) return false;
   act.sort((a, b) => flowAtWin(a) - flowAtWin(b)); const w = act[Math.floor(Math.random() * Math.min(5, act.length))];
   const lat = rand(-1.3, 1.3), dist = rand(3.2, 4.4), e = settings.easy ? 0.85 : 1;
-  const z = { id: zid++, x: w.x + w.ox * dist - w.oz * lat, z: w.z + w.oz * dist + w.ox * lat, y: -1.8, heading: 0, state: 'rise', t: 0, win: w, hp: G.zHp, alive: true, inside: false, skin: 'z' + Math.floor(Math.random() * 3),
+  const z = { id: zid++, x: w.x + w.ox * dist - w.oz * lat, z: w.z + w.oz * dist + w.ox * lat, y: 0, heading: 0, state: 'rise', t: 0, win: w, hp: G.zHp, alive: true, inside: false, skin: 'z' + Math.floor(Math.random() * 3),
     spd: rand(1.1, 1.5) * e,   // every round: slow walkers. Later rounds only bring more of them
-    ph: rand(0, 6), mv: 0, armL: rand(0.9, 1.5), armR: rand(0.9, 1.5), tilt: rand(-0.3, 0.3), lean: rand(0.1, 0.35), drag: Math.random() < 0.3 ? 0.35 : 0, elbow: rand(0.1, 0.5),
+    ph: rand(0, 6), mv: 0, armL: rand(0.5, 1.1), armR: rand(0.5, 1.1), tilt: rand(-0.12, 0.12), lean: rand(0.02, 0.15), drag: 0, elbow: rand(0.1, 0.4),
     atk: 0, hit: false, groanT: rand(1, 6), litT: 0, lit: [0.5, 0.5, 0.5], flinch: 0, stun: 0, fall: 0, sink: 0, headless: false, tgt: 0 };
   z.heading = Math.atan2(w.outX - z.x, -(w.outZ - z.z)); G.zs.push(z); return true;
 }
@@ -2558,10 +2569,10 @@ const _s = [0, 0];
 function turnTo(e, tx, tz, rate, dt) { const want = Math.atan2(tx - e.x, -(tz - e.z)); e.heading += clamp(angDiff(e.heading, want), -rate * dt, rate * dt); }
 function updateZombie(z, dt) {
   if ((z.litT -= dt) <= 0) { z.litT = 0.22 + Math.random() * 0.1; sampleLight(z.x, 1, z.z, z.lit); }
-  if (!z.alive) { z.t += dt; const k = Math.min(1, z.t / 0.5); z.fall = z.fallDir * k * k * 1.52; z.mv *= 0.9; if (z.t > 1.7) z.sink = -(z.t - 1.7) * 0.5; return; }
+  if (!z.alive) { z.t += dt; z.fall = 0; z.mv *= 0.9; z.armL = z.armR = 2.6; z.sink = Math.abs(Math.sin(z.t * 8)) * 0.3 * Math.max(0, 1 - z.t / 1.4) + (z.t > 1.3 ? (z.t - 1.3) * (z.t - 1.3) * 6 : 0); return; }
   z.flinch = Math.max(0, z.flinch - dt); const w = z.win;
   if ((z.groanT -= dt) <= 0) { z.groanT = rand(3, 9); SFX.groan(z.x, z.z); }
-  if (z.state === 'rise') { z.t += dt; z.y = -1.8 * (1 - smooth(z.t / 1.5)); z.armL = z.armR = 2.5; if (Math.random() < dt * 14) puff(z.x + rand(-0.3, 0.3), 0.05, z.z + rand(-0.3, 0.3), 1, [0.3, 0.24, 0.16], 0.8, 0.14, 0.6, false, 2); if (z.t >= 1.5) { z.y = 0; z.state = 'approach'; z.armL = rand(0.9, 1.5); z.armR = rand(0.9, 1.5); } return; }
+  if (z.state === 'rise') { z.t += dt; z.y = 0; z.armL = z.armR = 2.5 + Math.sin(z.t * 10) * 0.3; if (z.t >= 1.5) { z.y = 0; z.state = 'approach'; z.armL = rand(0.9, 1.5); z.armR = rand(0.9, 1.5); } return; }
   if (z.state === 'approach') {
     const dx = w.outX - z.x, dz = w.outZ - z.z, d = Math.hypot(dx, dz), sp = Math.max(1.8, z.spd); turnTo(z, w.outX, w.outZ, 6, dt);
     if (d < 0.2) { z.state = 'tear'; z.t = 0; } else { z.x += dx / d * sp * dt; z.z += dz / d * sp * dt; z.ph += dt * sp * 2.6; z.mv = 1; } return;
@@ -2596,12 +2607,12 @@ function updateZombie(z, dt) {
 function hurtZombie(z, dmg, head, kind, hx, hy, hz, dx, dz, by) {
   if (!z.alive) return;
   if (NET.on && !NET.host) {
-    puff(hx, hy, hz, 3, [0.28, 0.4, 0.16], 1.6, 0.09, 0.4, false, 5); if (kind !== 'bomb') G.hitT = 0.12; if (kind !== 'boom') SFX.at('thud', z.x, z.z);
+    puff(hx, hy, hz, 3, [0.95, 0.7, 0.35], 1.6, 0.09, 0.4, false, 5); if (kind !== 'bomb') G.hitT = 0.12; if (kind !== 'boom') SFX.at('thud', z.x, z.z);
     NET.send({ t: 'hurt', id: z.id, dmg: Math.round(dmg), head: head ? 1 : 0, kind, dx: Math.round(dx * 100) / 100, dz: Math.round(dz * 100) / 100 }); return;
   }
   if (by === undefined) by = NET.id;
   if (G.insta > 0 && kind !== 'comrade') dmg = z.hp + 1;
-  z.hp -= dmg; z.flinch = 0.18; puff(hx, hy, hz, 3, [0.28, 0.4, 0.16], 1.6, 0.09, 0.4, false, 5);
+  z.hp -= dmg; z.flinch = 0.18; puff(hx, hy, hz, 3, [0.95, 0.7, 0.35], 1.6, 0.09, 0.4, false, 5);
   if (kind !== 'comrade' && kind !== 'bomb' && by === NET.id) G.hitT = 0.12;
   if (z.hp <= 0) killZombie(z, head, kind, dx, dz, by); else { if (kind === 'bullet' || kind === 'knife') award(by, 10); if (kind !== 'boom') SFX.at('thud', z.x, z.z); }
 }
@@ -2611,8 +2622,8 @@ function award(by, n, kill, head) {
   else NET.sendTo(by, { t: 'pts', n: n * (G.dbl > 0 ? 2 : 1), k: kill ? 1 : 0, h: head ? 1 : 0 });
 }
 function killZombie(z, head, kind, dx, dz, by) {
-  z.alive = false; z.t = 0; z.state = 'dead'; z.atk = 0; z.fallDir = (dx * Math.sin(z.heading) - dz * Math.cos(z.heading)) > 0 ? 1 : -1; z.headless = head && kind === 'bullet';
-  if (z.headless) { puff(z.x, z.y + 1.6, z.z, 9, [0.3, 0.42, 0.16], 2.6, 0.12, 0.6, false, 6); SFX.play('pop'); }
+  z.alive = false; z.t = 0; z.state = 'dead'; z.atk = 0; z.fallDir = (dx * Math.sin(z.heading) - dz * Math.cos(z.heading)) > 0 ? 1 : -1; z.headless = false;
+  puff(z.x, z.y + 1.7, z.z, 8, [1.7, 0.45, 0.7], 1.1, 0.13, 1.1, true, -1.2);   // full and happy
   SFX.groan(z.x, z.z, true);
   if (NET.on) NET.all({ t: 'zd', id: z.id, f: z.fallDir, hl: z.headless ? 1 : 0 });
   if (kind !== 'comrade') { if (by === undefined) by = NET.id; if (kind !== 'bomb') award(by, kind === 'knife' ? 130 : head ? 100 : kind === 'boom' ? 50 : 60, true, head); else if (by === NET.id) G.stats.kills++; }
@@ -2623,7 +2634,7 @@ function explode(x, y, z, rad, dmg, hurtMe, col, remote) {
   if (NET.on && !remote) NET.boom(x, y, z, rad, col);
   SFX.play('boom'); G.shake = Math.max(G.shake, clamp(1.2 - Math.hypot(x - P.x, z - P.z) / 14, 0, 1)); setFlash(x, y + 0.5, z, col || [1.6, 1.0, 0.45], rad * 3.2, 0.3);
   for (let i = 0; i < 12; i++) G.parts.push({ x: x + rand(-0.4, 0.4), y: y + rand(0, 0.6), z: z + rand(-0.4, 0.4), vx: rand(-3, 3), vy: rand(0.5, 4), vz: rand(-3, 3), life: 0.45, max: 0.45, size: rad * 0.22, grow: rad * 0.9, r: (col || [1.5])[0], g: col ? col[1] : 0.8, b: col ? col[2] : 0.25, a: 0.9, add: true, grav: 0, uv: R.soft });
-  puff(x, y + 0.3, z, 8, [0.35, 0.33, 0.3], 2.2, rad * 0.25, 1.4, false, -0.6, rad * 0.5);
+  puff(x, y + 0.3, z, 8, [0.95, 0.9, 0.8], 2.2, rad * 0.25, 1.4, false, -0.6, rad * 0.5);
   if (!remote) for (const o of G.zs.slice()) { if (!o.alive) continue; const d = Math.hypot(o.x - x, o.y + 1 - y, o.z - z); if (d < rad && los(x, z, o.x, o.z, Math.max(0.3, y), 1.1, true)) hurtZombie(o, dmg * (1 - d / rad * 0.7), false, 'boom', o.x, o.y + 1.1, o.z, o.x - x, o.z - z); }
   if (hurtMe && !remote) { const dp = Math.hypot(P.x - x, P.z - z); if (dp < rad * 0.7) damagePlayer(Math.round((settings.easy ? 25 : 45) * (1 - dp / (rad * 0.7))) + 5); }
 }
@@ -2649,7 +2660,7 @@ function updateProj(dt) {
 // ===================== THE COMRADE =====================
 function hurtComrade(n) {
   if (C.state !== 'follow' || C.inv > 0) return; C.hp -= n; C.hurtT = G.time;
-  if (C.hp <= 0) { C.hp = 0; C.state = 'down'; C.fall = 0; C.helpT = 0; SFX.play('bad'); bark('down', true); toast('Rumpleforeskin đã ngã xuống! Hãy đến cứu anh ấy.', 'Rumpleforeskin is down! Go and help him.', 'danger'); objectiveChanged(true); }
+  if (C.hp <= 0) { C.hp = 0; C.state = 'down'; C.fall = 0; C.helpT = 0; SFX.play('bad'); bark('down', true); toast('Mr Ciaran mệt quá rồi! Hãy đến giúp anh ấy.', 'Mr Ciaran is worn out! Go and help him.', 'danger'); objectiveChanged(true); }
 }
 function reviveComrade() { C.state = 'follow'; C.hp = C.maxHp; C.inv = 4; C.fall = 0; bark('thanks', true); objectiveChanged(true); }
 function updateComrade(dt) {
@@ -2670,7 +2681,7 @@ function updateComrade(dt) {
     turnTo(c, tgt.x, tgt.z, 9, dt); c.armL = c.armR = 1.32; c.elbow = 0.22; c.swing = false;
     if (c.fireCd <= 0 && Math.abs(angDiff(c.heading, Math.atan2(tgt.x - c.x, -(tgt.z - c.z)))) < 0.25) {
       c.shots++; c.fireCd = c.shots % 6 === 0 ? 2.6 : 0.62; SFX.at('cshot', c.x, c.z);
-      const mx = c.x + Math.sin(c.heading) * 0.7, mz = c.z - Math.cos(c.heading) * 0.7; G.tracers.push({ ax: mx, ay: 1.35, az: mz, bx: tgt.x, by: tgt.y + 1.2, bz: tgt.z, t: 0.06 });
+      const mx = c.x + Math.sin(c.heading) * 0.7, mz = c.z - Math.cos(c.heading) * 0.7; G.tracers.push({ ax: mx, ay: 1.35, az: mz, bx: tgt.x, by: tgt.y + 1.2, bz: tgt.z, t: 0.16, max: 0.16 });
       G.parts.push({ x: mx, y: 1.35, z: mz, vx: 0, vy: 0, vz: 0, life: 0.06, max: 0.06, size: 0.22, grow: 0, r: 1.5, g: 1.2, b: 0.6, a: 1, add: true, grav: 0, uv: R.flash });
       if (Math.random() < 0.7) hurtZombie(tgt, 34, false, 'comrade', tgt.x, tgt.y + 1.2, tgt.z, tgt.x - c.x, tgt.z - c.z);
       if (c.shots % 6 === 0 && Math.random() < 0.4) bark('reload');
@@ -2710,17 +2721,17 @@ function nearWindow() { let best = null, bd = 1.5; for (const w of WINDOWS) { co
 function tryBoard(w) { if (P.fixW === w) fixBoard(w); else boardQuiz(w); }
 function boardQuiz(w) {
   if (G.ov || P.down || G.over) return;
-  runQs(quickItems(1), { title: L('Board up the window', 'Sửa cửa sổ'), sub: L('Answer correctly, then hold ✕ to nail the boards on.', 'Trả lời đúng, rồi giữ ✕ để đóng ván.'), once: true, onRight: z => markRight(z.queue[0]) },
-    () => { closeOv(); P.fixW = w; P.fixT = 0.3; toast('Đúng rồi! Giữ ✕ để sửa cửa sổ.', 'Right! Hold ✕ to board up the window.'); });
+  runQs(quickItems(1), { title: L('Board up the window', 'Sửa cửa sổ'), sub: L('Answer correctly and the window is boarded up.', 'Trả lời đúng là cửa sổ được đóng ván.'), once: true, onRight: z => markRight(z.queue[0]) },
+    () => { closeOv(); P.fixW = w; const n = 6 - w.boards; for (let i = 0; i < n; i++) fixBoard(w); P.fixW = null; toast('Đúng rồi! Cửa sổ đã được đóng ván.', 'Right! The window is boarded up.'); });
 }
 function fixBoard(w) { w.boards++; if (w.boards >= 6 && P.fixW === w) P.fixW = null; P.fixT = 0.55; SFX.play('knock'); tutEvent('fix'); if (G.fixN++ < 40) addPts(10); if (NET.on && !NET.host) NET.send({ t: 'fix', w: w.i }); }
 // A power-up helps everybody (online too): the host's game runs it and tells the others.
 function takePowerup(t) {
   SFX.play('power'); NET.all({ t: 'sfx', n: 'power' });
-  if (t === 'ammo') { fullAmmo(); NET.all({ t: 'ammo' }); tellAll('Đạn cho tất cả mọi người!', 'Full ammo for everyone!'); }
-  else if (t === 'insta') { G.insta = 30; tellAll('Một phát chết! (30 giây)', 'One-shot kills! (30 seconds)'); }
+  if (t === 'ammo') { fullAmmo(); NET.all({ t: 'ammo' }); tellAll('Bánh mì cho tất cả mọi người!', 'Full bánh mì for everyone!'); }
+  else if (t === 'insta') { G.insta = 30; tellAll('Một ổ là no! (30 giây)', 'One bánh mì fills anyone up! (30 seconds)'); }
   else if (t === 'x2') { G.dbl = 30; tellAll('Nhân đôi điểm! (30 giây)', 'Double points! (30 seconds)'); }
-  else if (t === 'bomb') { tellAll('Bom! Tất cả xác sống đều chết.', 'Bomb! Every zombie dies.'); setFlash(P.x, 2, P.z, [2, 2, 1.6], 40, 0.6); SFX.play('boom'); NET.all({ t: 'sfx', n: 'boom', fl: 1 }); for (const z of G.zs.slice()) if (z.alive) hurtZombie(z, z.hp + 1, false, 'bomb', z.x, 1.2, z.z, z.x - P.x, z.z - P.z); addPts(400); NET.all({ t: 'pts', n: 400 }); }
+  else if (t === 'bomb') { tellAll('Tiệc lớn! Tất cả khách đều no.', 'Feast! Every customer is full.'); setFlash(P.x, 2, P.z, [2, 2, 1.6], 40, 0.6); SFX.play('boom'); NET.all({ t: 'sfx', n: 'boom', fl: 1 }); for (const z of G.zs.slice()) if (z.alive) hurtZombie(z, z.hp + 1, false, 'bomb', z.x, 1.2, z.z, z.x - P.x, z.z - P.z); addPts(400); NET.all({ t: 'pts', n: 400 }); }
   else { for (const w of WINDOWS) w.boards = 6; tellAll('Tất cả cửa sổ đã lành lại!', 'All windows repaired!'); addPts(200); NET.all({ t: 'pts', n: 200 }); }
 }
 function fullAmmo() { for (const g of P.guns) { g.res = wstat(g).res; } P.nades = 4; }
@@ -2732,8 +2743,8 @@ function openDoor(d) {
 }
 function buyWall(o) {
   const d = WEAP[o.id], have = hasGun(o.id), cost = have ? (have.up ? 2500 : Math.round(d.price / 2)) : d.price;
-  if (have) { const s = wstat(have); if (have.res >= s.res && have.mag >= s.mag) { toast('Đạn còn đầy.', 'Your ammo is already full.'); return; } }
-  if (!pay(cost)) return; giveGun(o.id); tutEvent('buy'); toast(have ? 'Đã mua đạn.' : `Đã mua: ${d.vi}.`, have ? 'You bought ammo.' : `You bought the ${d.en.toLowerCase()}.`);
+  if (have) { const s = wstat(have); if (have.res >= s.res && have.mag >= s.mag) { toast('Bánh mì còn đầy.', 'You already have all the bánh mì you can carry.'); return; } }
+  if (!pay(cost)) return; giveGun(o.id); tutEvent('buy'); toast(have ? 'Đã mua thêm bánh mì.' : `Đã mua: ${d.vi}.`, have ? 'You bought more bánh mì.' : `You bought the ${d.en.toLowerCase()}.`);
 }
 function buyCharm(c) {
   if (!G.power) { toast('Chưa có điện. Hãy bật điện ở phòng máy.', 'No power yet. Turn on the power in the generator room.'); return; }
@@ -2818,7 +2829,7 @@ function render(dt) {
   for (const p of G.proj) { mId(); mT(p.x, p.y, p.z); mRY(p.spin); mRX(p.spin * 0.7); if (p.kind === 'bua') { pushBox(o, 0, 0, 0, 0.12, 0.26, 0.01, R.bua, [1.8, 1.8, 1.8], null); pushSprite(d, p.x, p.y, p.z, 0.3, 0.3, R.soft, 1.4, 1.0, 0.3, 0.9); } else pushBox(o, 0, 0, 0, 0.1, 0.13, 0.1, R.white, [0.2, 0.26, 0.14], [0.8, 0.8, 0.8]); }
   for (const h of G.holes) { const s = 0.06; if (Math.abs(h.ny) > 0.5) pushQuad(a, h.x - s, h.y, h.z + s * h.ny, h.x + s, h.y, h.z + s * h.ny, h.x + s, h.y, h.z - s * h.ny, h.x - s, h.y, h.z - s * h.ny, 0, h.ny, 0, R.hole, 0, 0, 0, 0.9); else { const tx = -h.nz, tz = h.nx; pushQuad(a, h.x - tx * s, h.y - s, h.z - tz * s, h.x + tx * s, h.y - s, h.z + tz * s, h.x + tx * s, h.y + s, h.z + tz * s, h.x - tx * s, h.y + s, h.z - tz * s, h.nx, 0, h.nz, R.hole, 0, 0, 0, 0.9); } }
   for (const p of G.parts) { const k = p.life / p.max; pushSprite(p.add ? d : a, p.x, p.y, p.z, p.size, p.size, p.uv, p.r, p.g, p.b, p.a * (p.add ? k : Math.min(1, k * 2))); }
-  for (const t of G.tracers) pushBeam(d, t.ax, t.ay, t.az, t.bx, t.by, t.bz, 0.018, R.beam, 1.5, 1.3, 0.8, 0.8);
+  for (const t of G.tracers) { const k = 1 - t.t / (t.max || 0.16); pushSprite(a, t.ax + (t.bx - t.ax) * k, t.ay + (t.by - t.ay) * k, t.az + (t.bz - t.az) * k, 0.3, 0.11, R.banhmi, 1, 1, 1, 1); }
   if (G.mode === 'play' && !P.down) drawViewmodel(DB.vo, DB.vd);
 
   gl.viewport(0, 0, W, H); gl.clearColor(FOG[0], FOG[1], FOG[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -2843,14 +2854,14 @@ const Z_E = {};
 function interactables() {
   const out = [], add = (x, z, r, vi, en, act, pri = 0) => out.push({ btn: 'x', x, z, r, vi, en, act, pri });
   if (P.down || G.over) return out;
-  if (C.state === 'down') add(C.x, C.z, 2.0, 'Cứu Rumpleforeskin: 3 câu hỏi', 'Help Rumpleforeskin up: 3 questions', () => quickQuiz('comrade', 3), 2);
+  if (C.state === 'down') add(C.x, C.z, 2.0, 'Cứu Mr Ciaran: 3 câu hỏi', 'Help Mr Ciaran up: 3 questions', () => quickQuiz('comrade', 3), 2);
   const B = G.box, sp = BOXSPOTS[B.spot];
   if (B.state === 'offer' && B.show && B.owner === NET.id) add(sp.x, sp.z, 2.1, 'Lấy: ' + WEAP[B.show].vi, 'Take the ' + WEAP[B.show].en.toLowerCase(), useBox, 1.5);
   else if (B.state === 'idle') add(sp.x, sp.z, 2.0, 'Mở hòm bí ẩn (950 điểm)', 'Open the mystery chest (950 points)', useBox);
-  for (const o of WALLBUYS) { const d = WEAP[o.id], have = hasGun(o.id), cost = have ? (have.up ? 2500 : Math.round(d.price / 2)) : d.price; add(o.px, o.pz, 1.5, (have ? 'Mua đạn: ' : 'Compra ') + d.vi + ` (${cost} điểm)`, (have ? 'Buy ammo: ' : 'Buy the ') + d.en.toLowerCase() + ` (${cost} points)`, () => buyWall(o)); }
+  for (const o of WALLBUYS) { const d = WEAP[o.id], have = hasGun(o.id), cost = have ? (have.up ? 2500 : Math.round(d.price / 2)) : d.price; add(o.px, o.pz, 1.5, (have ? 'Mua bánh mì: ' : 'Compra ') + d.vi + ` (${cost} điểm)`, (have ? 'Buy bánh mì: ' : 'Buy the ') + d.en.toLowerCase() + ` (${cost} points)`, () => buyWall(o)); }
   for (const d of DOORS) if (!d.open) add(d.x, d.z, 1.9, `Mở cửa (${d.cost} điểm)`, `Open the door (${d.cost} points)`, () => openDoor(d));
   for (const w of WINDOWS) if (w.boards < 6) add(w.inX, w.inZ, 1.5, P.fixW === w ? 'Sửa cửa sổ (giữ nút)' : 'Sửa cửa sổ: 1 câu hỏi', P.fixW === w ? 'Board up the window (hold the button)' : 'Board up the window: 1 question', () => { if (G.time > w.busy) tryBoard(w); }, 0.3);
-  const n = healNeeded(); if (n) for (const m of MEDS) add(m.px, m.pz, 1.5, n > 1 ? `Hồi máu: ${n} câu hỏi` : 'Hồi máu: 1 câu hỏi', `Heal: ${n} question${n > 1 ? 's' : ''}`, () => quickQuiz('heal', healNeeded()), 1);
+  const n = healNeeded(); if (n) for (const m of MEDS) add(m.px, m.pz, 1.5, n > 1 ? `Hồi sức: ${n} câu hỏi` : 'Hồi sức: 1 câu hỏi', `Heal: ${n} question${n > 1 ? 's' : ''}`, () => quickQuiz('heal', healNeeded()), 1);
   for (const c of CHARMS) if (!P.perks[c.id]) add(c.x, c.z, 1.7, G.power ? `Compra ${c.vi} (${c.cost} điểm)` : 'Tủ bùa: chưa có điện', G.power ? `Buy the ${c.en.toLowerCase()} (${c.cost} points)` : 'Charm cabinet: no power yet', () => buyCharm(c));
   if (!G.power) add(SWITCH.px, SWITCH.pz, 1.6, 'Bật điện', 'Turn on the power', powerOn, 1);
   if (!P.forging) { const w = curGun(), up = w && w.up; add(FORGE.x, FORGE.z - 1, 1.7, !G.power ? 'Lò luyện: chưa có điện' : up ? 'Súng này đã nâng cấp rồi' : 'Nâng cấp súng (5000 điểm)', !G.power ? 'Forge: no power yet' : up ? 'This gun is already upgraded' : 'Upgrade your gun (5000 points)', useForge); }
@@ -2861,10 +2872,10 @@ function bestInteract() { let best = null, bd = 1e9; for (const it of interactab
 // ===================== OBJECTIVE =====================
 const reach = (x, z) => flow[Math.floor(z) * MW + Math.floor(x)] >= 0;
 function objective() {
-  if (P.down) return { vi: 'Anh bị ngã. Hãy trả lời các câu hỏi.', en: 'You are down. Answer the questions.', t: { x: P.x, z: P.z } };
-  if (C.state === 'down') return { vi: 'Cứu Rumpleforeskin!', en: 'Help Rumpleforeskin up!', t: C };
-  if (P.hp < P.maxHp * 0.5) { let best = MEDS[0], bd = 1e9; for (const m of MEDS) { const d = Math.hypot(m.px - P.x, m.pz - P.z) + (reach(m.px, m.pz) ? 0 : 99); if (d < bd) { bd = d; best = m; } } return { vi: 'Đến tủ thuốc để hồi máu.', en: 'Go to a medicine cabinet to heal.', t: { x: best.px, z: best.pz } }; }
-  if (G.rState === 'idle') return NET.on ? { vi: 'Chờ đã. Xác sống sắp đến.', en: 'Wait. The zombies are coming soon.', t: { x: WALLBUYS[0].px, z: WALLBUYS[0].pz } } : { vi: 'Làm theo hướng dẫn.', en: 'Follow the tutorial.', t: { x: WALLBUYS[0].px, z: WALLBUYS[0].pz } };
+  if (P.down) return { vi: 'Anh mệt quá rồi. Hãy trả lời các câu hỏi.', en: 'You’re worn out. Answer the questions.', t: { x: P.x, z: P.z } };
+  if (C.state === 'down') return { vi: 'Cứu Mr Ciaran!', en: 'Help Mr Ciaran up!', t: C };
+  if (P.hp < P.maxHp * 0.5) { let best = MEDS[0], bd = 1e9; for (const m of MEDS) { const d = Math.hypot(m.px - P.x, m.pz - P.z) + (reach(m.px, m.pz) ? 0 : 99); if (d < bd) { bd = d; best = m; } } return { vi: 'Đến tủ thuốc để hồi sức.', en: 'Go to a medicine cabinet to get your energy back.', t: { x: best.px, z: best.pz } }; }
+  if (G.rState === 'idle') return NET.on ? { vi: 'Chờ đã. Khách sắp đến.', en: 'Wait. The customers are coming soon.', t: { x: WALLBUYS[0].px, z: WALLBUYS[0].pz } } : { vi: 'Làm theo hướng dẫn.', en: 'Follow the tutorial.', t: { x: WALLBUYS[0].px, z: WALLBUYS[0].pz } };
   if (!G.power && G.round >= 3) { let t = { x: SWITCH.px, z: SWITCH.pz }; if (!reach(t.x, t.z)) { let bd = 1e9; for (const d of DOORS) { if (d.open) continue; const near = [[d.x - 1, d.z], [d.x + 1, d.z], [d.x, d.z - 1], [d.x, d.z + 1]].some(([x, z]) => reach(x, z)); if (!near) continue; const dd = Math.hypot(d.x - SWITCH.px, d.z - SWITCH.pz); if (dd < bd) { bd = dd; t = { x: d.x, z: d.z }; } } } return { vi: 'Mở các cửa và bật điện ở phòng máy.', en: 'Open the doors and turn on the power in the generator room.', t }; }
   const sp = BOXSPOTS[G.box.spot], n = Math.max(1, G.round + (G.rState === 'inter' ? 1 : 0));
   return { vi: `Sống sót qua đợt ${n}.`, en: `Survive round ${n}.`, t: { x: sp.x, z: sp.z } };
@@ -2922,9 +2933,9 @@ function updateHUD(dt) {
   if (st !== lastStats) { lastStats = st; $('#stats').innerHTML = st; }
   let w = ''; const g = curGun();
   if (g) { const d = WEAP[g.id]; w += `<b>□ ${esc(cap(wname(g)))}</b> <span class="en">${esc(d.en)}</span> ${g.mag} | ${g.res}${P.reloadT > 0 ? ' …' : ''}<br>`; }
-  w += `<b>○ Dao găm</b> <span class="en">Knife</span> · Lựu đạn <span class="en">Grenades</span> ×${P.nades}`;
+  w += `<b>○ Đưa tận tay</b> <span class="en">Hand out</span> · Giỏ bánh mì <span class="en">Baskets</span> ×${P.nades}`;
   const ch = CHARMS.filter(c => P.perks[c.id]); if (ch.length) w += '<br>' + ch.map(c => `<b style="color:rgb(${c.col.map(v => Math.round(v * 255)).join(',')})">${esc(cap(c.vi))}</b>`).join(' · ');
-  if (G.insta > 0) w += `<br><b class="warn">Một phát chết</b> <span class="en">One-shot kills</span> ${Math.ceil(G.insta)}s`;
+  if (G.insta > 0) w += `<br><b class="warn">Một ổ là no</b> <span class="en">One bánh mì fills anyone</span> ${Math.ceil(G.insta)}s`;
   if (G.dbl > 0) w += `<br><b class="warn">Nhân đôi điểm</b> <span class="en">Double points</span> ${Math.ceil(G.dbl)}s`;
   if (w !== lastWeap) { lastWeap = w; $('#weap').innerHTML = w; }
 }
@@ -3104,16 +3115,16 @@ function openInventory() {
   const tabs = [['map', 'Bản đồ', 'Map'], ['w', 'Vũ khí', 'Weapons'], ['c', 'Bùa', 'Charms'], ['v', 'Từ vựng', 'Words']];
   const render = () => {
     let body = '';
-    if (invTab === 'map') body = `<canvas id="mapc" width="600" height="420" style="aspect-ratio:10/7"></canvas><p class="small" style="text-align:center">${NET.on ? 'Vàng: anh · Xanh lá: bạn của anh · Đỏ: xác sống · Chữ thập: tủ thuốc · ?: hòm bí ẩn' : 'Vàng: anh · Xanh lá: Rumpleforeskin · Đỏ: xác sống · Chữ thập: tủ thuốc · ?: hòm bí ẩn'} <span class="en">${NET.on ? 'Yellow: you · Green: your friends' : 'Yellow: you · Green: Rumpleforeskin'} · Red: zombies · Cross: medicine cabinet · ?: mystery chest</span></p>`;
+    if (invTab === 'map') body = `<canvas id="mapc" width="600" height="420" style="aspect-ratio:10/7"></canvas><p class="small" style="text-align:center">${NET.on ? 'Vàng: anh · Xanh lá: bạn của anh · Đỏ: khách hàng · Chữ thập: tủ thuốc · ?: hòm bí ẩn' : 'Vàng: anh · Xanh lá: Mr Ciaran · Đỏ: khách hàng · Chữ thập: tủ thuốc · ?: hòm bí ẩn'} <span class="en">${NET.on ? 'Yellow: you · Green: your friends' : 'Yellow: you · Green: Mr Ciaran'} · Red: customers · Cross: medicine cabinet · ?: mystery chest</span></p>`;
     else if (invTab === 'w') {
-      body = `<div class="items">${P.guns.map((g, i) => { const d = WEAP[g.id]; return `<button class="item ${i === P.cur ? 'eq' : ''}" data-g="${i}"><b>${esc(cap(wname(g)))}</b><span>${esc(d.en)}${g.up ? ' (upgraded)' : ''}</span><span class="n">${g.mag} | ${g.res}</span>${i === P.cur ? '<div class="badge">□ đang cầm · in your hands</div>' : ''}</button>`; }).join('')}<div class="item"><b>Dao găm</b><span>Knife</span><div class="badge">○</div></div><div class="item"><b>Lựu đạn</b><span>Grenades</span><span class="n">×${P.nades}</span><div class="badge">${L('swipe up', 'desliza hacia arriba')}</div></div></div><p class="small">Chạm vào một khẩu súng để cầm nó. Anh mang được hai khẩu. <span class="en">Tap a gun to hold it. You can carry two.</span></p>`;
+      body = `<div class="items">${P.guns.map((g, i) => { const d = WEAP[g.id]; return `<button class="item ${i === P.cur ? 'eq' : ''}" data-g="${i}"><b>${esc(cap(wname(g)))}</b><span>${esc(d.en)}${g.up ? ' (upgraded)' : ''}</span><span class="n">${g.mag} | ${g.res}</span>${i === P.cur ? '<div class="badge">□ đang cầm · in your hands</div>' : ''}</button>`; }).join('')}<div class="item"><b>Đưa tận tay</b><span>Hand out</span><div class="badge">○</div></div><div class="item"><b>Giỏ bánh mì</b><span>Baskets</span><span class="n">×${P.nades}</span><div class="badge">${L('swipe up', 'desliza hacia arriba')}</div></div></div><p class="small">Chạm vào một khẩu súng để cầm nó. Anh mang được hai khẩu. <span class="en">Tap a gun to hold it. You can carry two.</span></p>`;
     } else if (invTab === 'c') {
-      body = `<div class="items">${CHARMS.map(c => `<div class="item ${P.perks[c.id] ? 'eq' : ''}"><b>${esc(cap(c.vi))}</b><span>${esc(c.en)}</span><span style="display:block">${esc(c.what[0])} · <span class="en" style="display:inline">${esc(c.what[1])}</span></span><div class="badge">${P.perks[c.id] ? 'Đang có · You have it' : c.cost + ' điểm · points'}</div></div>`).join('')}</div><p class="small">${G.power ? 'Mua bùa ở tủ bùa. Nếu anh bị ngã, anh sẽ mất hết bùa.' : 'Trước tiên anh phải bật điện ở phòng máy.'} <span class="en">${G.power ? 'Buy charms at the charm cabinets. If you go down, you lose all your charms.' : 'You must turn on the power in the generator room before you can buy charms.'}</span></p>`;
+      body = `<div class="items">${CHARMS.map(c => `<div class="item ${P.perks[c.id] ? 'eq' : ''}"><b>${esc(cap(c.vi))}</b><span>${esc(c.en)}</span><span style="display:block">${esc(c.what[0])} · <span class="en" style="display:inline">${esc(c.what[1])}</span></span><div class="badge">${P.perks[c.id] ? 'Đang có · You have it' : c.cost + ' điểm · points'}</div></div>`).join('')}</div><p class="small">${G.power ? 'Mua bùa ở tủ bùa. Nếu anh mệt quá phải ngồi xuống, anh sẽ mất hết bùa.' : 'Trước tiên anh phải bật điện ở phòng máy.'} <span class="en">${G.power ? 'Buy charms at the charm cabinets. If you’re worn out and sit down, you lose all your charms.' : 'You must turn on the power in the generator room before you can buy charms.'}</span></p>`;
     } else {
       const seen = VOCAB.filter(v => wordStage(v) > 0), done = VOCAB.reduce((s, v) => s + Math.min(3, wordStage(v)), 0);
       body = `<p class="small">${L(`${done} of ${VOCAB.length * 3} questions answered correctly. Tap a word to hear it.`, `Respuestas correctas: ${done} de ${VOCAB.length * 3}. Toca una palabra para escucharla.`)}</p>` + (seen.length ? `<div class="vocab">${seen.map(v => `<button data-w="${v.i}"><b>${esc(v.w)}</b><span class="ve">${esc(v.en)}</span><span class="vd">${esc(v.def)}</span></button>`).join('')}</div>` : `<p class="small">Chưa có từ nào. Hãy trả lời câu hỏi để học từ mới. <span class="en">No words yet. Answer questions to learn new words.</span></p>`);
     }
-    openOv(`<div class="card"><div class="row" style="margin:0;justify-content:space-between;align-items:center"><div class="eyebrow">Túi đồ <span class="en">Bag</span> · Vida <span class="en">health</span> ${Math.round(P.hp / P.maxHp * 100)}%</div><button class="btn sm" id="invClose">Đóng <span class="en">Close</span></button></div><div class="tabs">${tabs.map(([k, v, e]) => `<button class="tab ${invTab === k ? 'on' : ''}" data-t="${k}">${v} <span class="en">${e}</span></button>`).join('')}</div>${body}</div>`);
+    openOv(`<div class="card"><div class="row" style="margin:0;justify-content:space-between;align-items:center"><div class="eyebrow">Túi đồ <span class="en">Bag</span> · Sức <span class="en">energy</span> ${Math.round(P.hp / P.maxHp * 100)}%</div><button class="btn sm" id="invClose">Đóng <span class="en">Close</span></button></div><div class="tabs">${tabs.map(([k, v, e]) => `<button class="tab ${invTab === k ? 'on' : ''}" data-t="${k}">${v} <span class="en">${e}</span></button>`).join('')}</div>${body}</div>`);
     $('#invClose').onclick = () => closeOv();
     ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { invTab = b.dataset.t; render(); Speech.say(tabs.find(t => t[0] === invTab)[1], 1); });
     ov.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const i = +b.dataset.g; if (i !== P.cur) { P.cur = i; P.reloadT = 0; P.aim = false; } Speech.say(WEAP[P.guns[i].id].vi, 1); render(); });
@@ -3212,7 +3223,7 @@ function dialog(lines, done) {
 }
 function dlgNext() { if (!dlgState) return; dlgState.i++; if (dlgState.i >= dlgState.lines.length) { const d = dlgState.done; dlgState = null; closeOv(); Speech.stop(); d && d(); } else dlgState.show(); }
 function story(lines, btnEn, btnVi, done) {
-  openOv(`<div class="card story"><div class="eyebrow">Ghost Month · ${L('Bunker 7', 'Búnker 7')}</div>${lines.map(([v, e], i) => `<p data-i="${i}">${glossHTML(v)}</p><p class="en">${esc(e)}</p>`).join('')}<div class="row"><button class="btn pri" id="stNext">${L(btnEn, btnVi)}</button><button class="btn sm say-all" id="stRe">🔊 ${L('Hear it again', 'Escuchar otra vez')}</button>${transBtn()}</div></div>`);
+  openOv(`<div class="card story"><div class="eyebrow">Bánh Mì Battlers · ${L('Shop No. 7', 'Tiệm số 7')}</div>${lines.map(([v, e], i) => `<p data-i="${i}">${glossHTML(v)}</p><p class="en">${esc(e)}</p>`).join('')}<div class="row"><button class="btn pri" id="stNext">${L(btnEn, btnVi)}</button><button class="btn sm say-all" id="stRe">🔊 ${L('Hear it again', 'Escuchar otra vez')}</button>${transBtn()}</div></div>`);
   const read = () => Speech.sayList(lines.map(l => l[0]), i => ov.querySelectorAll('p[data-i]').forEach(p => p.classList.toggle('hl', +p.dataset.i === i)), 3);
   read(); $('#stRe').onclick = read; wireTrans(ov); $('#stNext').onclick = () => { Speech.stop(); closeOv(); done && done(); };
 }
@@ -3326,20 +3337,20 @@ function quickQuiz(kind, need, done) {
   if (G.ov || need <= 0) return;
   const heal = kind === 'heal', com = kind === 'comrade';
   runQs(quickItems(need), {
-    title: heal ? L('Heal', 'Hồi máu') : com ? L('Help Rumpleforeskin up', 'Cứu Rumpleforeskin') : L('You are down!', 'Đứng dậy'),
-    sub: heal ? L(`Answer ${need} correctly to heal fully.`, `Contesta bien ${need} para curarte.`) : com ? L(`Answer ${need} correctly to get Rumpleforeskin back on his feet.`, `Contesta bien ${need} para ayudar a Rumpleforeskin.`) : L(`Answer ${need} correctly to get back up. The game goes on without you meanwhile${NET.on ? ', and if everyone is down the night is over' : ', and if Rumpleforeskin goes down too the night is over'}.`, `Contesta bien ${need} para levantarte. El juego sigue sin ti${NET.on ? '. Si todos están en el suelo, la noche termina.' : '. Si Rumpleforeskin también cae, la noche termina.'}`),
+    title: heal ? L('Rest', 'Hồi sức') : com ? L('Help Mr Ciaran up', 'Cứu Mr Ciaran') : L('You’re worn out!', 'Đứng dậy'),
+    sub: heal ? L(`Answer ${need} correctly to get all your energy back.`, `Contesta bien ${need} para curarte.`) : com ? L(`Answer ${need} correctly to get Mr Ciaran back on his feet.`, `Contesta bien ${need} para ayudar a Mr Ciaran.`) : L(`Answer ${need} correctly to get back up. The game goes on without you meanwhile${NET.on ? ', and if everyone is worn out the night is over' : ', and if Mr Ciaran is worn out too the night is over'}.`, `Contesta bien ${need} para levantarte. El juego sigue sin ti${NET.on ? '. Si todos están en el suelo, la noche termina.' : '. Si Mr Ciaran también cae, la noche termina.'}`),
     onRight: z => { markRight(z.queue[0]); if (heal) P.hp = Math.min(P.maxHp, P.hp + Math.ceil((P.maxHp - P.hp) / Math.max(1, z.n - z.got + 1))); }
   }, () => {
     if (heal) P.hp = P.maxHp; if (com) reviveComrade(); closeOv();
-    toast(heal ? 'Máu đã hồi đầy!' : com ? 'Rumpleforeskin đã đứng dậy!' : 'Anh đứng dậy được rồi.', heal ? 'Health fully restored!' : com ? 'Rumpleforeskin is back on his feet!' : 'You are back on your feet.'); done && done();
+    toast(heal ? 'Sức đã hồi đầy!' : com ? 'Mr Ciaran đã đứng dậy!' : 'Anh đứng dậy được rồi.', heal ? 'Full of energy again!' : com ? 'Mr Ciaran is back on his feet!' : 'You are back on your feet.'); done && done();
   });
 }
 // Down: you lie on the floor (everyone else can see you there) and answer three questions to get up. The game
-// does not stop while you answer. If everybody is down at once (or you and Rumpleforeskin), the night is over.
+// does not stop while you answer. If everybody is down at once (or you and Mr Ciaran), the night is over.
 function playerDown() {
   closeGloss(); if (G.ov) { QZ = null; dlgState = null; closeOv(true); }
   Speech.stop(); G.stats.downs++; P.aim = false; P.reloadT = 0; P.knifeT = 0; P.throwT = 0; P.forging = false; G.forgeT = 0; for (const k in IN.held) IN.held[k] = false;
-  P.down = true; NET.sendMe(true); if (NET.on && NET.host) NET.all({ t: 'toast', vi: `${NET.name} bị ngã rồi!`, en: `${NET.name} is down!`, kind: 'danger' });
+  P.down = true; NET.sendMe(true); if (NET.on && NET.host) NET.all({ t: 'toast', vi: `${NET.name} mệt quá rồi!`, en: `${NET.name} is worn out!`, kind: 'danger' });
   const lost = CHARMS.some(c => P.perks[c.id]);
   quickQuiz('down', 3, () => {
     G.pendingDown = false; P.down = false; P.perks = {}; P.maxHp = 100; P.hp = 100; P.inv = 3.5; $('#dmg').style.opacity = 0; cam.roll = 0; P.lowK = 1; NET.sendMe(true);
@@ -3381,7 +3392,7 @@ function openSettings(back) {
   <div class="set"><span>${L('Voice', 'Voz')}: ${vName ? esc(vName) + (Speech.female ? '' : ` <span class="small" style="display:block">${L('For a female voice: iPhone: Settings › Accessibility › Spoken Content › Voices › Vietnamese › Linh. Android: Settings › Text-to-speech › Google › Vietnamese, then pick a female voice.', 'Para una voz de mujer: iPhone: Ajustes › Accesibilidad › Contenido leído › Voces › Español › Mónica o Paulina. Android: Ajustes › Texto a voz › Google › Español, y elige una voz de mujer.')}</span>`) : `<b class="warn">${L('No Vietnamese voice on this device', 'No hay voz en español en este teléfono')}</b><span class="small" style="display:block">${L('iPhone/iPad: Settings › Accessibility › Spoken Content › Voices › Vietnamese › Linh. Android: Settings › Text-to-speech › Google › install Vietnamese.', 'iPhone/iPad: Ajustes › Accesibilidad › Contenido leído › Voces › Español › Mónica. Android: Ajustes › Texto a voz › Google › instala el español.')}</span>`}</span><button class="btn sm" id="sTest">🔊 ${L('Test', 'Probar')}</button></div>
   ${row('sPr', 'Read action prompts aloud', 'Đọc to gợi ý hành động', settings.prompts)}
   ${row('sSharp', 'Sharp picture (off: the soft PS2 look)', 'Hình nét (tắt: hình mờ kiểu PS2)', settings.sharp)}
-  ${row('sEasy', 'Easier game (slower zombies with softer bites)', 'Chơi dễ hơn (xác sống chậm hơn và cắn nhẹ hơn)', settings.easy)}
+  ${row('sEasy', 'Easier game (slower customers who grab less)', 'Chơi dễ hơn (khách đi chậm hơn và giành ít hơn)', settings.easy)}
   <div class="set"><label for="sStick">${L('Left stick sensitivity (movement)', 'Độ nhạy camera')}</label><input type="range" id="sStick" min="0.5" max="2.5" step="0.1" value="${settings.stick}"></div>
   <div class="set"><label for="sSens">${L('Right side sensitivity (looking around)', 'Độ nhạy camera')}</label><input type="range" id="sSens" min="0.3" max="3" step="0.1" value="${settings.sens}"></div>
   <div class="row"><button class="btn pri" id="sBack">${L('Done', 'Listo')}</button><button class="btn sm" id="sLayout">${L('Edit buttons', 'Sửa nút')}</button><button class="btn sm" id="sWipe">${L('Erase progress', 'Xóa tiến trình')}</button></div></div>`);
@@ -3401,7 +3412,7 @@ function openSettings(back) {
 function openPause() {
   if (G.mode !== 'play' || G.ov) return;
   const who = NET.on ? `<p class="small">${L(`Online game ${esc(NET.code)}. The game does not stop while this menu is open.`, `Partida en línea ${esc(NET.code)}. El juego no para con este menú abierto.`)}</p><p class="small">👥 ${[NET.name || L('You', 'Tú')].concat(Object.values(NET.players).map(p => p.name)).map(esc).join(' · ')}</p>` : '';
-  openOv(`<div class="card"><div class="eyebrow">${L('Paused', 'Tạm dừng')}</div><h2>Ghost Month · ${L('Round', 'Đợt')} ${Math.max(1, G.round)}</h2>${who}<div class="row col">
+  openOv(`<div class="card"><div class="eyebrow">${L('Paused', 'Tạm dừng')}</div><h2>Bánh Mì Battlers · ${L('Round', 'Đợt')} ${Math.max(1, G.round)}</h2>${who}<div class="row col">
   <button class="btn pri" data-a="resume">${L('Resume', 'Tiếp tục')}</button><button class="btn" data-a="settings">${L('Settings', 'Cài đặt')}</button>
   <button class="btn" data-a="layout">${L('Move and resize buttons', 'Sửa vị trí và cỡ nút')}</button><button class="btn" data-a="help">${L('Controls', 'Cách chơi')}</button><button class="btn" data-a="tut">${L('Controls tutorial', 'Hướng dẫn điều khiển')}</button>
   ${NET.on ? '' : `<button class="btn" data-a="end">${L('End the night and see results', 'Terminar la noche y ver los resultados')}</button>`}<button class="btn" data-a="menu">${NET.on ? L('Leave the online game', 'Salir de la partida') : L('Main menu', 'Menú principal')}</button></div></div>`);
@@ -3415,7 +3426,7 @@ function openPause() {
 }
 function statsHTML() {
   const mins = Math.max(1, Math.round((Date.now() - G.stats.t0) / 60000));
-  return `<div class="stat"><div><b>${G.stats.kills}</b>${L('zombies down', 'zombis muertos')}</div><div><b>${G.stats.heads}</b>${L('headshots', 'en la cabeza')}</div><div><b>${G.stats.right}</b>${L('questions right', 'respuestas buenas')}</div><div><b>${G.stats.downs}</b>${L('times down', 'veces en el suelo')}</div><div><b>${mins}</b>${L('minutes', 'minutos')}</div></div>`;
+  return `<div class="stat"><div><b>${G.stats.kills}</b>${L('customers fed', 'khách đã no')}</div><div><b>${G.stats.heads}</b>${L('perfect throws', 'ném trúng miệng')}</div><div><b>${G.stats.right}</b>${L('questions right', 'respuestas buenas')}</div><div><b>${G.stats.downs}</b>${L('times worn out', 'lần kiệt sức')}</div><div><b>${mins}</b>${L('minutes', 'minutos')}</div></div>`;
 }
 function showResults() {
   const vi = `Anh đã sống sót đến đợt ${Math.max(1, G.round)}!`;
@@ -3427,9 +3438,9 @@ function showResults() {
 function gameOver() {
   if (G.over) return; G.over = true; closeGloss(); QZ = null; dlgState = null; tutStop(); Speech.stop(); SFX.play('roundEnd');
   if (NET.on && NET.host) NET.all({ t: 'over' });
-  const vi = NET.on ? 'Hết trò chơi! Mọi người đều bị ngã.' : 'Hết trò chơi! Anh và Rumpleforeskin đều bị ngã.';
+  const vi = NET.on ? 'Hết trò chơi! Mọi người đều mệt quá rồi.' : 'Hết trò chơi! Anh và Mr Ciaran đều mệt quá rồi.';
   const back = !NET.on || NET.host;
-  openOv(`<div class="card"><div class="eyebrow bad">${L('Game over', 'Fin del juego')}</div><h2>${glossHTML(vi)}</h2><p class="en">${NET.on ? 'Game over! Everyone is down.' : 'Game over! You and Rumpleforeskin are both down.'}</p><p>${glossHTML(`Anh đã sống sót đến đợt ${Math.max(1, G.round)}.`)}</p><p class="en">You survived to round ${Math.max(1, G.round)}.</p>${statsHTML()}<p class="small" id="goCount">${L('Back to the start in a few seconds…', 'Volvéis al principio en unos segundos…')}</p><div class="row">${back ? `<button class="btn pri" id="goNow">${L('Start again now', 'Empezar ahora')}</button>` : ''}<button class="btn" id="goMenu">${NET.on ? L('Leave the online game', 'Salir de la partida') : L('Main menu', 'Menú principal')}</button></div></div>`);
+  openOv(`<div class="card"><div class="eyebrow bad">${L('Game over', 'Fin del juego')}</div><h2>${glossHTML(vi)}</h2><p class="en">${NET.on ? 'Game over! Everyone is worn out.' : 'Game over! You and Mr Ciaran are both worn out.'}</p><p>${glossHTML(`Anh đã sống sót đến đợt ${Math.max(1, G.round)}.`)}</p><p class="en">You survived to round ${Math.max(1, G.round)}.</p>${statsHTML()}<p class="small" id="goCount">${L('Back to the start in a few seconds…', 'Volvéis al principio en unos segundos…')}</p><div class="row">${back ? `<button class="btn pri" id="goNow">${L('Start again now', 'Empezar ahora')}</button>` : ''}<button class="btn" id="goMenu">${NET.on ? L('Leave the online game', 'Salir de la partida') : L('Main menu', 'Menú principal')}</button></div></div>`);
   Speech.say(vi, 3); store.set('best', Math.max(store.get('best', 0), G.round)); store.del('save');
   if (back) { const t = setTimeout(restartNight, 12000); $('#goNow').onclick = () => { clearTimeout(t); restartNight(); }; gameOver.t = t; }
   $('#goMenu').onclick = () => { clearTimeout(gameOver.t); closeOv(true); NET.leave(); toMenu(); };
@@ -3446,28 +3457,28 @@ function openHelp(back) {
   const rows = [
     ['Left stick', 'Joystick', 'Up and down: walk forward and back. Left and right: turn. Push it all the way up to run for a short while.', 'Lên và xuống: tiến và lùi. Trái và phải: quay. Đẩy hết cỡ lên để chạy một lúc.'],
     ['Drag (right side)', 'Arrastrar (a la derecha)', 'Aim up and down, and fine aiming to the sides. You can also drag on a button while you hold it.', 'Ngắm lên và ngắm xuống, và ngắm kỹ sang hai bên. Anh cũng có thể kéo trên một nút.'],
-    ['Swipe up', 'Vuốt lên', 'Throw a grenade.', 'Ném lựu đạn.'],
+    ['Swipe up', 'Vuốt lên', 'Throw a basket of bánh mì.', 'Ném giỏ bánh mì.'],
     ['Swipe down', 'Vuốt xuống', 'Turn round quickly.', 'Quay lại phía sau thật nhanh.'],
     ['Swipe left / right', 'Vuốt trái / phải', 'Quick turn to that side.', 'Quay nhanh sang bên đó.'],
-    ['Clockwise circle', 'Vẽ vòng thuận', 'Aim (the sniper rifle uses its scope). Do it again, press ✕, or flick the left stick to the side to stop.', 'Ngắm (súng bắn tỉa dùng ống ngắm). Để thôi: vẽ lần nữa, bấm ✕, hoặc gạt nhanh cần trái sang một bên.'],
-    ['Anticlockwise circle', 'Vẽ vòng ngược', 'Reload. Draw circles with your right thumb, anywhere except on a button.', 'Nạp đạn. Vẽ vòng tròn bằng ngón cái phải, ở đâu cũng được trừ trên nút.'],
-    ['✕', '✕', 'Action: buy, open a door, open the mystery chest, board up a window (hold), heal at a medicine cabinet, help Rumpleforeskin up, turn on the power.', 'Hành động: mua, mở cửa, mở hòm bí ẩn, sửa cửa sổ (giữ nút), hồi máu ở tủ thuốc, cứu Rumpleforeskin, bật điện.'],
-    ['□', '□', 'Shoot. Hold it to keep shooting.', 'Bắn. Giữ nút để bắn liên tục.'],
-    ['○', '○', 'Secondary: stab with the knife.', 'El cuchillo.'],
-    ['△', '△', 'Switch between your two guns. Also stops aiming.', 'Đổi giữa hai khẩu súng. Cũng dùng để thôi ngắm.'],
-    ['Bag', 'Bolsa', 'Map, weapons, charms, words.', 'Bản đồ, vũ khí, bùa, từ vựng.'],
+    ['Clockwise circle', 'Vẽ vòng thuận', 'Aim (the sniper rifle uses its scope). Do it again, press ✕, or flick the left stick to the side to stop.', 'Ngắm (súng bánh mì xa dùng ống ngắm). Để thôi: vẽ lần nữa, bấm ✕, hoặc gạt nhanh cần trái sang một bên.'],
+    ['Anticlockwise circle', 'Vẽ vòng ngược', 'Get more bánh mì. Draw circles with your right thumb, anywhere except on a button.', 'Lấy thêm bánh mì. Vẽ vòng tròn bằng ngón cái phải, ở đâu cũng được trừ trên nút.'],
+    ['✕', '✕', 'Action: buy, open a door, open the mystery chest, board up a window (1 question), rest at a medicine cabinet, help Mr Ciaran up, turn on the power.', 'Hành động: mua, mở cửa, mở hòm bí ẩn, sửa cửa sổ (1 câu hỏi), hồi sức ở tủ thuốc, giúp Mr Ciaran, bật điện.'],
+    ['□', '□', 'Fire bánh mì. Hold it to keep firing.', 'Bắn bánh mì. Giữ nút để bắn liên tục.'],
+    ['○', '○', 'Hand a bánh mì straight to the nearest customer.', 'Đưa bánh mì tận tay.'],
+    ['△', '△', 'Switch between your two bánh mì blasters. Also stops aiming.', 'Đổi giữa hai khẩu súng bánh mì. Cũng dùng để thôi ngắm.'],
+    ['Bag', 'Bolsa', 'Map, bánh mì blasters, charms, words.', 'Bản đồ, súng bánh mì, bùa, từ vựng.'],
     ['Full screen', 'Pantalla completa', 'The button with four corners, under ⚙. It is also the first row in Settings.', 'Nút có bốn góc, nằm dưới nút ⚙. Mục này cũng ở dòng đầu trong Cài đặt.']
   ];
   const keys = [
-    ['W S  or  ↑ ↓', 'Forward and back (hold Shift to run)', 'Tiến và lùi (Shift để chạy)'], ['A D  or  ← →', 'Turn the camera', 'Quay camera'], ['E / F', 'Aim up / aim down (both together: look straight ahead)', 'Ngắm lên / xuống (cả hai: nhìn thẳng)'], ['Z C', 'Step sideways', 'Bước sang ngang'], ['U', '△ switch guns', '△ đổi súng'], ['H', '□ shoot', '□ disparar'], ['K', '○ knife', '○ cuchillo'], ['J', '✕ action', '✕ hành động'],
-    ['Space + U', 'Swipe up: grenade', 'Hacia arriba: granada'], ['Space + J', 'Swipe down: turn round', 'Xuống: quay lại phía sau'], ['Space + H / K', 'Swipe left / right: quick turn', 'Trái / phải: quay nhanh'],
-    ['G', 'Clockwise circle: aim', 'Vẽ vòng thuận: ngắm'], ['B or R', 'Anticlockwise circle: reload', 'Vẽ vòng ngược: nạp đạn'], ['Mouse', 'Not needed. If you like: drag to look, click = □.', 'Không cần dùng. Nếu thích: kéo để nhìn, nhấp chuột = □.'], ['I / Tab', 'Bag', 'Bolsa'], ['Esc', 'Pause', 'Tạm dừng'], ['1–4, Enter', 'Answer questions, next', 'Trả lời câu hỏi, tiếp']
+    ['W S  or  ↑ ↓', 'Forward and back (hold Shift to run)', 'Tiến và lùi (Shift để chạy)'], ['A D  or  ← →', 'Turn the camera', 'Quay camera'], ['E / F', 'Aim up / aim down (both together: look straight ahead)', 'Ngắm lên / xuống (cả hai: nhìn thẳng)'], ['Z C', 'Step sideways', 'Bước sang ngang'], ['U', '△ switch blasters', '△ đổi súng'], ['H', '□ fire bánh mì', '□ disparar'], ['K', '○ hand out', '○ cuchillo'], ['J', '✕ action', '✕ hành động'],
+    ['Space + U', 'Swipe up: bánh mì basket', 'Hacia arriba: granada'], ['Space + J', 'Swipe down: turn round', 'Xuống: quay lại phía sau'], ['Space + H / K', 'Swipe left / right: quick turn', 'Trái / phải: quay nhanh'],
+    ['G', 'Clockwise circle: aim', 'Vẽ vòng thuận: ngắm'], ['B or R', 'Anticlockwise circle: get more bánh mì', 'Vẽ vòng ngược: lấy thêm bánh mì'], ['Mouse', 'Not needed. If you like: drag to look, click = □.', 'Không cần dùng. Nếu thích: kéo để nhìn, nhấp chuột = □.'], ['I / Tab', 'Bag', 'Bolsa'], ['Esc', 'Pause', 'Tạm dừng'], ['1–4, Enter', 'Answer questions, next', 'Trả lời câu hỏi, tiếp']
   ];
   const sym = { '✕': 'var(--crs)', '□': 'var(--sqr)', '○': 'var(--cir)', '△': 'var(--tri)' };
-  openOv(`<div class="card help"><div class="eyebrow">${L('Controls', 'Cách chơi')}</div><h2>${L('They just keep coming', 'Chúng cứ đến mãi')}</h2>
+  openOv(`<div class="card help"><div class="eyebrow">${L('Controls', 'Cách chơi')}</div><h2>${L('The customers just keep coming', 'Khách cứ đến mãi')}</h2>
   <h3>${L('Phone', 'Điện thoại')}</h3><table>${rows.map(r => `<tr><td${sym[r[0]] ? ` style="color:${sym[r[0]]}"` : ''}>${L(r[0], r[1])}</td><td>${L(r[2], r[3])}</td></tr>`).join('')}</table>
   <h3>${L('Keyboard', 'Teclado')}</h3><table>${keys.map(k => `<tr><td>${k[0]}</td><td>${L(k[1], k[2])}</td></tr>`).join('')}</table>
-  <h3>${L('Rules', 'Reglas')}</h3><p>${L('Zombies climb in through the windows, round after round, and there are more of them each time. Two hits anywhere kill a zombie, and one hit to the head kills it at once, even with the knife. An upgraded gun kills with one hit. Hits and kills earn points: spend them on doors, the guns chalked on the walls, the mystery chest (950), charms and the forge. Charms and the forge need the power on; the switch is in the generator room. The compass points to your goal. Health never comes back by itself: go to a medicine cabinet (red cross) and answer questions to heal. If you go down, you lie on the floor and answer three questions to get up, but you lose your charms, and the game goes on while you answer. If everyone is down at the same time (playing alone: you and Rumpleforeskin), the night is over and you all go back to the start. Tap any Vietnamese word to see what it means.', 'Los zombis entran por las ventanas, ronda tras ronda, y cada vez hay más. Dos disparos matan a un zombi. Un disparo en la cabeza lo mata enseguida, también con el cuchillo. Un arma mejorada mata con un disparo. Los disparos dan puntos: con ellos abres puertas, compras armas, abres el cofre misterioso (950), compras amuletos y usas la forja. Los amuletos y la forja necesitan luz: el interruptor está en la sala de máquinas. La brújula te dice adónde ir. La vida no vuelve sola: ve a un botiquín (cruz roja) y contesta preguntas. Si caes al suelo, contestas tres preguntas para levantarte, pero pierdes los amuletos, y el juego sigue. Si todos están en el suelo a la vez (solo: tú y Rumpleforeskin), la noche termina y volvéis al principio. Toca una palabra en español para ver qué significa.')}</p>
+  <h3>${L('Rules', 'Reglas')}</h3><p>${L('Hungry customers climb in through the windows, round after round, and there are more of them each time. Two bánh mì fill a customer up, and one that lands right in their mouth fills them at once, even handed over in person. An upgraded blaster fills them with one bánh mì. Feeding them earns points: spend them on doors, the guns chalked on the walls, the mystery chest (950), charms and the forge. Charms and the forge need the power on; the switch is in the generator room. The compass points to your goal. Energy never comes back by itself: go to a medicine cabinet (red cross) and answer questions to get it back. If you’re worn out, you sit on the floor and answer three questions to get up, but you lose your charms, and the game goes on while you answer. If everyone is worn out at the same time (playing alone: you and Mr Ciaran), the night is over and you all go back to the start. Tap any Vietnamese word to see what it means.', 'Los zombis entran por las ventanas, ronda tras ronda, y cada vez hay más. Dos disparos matan a un zombi. Un disparo en la cabeza lo mata enseguida, también con el cuchillo. Un arma mejorada mata con un disparo. Los disparos dan puntos: con ellos abres puertas, compras armas, abres el cofre misterioso (950), compras amuletos y usas la forja. Los amuletos y la forja necesitan luz: el interruptor está en la sala de máquinas. La brújula te dice adónde ir. La vida no vuelve sola: ve a un botiquín (cruz roja) y contesta preguntas. Si caes al suelo, contestas tres preguntas para levantarte, pero pierdes los amuletos, y el juego sigue. Si todos están en el suelo a la vez (solo: tú y Mr Ciaran), la noche termina y volvéis al principio. Toca una palabra en español para ver qué significa.')}</p>
   <div class="row"><button class="btn pri" id="hBack">${L('Done', 'Listo')}</button></div></div>`);
   $('#hBack').onclick = () => back ? back() : closeOv();
 }
@@ -3487,29 +3498,29 @@ const TUT_STEPS = [
     test: s => s.acc > 0.6 },
   { id: 'move', t: ['Đẩy cần trái lên để đi tới và kéo xuống để lùi. Đẩy hết cỡ lên để chạy.', 'Push the left stick up to go forward and pull it down to go back. Push it all the way up to run.'], k: ['Bấm W để đi tới và S để lùi. Giữ Shift để chạy. Bấm Z và C để bước sang ngang.', 'Press W to go forward and S to go back. Hold Shift to run. Press Z and C to step sideways.'], h: ['Joystick ↑ ↓ · Left stick', 'W S (+ Shift) · Z C'],
     test: s => Math.hypot(P.x - s.x0, P.z - s.z0) > 3 },
-  { id: 'fire', t: ['Bấm □ để bắn. Giữ □ để bắn liên tục.', 'Press □ to shoot. Hold □ to keep shooting.'], k: ['Bấm H để bắn. Giữ H để bắn liên tục. Nhấp chuột cũng bắn được.', 'Press H (□) to shoot. Hold H to keep shooting. A mouse click shoots too.'], h: ['□', 'H = □'],
+  { id: 'fire', t: ['Bấm □ để bắn bánh mì. Giữ □ để bắn liên tục.', 'Press □ to fire a bánh mì. Hold □ to keep firing.'], k: ['Bấm H để bắn bánh mì. Giữ H để bắn liên tục. Nhấp chuột cũng được.', 'Press H (□) to fire a bánh mì. Hold H to keep firing. A mouse click works too.'], h: ['□', 'H = □'],
     test: s => s.ev.fire },
-  { id: 'reload', t: ['Vẽ một vòng tròn ngược chiều kim đồng hồ bằng ngón cái phải để nạp đạn. Đừng vẽ trên các nút.', 'Draw an anticlockwise circle with your right thumb to reload. Do not draw it on the buttons.'], k: ['Bấm B để nạp đạn.', 'Press B to reload.'], h: ['↺', 'B = ↺'],
+  { id: 'reload', t: ['Vẽ một vòng tròn ngược chiều kim đồng hồ bằng ngón cái phải để lấy thêm bánh mì. Đừng vẽ trên các nút.', 'Draw an anticlockwise circle with your right thumb to get more bánh mì. Do not draw it on the buttons.'], k: ['Bấm B để lấy thêm bánh mì.', 'Press B to get more bánh mì.'], h: ['↺', 'B = ↺'],
     start: () => { const g = curGun(); if (g && g.mag >= wstat(g).mag) g.mag--; }, test: s => s.ev.reload || s.ev.g_ccw },
-  { id: 'aim', t: ['Vẽ một vòng tròn thuận chiều kim đồng hồ để ngắm. Anh bắn chính xác hơn nhưng đi chậm hơn. Vẽ lần nữa để thôi.', 'Draw a clockwise circle to aim. While you aim, you shoot more accurately but walk more slowly. Draw it again to stop aiming.'], k: ['Bấm G để ngắm. Anh bắn chính xác hơn nhưng đi chậm hơn. Bấm G lần nữa để thôi.', 'Press G to aim. While you aim, you shoot more accurately but walk more slowly. Press G again to stop aiming.'], h: ['↻ … ↻', 'G … G'],
+  { id: 'aim', t: ['Vẽ một vòng tròn thuận chiều kim đồng hồ để ngắm. Anh ném chính xác hơn nhưng đi chậm hơn. Vẽ lần nữa để thôi.', 'Draw a clockwise circle to aim. While you aim, your bánh mì fly straighter but you walk more slowly. Draw it again to stop aiming.'], k: ['Bấm G để ngắm. Anh ném chính xác hơn nhưng đi chậm hơn. Bấm G lần nữa để thôi.', 'Press G to aim. While you aim, your bánh mì fly straighter but you walk more slowly. Press G again to stop aiming.'], h: ['↻ … ↻', 'G … G'],
     test: s => { if (P.aim) s.seen = true; return s.seen && !P.aim; } },
-  { id: 'knife', t: ['Bấm ○ để đâm bằng dao. Đâm hai lần thì xác sống chết. Đâm vào đầu thì nó chết ngay.', 'Press ○ to stab with the knife. Two stabs kill a zombie. A stab to the head kills it at once.'], k: ['Bấm K để đâm bằng dao. Đâm hai lần thì xác sống chết. Đâm vào đầu thì nó chết ngay.', 'Press K (○) to stab with the knife. Two stabs kill a zombie. A stab to the head kills it at once.'], h: ['○', 'K = ○'],
+  { id: 'knife', t: ['Bấm ○ để đưa bánh mì tận tay cho khách. Hai lần là khách no.', 'Press ○ to hand a bánh mì straight to a customer. Two and they’re full.'], k: ['Bấm K để đưa bánh mì tận tay cho khách. Hai lần là khách no.', 'Press K (○) to hand a bánh mì straight to a customer. Two and they’re full.'], h: ['○', 'K = ○'],
     test: s => s.ev.knife },
-  { id: 'grenade', t: ['Vuốt lên để ném lựu đạn. Đừng đứng gần nó!', "Swipe up to throw a grenade. Don't stand near it!"], k: ['Giữ phím cách và bấm U để ném lựu đạn. Đừng đứng gần nó!', "Hold Space and press U to throw a grenade. Don't stand near it!"], h: ['Vuốt lên · Swipe up', 'Space + U'],
+  { id: 'grenade', t: ['Vuốt lên để ném một giỏ bánh mì. Nó bung ra và cho mọi khách ở gần ăn no!', "Swipe up to throw a basket of bánh mì. It bursts open and feeds every customer nearby!"], k: ['Giữ phím cách và bấm U để ném một giỏ bánh mì. Nó bung ra và cho mọi khách ở gần ăn no!', "Hold Space and press U to throw a basket of bánh mì. It bursts open and feeds every customer nearby!"], h: ['Vuốt lên · Swipe up', 'Space + U'],
     start: () => { if (P.nades < 1) P.nades = 1; }, test: s => s.ev.throw },
   { id: 'turn', t: ['Vuốt xuống để quay lại phía sau thật nhanh. Vuốt sang trái hoặc sang phải để quay sang bên đó.', 'Swipe down to turn round quickly. Swipe left or right for a quick turn to the side.'], k: ['Giữ phím cách và bấm J để quay lại phía sau. Bấm H hoặc K để quay sang một bên.', 'Hold Space and press J to turn round quickly. Hold Space and press H or K for a quick turn to the side.'], h: ['Hacia abajo · Swipe down', 'Space + J'],
     test: s => s.ev.g_down || s.ev.g_left || s.ev.g_right },
-  { id: 'buy', t: ['Trên tường có hình một khẩu súng trường vẽ bằng phấn. Đến gần và bấm ✕ để mua. La bàn chỉ đường cho anh.', 'There is a chalk drawing of a rifle on the wall. Go close and press ✕ to buy it. The compass shows you the way.'], k: ['Trên tường có hình một khẩu súng trường vẽ bằng phấn. Đến gần và bấm J để mua. La bàn chỉ đường cho anh.', 'There is a chalk drawing of a rifle on the wall. Go close and press J (✕) to buy it. The compass shows you the way.'], h: ['✕', 'J = ✕'],
+  { id: 'buy', t: ['Trên tường có hình một khẩu súng bánh mì vẽ bằng phấn. Đến gần và bấm ✕ để mua. La bàn chỉ đường cho anh.', 'There is a chalk drawing of a rifle on the wall. Go close and press ✕ to buy it. The compass shows you the way.'], k: ['Trên tường có hình một khẩu súng bánh mì vẽ bằng phấn. Đến gần và bấm J để mua. La bàn chỉ đường cho anh.', 'There is a chalk drawing of a rifle on the wall. Go close and press J (✕) to buy it. The compass shows you the way.'], h: ['✕', 'J = ✕'],
     test: s => s.ev.buy || !!hasGun('rifle'), skipIf: () => !!hasGun('rifle') || P.pts < 500 },
-  { id: 'swap', t: ['Bấm △ để đổi súng.', 'Press △ to switch guns.'], k: ['Bấm U để đổi súng.', 'Press U (△) to switch guns.'], h: ['△', 'U = △'],
+  { id: 'swap', t: ['Bấm △ để đổi súng bánh mì.', 'Press △ to switch bánh mì blasters.'], k: ['Bấm U để đổi súng bánh mì.', 'Press U (△) to switch bánh mì blasters.'], h: ['△', 'U = △'],
     test: s => s.ev.swap, skipIf: () => P.guns.length < 2 },
-  { id: 'window', info: true, t: ['Xác sống trèo vào qua cửa sổ. Đứng gần cửa sổ và bấm ✕. Trả lời đúng một câu hỏi, rồi giữ ✕ để đóng ván lại. Mỗi tấm ván cho anh 10 điểm.', 'Zombies climb in through the windows. Stand by a window and press ✕. Answer one question correctly, then hold ✕ to nail the boards back on. Each board earns you 10 points.'], k: ['Xác sống trèo vào qua cửa sổ. Đứng gần cửa sổ và bấm J. Trả lời đúng một câu hỏi, rồi giữ J để đóng ván lại. Mỗi tấm ván cho anh 10 điểm.', 'Zombies climb in through the windows. Stand by a window and press J (✕). Answer one question correctly, then hold J to nail the boards back on. Each board earns you 10 points.'], h: ['✕ ✕ ✕', 'J J J'] },
-  { id: 'heal', info: true, t: ['Khi bị thương, hãy đến tủ thuốc có chữ thập đỏ và bấm ✕. Trả lời đúng các câu hỏi để hồi máu.', 'When you are hurt, go to a medicine cabinet with a red cross and press ✕. Answer the questions correctly to heal.'], k: ['Khi bị thương, hãy đến tủ thuốc có chữ thập đỏ và bấm J. Trả lời đúng các câu hỏi để hồi máu.', 'When you are hurt, go to a medicine cabinet with a red cross and press J (✕). Answer the questions correctly to heal.'], h: ['✕ = hồi máu · heal', 'J = hồi máu · heal'] },
-  { id: 'comrade', info: true, t: ['Nếu bị ngã, hãy trả lời ba câu hỏi để đứng dậy. Trò chơi vẫn tiếp tục. Nếu tất cả cùng bị ngã, đêm nay kết thúc.', 'If you go down, answer three questions to get back up. The game goes on meanwhile. If everyone is down at once, the night is over.'], k: ['Nếu bị ngã, hãy trả lời ba câu hỏi để đứng dậy. Trò chơi vẫn tiếp tục. Nếu tất cả cùng bị ngã, đêm nay kết thúc.', 'If you go down, answer three questions to get back up. The game goes on meanwhile. If everyone is down at once, the night is over.'], h: ['3 preguntas · 3 questions', '3 preguntas · 3 questions'] },
-  { id: 'shop', info: true, t: ['Giết xác sống để được điểm. Dùng điểm để mở cửa, mua súng, mở hòm bí ẩn và mua bùa. Bật điện ở phòng máy để dùng tủ bùa và lò luyện.', 'Kill zombies to earn points. Spend points to open doors, buy guns, open the mystery chest and buy charms. Turn on the power in the generator room to use the charm cabinets and the forge.'], h: ['Điểm · Points', 'Điểm · Points'] },
+  { id: 'window', info: true, t: ['Khách đói trèo vào qua cửa sổ. Đứng gần cửa sổ và bấm ✕. Trả lời đúng một câu hỏi là cửa sổ được đóng ván lại. Mỗi tấm ván cho anh 10 điểm.', 'Hungry customers climb in through the windows. Stand by a window and press ✕. Answer one question correctly and the window is boarded up again. Each board earns you 10 points.'], k: ['Khách đói trèo vào qua cửa sổ. Đứng gần cửa sổ và bấm J. Trả lời đúng một câu hỏi là cửa sổ được đóng ván lại. Mỗi tấm ván cho anh 10 điểm.', 'Hungry customers climb in through the windows. Stand by a window and press J (✕). Answer one question correctly and the window is boarded up again. Each board earns you 10 points.'], h: ['✕ ✕ ✕', 'J J J'] },
+  { id: 'heal', info: true, t: ['Khi mệt, hãy đến tủ thuốc có chữ thập đỏ và bấm ✕. Trả lời đúng các câu hỏi để hồi sức.', 'When you are tired, go to a medicine cabinet with a red cross and press ✕. Answer the questions correctly to get your energy back.'], k: ['Khi mệt, hãy đến tủ thuốc có chữ thập đỏ và bấm J. Trả lời đúng các câu hỏi để hồi sức.', 'When you are tired, go to a medicine cabinet with a red cross and press J (✕). Answer the questions correctly to get your energy back.'], h: ['✕ = hồi sức · rest', 'J = hồi sức · rest'] },
+  { id: 'comrade', info: true, t: ['Nếu mệt quá phải ngồi xuống, hãy trả lời ba câu hỏi để đứng dậy. Trò chơi vẫn tiếp tục. Nếu tất cả cùng mệt, đêm nay kết thúc.', 'If you’re worn out, answer three questions to get back up. The game goes on meanwhile. If everyone is worn out at once, the night is over.'], k: ['Nếu mệt quá phải ngồi xuống, hãy trả lời ba câu hỏi để đứng dậy. Trò chơi vẫn tiếp tục. Nếu tất cả cùng mệt, đêm nay kết thúc.', 'If you’re worn out, answer three questions to get back up. The game goes on meanwhile. If everyone is worn out at once, the night is over.'], h: ['3 preguntas · 3 questions', '3 preguntas · 3 questions'] },
+  { id: 'shop', info: true, t: ['Cho khách ăn no để được điểm. Dùng điểm để mở cửa, mua súng bánh mì, mở hòm bí ẩn và mua bùa. Bật điện ở phòng máy để dùng tủ bùa và lò luyện.', 'Feed customers until they’re full to earn points. Spend points to open doors, buy bánh mì blasters, open the mystery chest and buy charms. Turn on the power in the generator room to use the charm cabinets and the forge.'], h: ['Điểm · Points', 'Điểm · Points'] },
   { id: 'bag', t: ['Chạm vào nút Túi để xem bản đồ, vũ khí, bùa và từ vựng. Đóng túi lại để chơi tiếp.', 'Tap the Bag button to see the map, weapons, charms and words. Close it to carry on.'], k: ['Bấm I hoặc Tab để xem bản đồ, vũ khí, bùa và từ vựng. Bấm lần nữa để đóng túi.', 'Press I or Tab to see the map, weapons, charms and words. Press it again to close the bag.'], h: ['Bolsa · Bag', 'I / Tab'],
     test: s => s.ev.inv && !G.ov },
-  { id: 'end', info: true, last: true, t: ['Hết phần hướng dẫn. Chạm vào một từ tiếng Việt để xem nghĩa. Xác sống sắp đến rồi!', 'That is the end of the tutorial. Tap any Vietnamese word to see what it means. The zombies are about to arrive!'], k: ['Hết phần hướng dẫn. Nhấp vào một từ tiếng Việt để xem nghĩa. Xác sống sắp đến rồi!', 'That is the end of the tutorial. Click any Vietnamese word to see what it means. The zombies are about to arrive!'], h: ['', ''] }
+  { id: 'end', info: true, last: true, t: ['Hết phần hướng dẫn. Chạm vào một từ tiếng Việt để xem nghĩa. Khách sắp đến rồi!', 'That is the end of the tutorial. Tap any Vietnamese word to see what it means. The customers are about to arrive!'], k: ['Hết phần hướng dẫn. Nhấp vào một từ tiếng Việt để xem nghĩa. Khách sắp đến rồi!', 'That is the end of the tutorial. Click any Vietnamese word to see what it means. The customers are about to arrive!'], h: ['', ''] }
 ];
 
 const TUT = { on: false, i: 0, s: null, doneT: 0, pendingSay: false };
@@ -3651,10 +3662,10 @@ function startGame(cont, late) {
     // time to read. The tutorial runs for anyone who has never finished it on this phone (it can be skipped).
     const go = () => { closeOv(); objectiveChanged(true); if (NET.host) beginNight(); if (!store.get('tutDone', false)) tutStart(0); };
     if (late) { G.paused = false; objectiveChanged(true); toast('Xin chào! Anh đã vào trò chơi.', 'Hi! You have joined the game.'); }
-    else story(INTRO_MP, 'Learn the first words', 'Học những từ đầu tiên', () => vocabIntro({ title: 'Ghost Month', vocab: VOCAB.slice(0, 10).map(v => [v.w, v.en]) }, go));
+    else story(INTRO_MP, 'Learn the first words', 'Học những từ đầu tiên', () => vocabIntro({ title: 'Bánh Mì Battlers', vocab: VOCAB.slice(0, 10).map(v => [v.w, v.en]) }, go));
     return;
   }
-  if (!save) story(INTRO, 'Learn the first words', 'Học những từ đầu tiên', () => vocabIntro({ title: 'Ghost Month', vocab: VOCAB.slice(0, 10).map(v => [v.w, v.en]) }, () => { closeOv(); objectiveChanged(true); tutStart(0); }));
+  if (!save) story(INTRO, 'Learn the first words', 'Học những từ đầu tiên', () => vocabIntro({ title: 'Bánh Mì Battlers', vocab: VOCAB.slice(0, 10).map(v => [v.w, v.en]) }, () => { closeOv(); objectiveChanged(true); tutStart(0); }));
   else { G.paused = false; objectiveChanged(true); if (typeof G.flags.tut === 'number') tutStart(G.flags.tut); else beginNight(); }
 }
 // the first zombies come a few seconds after the tutorial ends (or is skipped); online, the host starts it for everyone
@@ -3676,7 +3687,7 @@ let TURN_EXTRA = [];
 const TURN_OPEN = [{ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
 const TURN_SERVERS = () => TURN_EXTRA.concat(TURN_OPEN);
 (async () => { try { const r = await fetch('../turn.json', { cache: 'no-store' }); if (!r.ok) return; const c = await r.json(); if (!c.app || !c.key) return; const s = await (await fetch(`https://${c.app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(c.key)}`)).json(); if (Array.isArray(s)) TURN_EXTRA = s; } catch (e) { } })();
-const NET_PREFIX = 'ghostmonth-es-', NET_MAX = 10, NET_COLS = [[0.34, 0.4, 0.25], [0.75, 0.2, 0.18], [0.2, 0.35, 0.75], [0.8, 0.65, 0.15], [0.55, 0.25, 0.65], [0.15, 0.6, 0.6], [0.85, 0.45, 0.2], [0.85, 0.85, 0.85], [0.15, 0.15, 0.15], [0.45, 0.7, 0.2]];
+const NET_PREFIX = 'banhmibattlers-', NET_MAX = 10, NET_COLS = [[0.34, 0.4, 0.25], [0.75, 0.2, 0.18], [0.2, 0.35, 0.75], [0.8, 0.65, 0.15], [0.55, 0.25, 0.65], [0.15, 0.6, 0.6], [0.85, 0.45, 0.2], [0.85, 0.85, 0.85], [0.15, 0.15, 0.15], [0.45, 0.7, 0.2]];
 const ZST = ['rise', 'approach', 'tear', 'climb', 'chase', 'attack'];
 const NET = {
   on: false, host: false, id: 0, name: '', code: '', peer: null, conn: null, conns: {}, players: {}, started: false,
@@ -3730,7 +3741,7 @@ const NET = {
   },
   setMe(p, m) {
     p.tx = m.x; p.tz = m.z; p.th = -m.yaw; p.gun = m.g; p.mvIn = m.mv; p.guns = m.guns || p.guns;
-    const dn = !!m.dn; if (dn !== p.down && G.mode === 'play') { if (dn) tellAll(`${p.name} bị ngã rồi!`, `${p.name} is down!`, 'danger'); else tellAll(`${p.name} đứng dậy được rồi!`, `${p.name} is back on their feet!`); } p.down = dn;
+    const dn = !!m.dn; if (dn !== p.down && G.mode === 'play') { if (dn) tellAll(`${p.name} mệt quá rồi!`, `${p.name} is worn out!`, 'danger'); else tellAll(`${p.name} đứng dậy được rồi!`, `${p.name} is back on their feet!`); } p.down = dn;
   },
   // ---- a guest's copy of the host's zombies ----
   zombie(st) {
@@ -3742,7 +3753,7 @@ const NET = {
   },
   updateZombie(z, dt) {
     if ((z.litT -= dt) <= 0) { z.litT = 0.22 + Math.random() * 0.1; sampleLight(z.x, 1, z.z, z.lit); }
-    if (!z.alive) { z.t += dt; const k = Math.min(1, z.t / 0.5); z.fall = z.fallDir * k * k * 1.52; z.mv *= 0.9; if (z.t > 1.7) z.sink = -(z.t - 1.7) * 0.5; return; }
+    if (!z.alive) { z.t += dt; z.fall = 0; z.mv *= 0.9; z.armL = z.armR = 2.6; z.sink = Math.abs(Math.sin(z.t * 8)) * 0.3 * Math.max(0, 1 - z.t / 1.4) + (z.t > 1.3 ? (z.t - 1.3) * (z.t - 1.3) * 6 : 0); return; }
     if ((z.groanT -= dt) <= 0) { z.groanT = rand(3, 9); SFX.groan(z.x, z.z); }
     const k = Math.min(1, dt * 12), ox = z.x, oz = z.z;
     z.x += (z.tx - z.x) * k; z.z += (z.tz - z.z) * k; z.y += (z.ty - z.y) * k; z.heading = lerpAngle(z.heading, z.th, Math.min(1, dt * 14));
@@ -3764,7 +3775,7 @@ const NET = {
       case 'full': this.fail(L('That game already has 10 players.', 'Esa partida ya tiene 10 jugadores.')); break;
       case 'snap': this.applySnap(m); break;
       case 'zs': for (const s of m.l) this.zombie(s); break;
-      case 'zd': { const z = G.zs.find(o => o.id === m.id); if (z && z.alive) { z.alive = false; z.t = 0; z.state = 'dead'; z.atk = 0; z.fallDir = m.f || 1; z.headless = !!m.hl; if (z.headless) { puff(z.x, z.y + 1.6, z.z, 9, [0.3, 0.42, 0.16], 2.6, 0.12, 0.6, false, 6); SFX.play('pop'); } SFX.groan(z.x, z.z, true); } break; }
+      case 'zd': { const z = G.zs.find(o => o.id === m.id); if (z && z.alive) { z.alive = false; z.t = 0; z.state = 'dead'; z.atk = 0; z.fallDir = m.f || 1; z.headless = false; puff(z.x, z.y + 1.7, z.z, 8, [1.7, 0.45, 0.7], 1.1, 0.13, 1.1, true, -1.2); if (false) { puff(z.x, z.y + 1.6, z.z, 9, [0.95, 0.7, 0.35], 2.6, 0.12, 0.6, false, 6); SFX.play('pop'); } SFX.groan(z.x, z.z, true); } break; }
       case 'bite': damagePlayer(m.n); break;
       case 'pts': addPts(m.n, true); if (m.k) { G.stats.kills++; if (m.h) G.stats.heads++; } break;
       case 'give': gotGun(m.g); break;
@@ -3798,7 +3809,7 @@ const NET = {
     G.pups = m.pu.map(p => ({ type: p[0], x: p[1] / 100, z: p[2] / 100, life: p[3] }));
   },
   otherShot(m) {
-    for (const t of m.tr || []) G.tracers.push({ ax: t[0], ay: t[1], az: t[2], bx: t[3], by: t[4], bz: t[5], t: 0.06 });
+    for (const t of m.tr || []) G.tracers.push({ ax: t[0], ay: t[1], az: t[2], bx: t[3], by: t[4], bz: t[5], t: 0.16, max: 0.16 });
     const k = clamp(1 - Math.hypot(m.x - P.x, m.z - P.z) / 30, 0, 1); if (k > 0.05) SFX.shot(m.s, m.u, k * k);
   },
   // ---- messages the host gets from a guest ----
@@ -4073,7 +4084,7 @@ qHead = function (q, right) { return q.type === 'def' ? (right ? L(`Correct! ${q
 // idiom on its own. People drop idioms into everyday talk, and about a third of the quick questions ask about them.
 // Line format: idiom | word for word | closest English idiom (meaning) | example | example in English | level 1-2 | other forms
 const IDI = (() => {
-  const vi = (typeof STV !== 'undefined' && STV) || /vi\.html$/.test(location.pathname);
+  const vi = true;
   const raw = vi ? `trời ơi|oh, heaven|oh my God!|Trời ơi! Xe của tôi đâu rồi?|Oh my God! Where's my motorbike?|1|
 không sao|not how|no problem (it's fine)|Không sao, tôi tự làm được.|No problem, I can do it myself.|1|
 từ từ|slowly slowly|take it easy (slow down)|Từ từ thôi, đường trơn lắm.|Take it easy, the road is very slippery.|1|
@@ -4103,7 +4114,7 @@ hết hồn|out of soul|scared stiff (I nearly jumped out of my skin)|Hết hồ
 mặt dày|thick face|to have a nerve (shameless)|Không trả tiền mà còn xin thêm. Mặt dày thật!|He doesn't pay and asks for more. What a nerve!|1|
 gà mờ|dim chicken|a newbie (a beginner who knows nothing)|Tôi còn gà mờ lắm, chỉ tôi với.|I'm still a total newbie, show me please.|1|
 trắng tay|white hands|to lose everything (to end up with nothing)|Sau trận lụt, họ trắng tay.|After the flood, they lost everything.|1|
-ba chân bốn cẳng|three legs four limbs|to run like the wind (as fast as possible)|Nghe tiếng súng, nó chạy ba chân bốn cẳng.|Hearing the gunshots, he ran like the wind.|1|
+ba chân bốn cẳng|three legs four limbs|to run like the wind (as fast as possible)|Nghe tiếng chuông, nó chạy ba chân bốn cẳng.|Hearing the bell, he ran like the wind.|1|
 như ngồi trên đống lửa|like sitting on a pile of fire|to be on pins and needles (very worried)|Chờ tin con, mẹ như ngồi trên đống lửa.|Waiting for news of her son, the mother was on pins and needles.|1|
 chân ướt chân ráo|one foot wet, one foot dry|fresh off the boat (only just arrived)|Tôi mới đến, còn chân ướt chân ráo.|I've only just arrived, I'm still fresh off the boat.|1|
 như nước với lửa|like water and fire|like cat and dog (always fighting)|Hai anh em đó như nước với lửa.|Those two brothers fight like cat and dog.|1|
@@ -4134,7 +4145,7 @@ nước đến chân mới nhảy|water reaches your feet, then you jump|to leav
 ăn cháo đá bát|eat the porridge, kick the bowl|to bite the hand that feeds you|Bà nuôi nó, mà nó bỏ bà. Đúng là ăn cháo đá bát.|Grandma raised him, and he left her. He bit the hand that fed him.|2|
 gậy ông đập lưng ông|his own stick hits his own back|to backfire (to be hoist by your own petard)|Hắn đặt bẫy rồi tự ngã. Gậy ông đập lưng ông.|He set a trap and fell into it himself. It backfired on him.|2|
 đầu voi đuôi chuột|an elephant's head, a mouse's tail|to start big and fizzle out|Kế hoạch của anh đầu voi đuôi chuột.|Your plan started big and fizzled out.|2|
-ném đá giấu tay|throw a stone, hide your hand|to stab someone in the back (to act sneakily)|Hắn ném đá giấu tay, cẩn thận.|He stabs people in the back, be careful.|2|
+ném đá giấu tay|throw a stone, hide your hand|to cause trouble secretly and hide it|Hắn ném đá giấu tay, cẩn thận.|He makes trouble behind your back, be careful.|2|
 ở hiền gặp lành|live kindly, meet good things|what goes around comes around (good comes to good people)|Bà giúp mọi người. Ở hiền gặp lành.|Grandma helps everyone. Good comes to good people.|2|
 đi đêm lắm có ngày gặp ma|walk at night a lot and one day you meet a ghost|play with fire and you'll get burned|Đừng làm việc xấu nữa. Đi đêm lắm có ngày gặp ma.|Stop doing bad things. Play with fire and you'll get burned.|2|
 ma cũ bắt nạt ma mới|old ghosts bully new ghosts|old hands pick on the new kid|Tôi mới vào, ma cũ bắt nạt ma mới.|I'm new here, and the old hands pick on the new kid.|2|
@@ -4145,7 +4156,7 @@ gần mực thì đen, gần đèn thì sáng|near ink you turn black, near a la
 chó cắn áo rách|the dog bites the torn shirt|when it rains, it pours (bad luck hits the unlucky)|Đã nghèo lại còn ốm. Chó cắn áo rách.|Poor and now ill too. When it rains, it pours.|2|
 cháy nhà ra mặt chuột|when the house burns, the rats show their faces|a crisis shows people's true colours|Có chuyện mới biết ai tốt. Cháy nhà ra mặt chuột.|Only in trouble do you see who is good. A crisis shows people's true colours.|2|
 vỏ quýt dày có móng tay nhọn|thick tangerine peel meets a sharp fingernail|to meet your match|Hắn mạnh, nhưng vỏ quýt dày có móng tay nhọn.|He's strong, but he'll meet his match.|2|
-thắng làm vua, thua làm giặc|win and you're king, lose and you're a bandit|history is written by the winners|Đánh nhau rồi thì thắng làm vua, thua làm giặc.|Once you fight, history is written by the winners.|2|
+thắng làm vua, thua làm giặc|win and you're king, lose and you're a bandit|history is written by the winners|Cuộc thi xong rồi: thắng làm vua, thua làm giặc.|The contest is over: history is written by the winners.|2|
 đâm lao phải theo lao|throw the spear, you must follow the spear|in for a penny, in for a pound|Bắt đầu rồi thì đâm lao phải theo lao.|We've started, so in for a penny, in for a pound.|2|
 thua keo này, bày keo khác|lose this round, set up another|if at first you don't succeed, try again|Thua rồi à? Thua keo này, bày keo khác.|You lost? If at first you don't succeed, try again.|2|
 tốt gỗ hơn tốt nước sơn|good wood is better than good paint|don't judge a book by its cover|Nhà cũ nhưng chắc. Tốt gỗ hơn tốt nước sơn.|The house is old but solid. Don't judge a book by its cover.|2|

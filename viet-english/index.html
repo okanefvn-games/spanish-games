@@ -46,8 +46,9 @@ function games(speak) {
   document.getElementById('gRace').href = 'sunset-road/?learn=' + learn;
   document.getElementById('gRaceS').textContent = vi ? 'Đua xe 3D nhào lộn · chơi một mình hoặc đua với tối đa 6 người bạn' : '3D stunt racing · on your own or against up to 6 friends online';
   const gh = document.getElementById('gGhost'), ghs = document.getElementById('gGhostS');
-  // Ghost Month is being changed (hungry customers and bánh mì instead of zombies and bullets), so it's switched off for now
-  gh.classList.add('off'); gh.removeAttribute('href'); ghs.textContent = vi ? 'Đang được làm lại · sắp có' : 'Being changed · back soon';
+  // Bánh Mì Battlers teaches Vietnamese words, so for now it's only for English speakers
+  if (vi) { gh.classList.add('off'); gh.removeAttribute('href'); ghs.textContent = 'Bản học tiếng Anh sắp có · English version coming soon'; }
+  else { gh.classList.remove('off'); gh.href = 'ghost-month/'; ghs.textContent = 'Feed the hungry customers bánh mì · on your own or with friends online'; }
   show('s2');
 }
 document.querySelectorAll('[data-speak]').forEach(b => b.onclick = () => games(b.dataset.speak));
