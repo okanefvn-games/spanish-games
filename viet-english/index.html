@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunset Road & Bánh Mì Battlers</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+body{margin:0;min-height:100vh;background:#0d171b;color:#f3ead7;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+h1{font-size:28px;margin:0 0 6px;text-align:center}p{opacity:.8;margin:0 0 22px;text-align:center}
+.vi{display:block;font-size:.8em;opacity:.75;font-weight:400;margin-top:2px}
+.step{display:flex;flex-direction:column;align-items:center;width:100%;max-width:440px}
+.step[hidden]{display:none}
+a,button.opt{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:18px;border:0;border-radius:14px;background:#c8642c;color:#fff;text-decoration:none;font:700 20px system-ui,-apple-system,sans-serif;text-align:center;cursor:pointer}
+a small,button.opt small{display:block;font-weight:400;font-size:14px;opacity:.9;margin-top:4px}
+a.race{background:#d9532b}a.ghost{background:#3b5f52}
+.off{background:#2a3439!important;pointer-events:none;opacity:.65}
+.back{background:none;border:0;color:#f3ead7;opacity:.7;font-size:15px;margin-top:14px;cursor:pointer;text-decoration:underline}
+input{width:100%;box-sizing:border-box;padding:16px;border-radius:14px;border:2px solid #c8642c;background:#14232a;color:#f3ead7;font:600 20px system-ui,-apple-system,sans-serif;text-align:center}
+</style></head><body>
+<div class="step" id="s0">
+  <h1>What is your name?<span class="vi">Bạn tên là gì?</span></h1><p>Other players will see this name online<span class="vi">Người chơi khác sẽ thấy tên này khi chơi trực tuyến</span></p>
+  <input id="nm" maxlength="16" autocomplete="nickname" placeholder="Your name · Tên bạn">
+  <button class="opt" id="nmGo">Next · Tiếp</button>
+</div>
+<div class="step" id="s1" hidden>
+  <h1>Which language do you speak?<span class="vi">Bạn nói tiếng gì?</span></h1><p>You’ll practise the other one<span class="vi">Bạn sẽ luyện ngôn ngữ còn lại</span></p>
+  <button class="opt" data-speak="vi">🇻🇳 Tiếng Việt<small>Tôi muốn học tiếng Anh</small></button>
+  <button class="opt" data-speak="en">🇬🇧 English<small>I want to learn Vietnamese</small></button>
+  <button class="back" data-go="s0">← Back · Quay lại</button>
+</div>
+<div class="step" id="s2" hidden>
+  <h1 id="gTitle">Games</h1><p id="gSub"></p>
+  <a id="gRace" class="race" href="sunset-road/">Sunset Road<small id="gRaceS"></small></a>
+  <a id="gGhost" class="ghost" href="ghost-month/">Bánh Mì Battlers<small id="gGhostS"></small></a>
+  <button class="back" data-go="s1">← Change language · Đổi ngôn ngữ</button>
+  <button class="back" data-go="s0" style="margin-top:4px">Change name · Đổi tên</button>
+</div>
+<script>
+// Sunset Road and Ghost Month, for English speakers learning Vietnamese and Vietnamese speakers learning English.
+const st = { get(k) { try { return localStorage.getItem('vh_' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('vh_' + k, v); } catch (e) { } } };
+const show = id => document.querySelectorAll('.step').forEach(s => s.hidden = s.id !== id);
+function games(speak) {
+  const vi = speak === 'vi', learn = vi ? 'en' : 'vi';
+  st.set('speak', speak); st.set('learn', learn);
+  document.getElementById('gTitle').innerHTML = vi ? 'Học tiếng Anh<span class="vi">Learn English</span>' : 'Learn Vietnamese<span class="vi">Học tiếng Việt</span>';
+  document.getElementById('gSub').textContent = vi ? 'Chọn một trò chơi' : 'Choose a game';
+  document.getElementById('gRace').href = 'sunset-road/?learn=' + learn;
+  document.getElementById('gRaceS').textContent = vi ? 'Đua xe 3D nhào lộn · chơi một mình hoặc đua với tối đa 6 người bạn' : '3D stunt racing · on your own or against up to 6 friends online';
+  const gh = document.getElementById('gGhost'), ghs = document.getElementById('gGhostS');
+  // Ghost Month is being changed (hungry customers and bánh mì instead of zombies and bullets), so it's switched off for now
+  gh.classList.add('off'); gh.removeAttribute('href'); ghs.textContent = vi ? 'Đang được làm lại · sắp có' : 'Being changed · back soon';
+  show('s2');
+}
+document.querySelectorAll('[data-speak]').forEach(b => b.onclick = () => games(b.dataset.speak));
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+// the name goes to both games (Ghost Month keeps it in its own storage, as JSON)
+const nm = document.getElementById('nm'); nm.value = st.get('name') || '';
+function saveName() {
+  const v = nm.value.trim().slice(0, 16); if (!v) { nm.focus(); return false; } st.set('name', v);
+  for (const k of ['ghostmonth_vi_name', 'ghostmonth_es_name']) try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { }
+  return true;
+}
+document.getElementById('nmGo').onclick = () => { if (saveName()) show('s1'); };
+nm.onkeydown = e => { if (e.key === 'Enter' && saveName()) show('s1'); };
+// returning players go straight to their games; ?start shows the first page again
+if (!/start/.test(location.search) && st.get('name') && st.get('speak')) games(st.get('speak'));
+</script>
+</body></html>
