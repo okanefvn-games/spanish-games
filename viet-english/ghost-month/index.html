@@ -466,6 +466,11 @@ const SYN = [['người bán hàng', 'chủ quán', 'đầu bếp', 'bồi bàn'
 // ===================== DICTIONARY: tap a Vietnamese word =====================
 // "word|English|simple Vietnamese definition (A1-A2)"
 const DICT_RAW = `
+nỏ|crossbow|Đồ dùng để bắn tên đi xa.
+ly|glass (for drinks)|Đồ để đựng nước uống.
+ghế|chair|Đồ để ngồi.
+ghế nhựa|plastic chair|Ghế làm bằng nhựa, thường có ở quán vỉa hè.
+mời nước|to offer someone a drink|Đưa nước cho người khác uống.
 tiệm|shop|Cửa hàng nhỏ.
 khách|customer, guest|Người đến mua hàng hoặc đến chơi nhà.
 đói bụng|hungry|Muốn ăn vì chưa ăn gì.
@@ -1600,6 +1605,7 @@ const SFX = {
   at(n, x, z) { const k = clamp(1 - Math.hypot(x - P.x, z - P.z) / 24, 0, 1); if (k > 0.03) this.play(n, k * k); },
   shot(i, up, k = 1) {
     const S = [[0.16, 0.5, 2600, 150], [0.26, 0.6, 2000, 110], [0.11, 0.38, 3000, 170], [0.34, 0.75, 1400, 80], [0.15, 0.48, 2300, 130], [0.17, 0.55, 1800, 100], [0.4, 0.8, 1600, 70], [0.3, 0.6, 600, 90], [0.3, 0.4, 3600, 420]][i] || [0.2, 0.5, 2400, 120];
+    if (i === 9) { this.tone(240, 0.16, 'triangle', 0.16 * k, 150); this.noise(0.05, 0.22 * k, 3200, 2, 'bandpass'); this.tone(720, 0.07, 'sine', 0.05 * k, 420); return; }
     if (i === 8) { this.tone(880, 0.28, 'sawtooth', 0.12 * k, 180); this.tone(1320, 0.2, 'sine', 0.1 * k, 330); this.noise(0.2, 0.2 * k, 4000, 2, 'bandpass'); return; }
     this.noise(S[0], S[1] * k, S[2] * (up ? 1.25 : 1)); this.tone(S[3], S[0] * 0.7, 'square', 0.13 * k, S[3] * 0.4); if (up) this.tone(1500, 0.12, 'sine', 0.05 * k, 500);
   },
@@ -1629,6 +1635,8 @@ const SFX = {
       case 'hurt': this.noise(0.2, 0.4, 700); this.tone(160, 0.2, 'sawtooth', 0.12, 80); break;
       case 'buy': this.tone(1100, 0.07, 'square', 0.06); this.tone(1650, 0.14, 'square', 0.06, 0, 0.07); break;
       case 'swish': this.noise(0.18, 0.2, 900, 2, 'bandpass', 3200); break;
+      case 'clink': this.tone(1760, 0.1, 'triangle', 0.1); this.tone(2640, 0.16, 'sine', 0.07, 0, 0.03); break;
+      case 'yum': this.tone(330, 0.12, 'sine', 0.13, 392); this.tone(494, 0.2, 'sine', 0.12, 523, 0.1); break;
       case 'stab': this.noise(0.12, 0.35, 900); this.tone(180, 0.1, 'sine', 0.15, 70); break;
       case 'pop': this.tone(320, 0.14, 'sine', 0.2, 70); this.noise(0.12, 0.25, 1500); break;
       case 'drop': this.tone(880, 0.3, 'sine', 0.08, 1760); break;
@@ -1832,11 +1840,15 @@ const GMAT = {
   gm: { t: 'gmetal', c: [0.55, 0.57, 0.62] }, st: { t: 'gmetal', c: [0.95, 0.97, 1.0] }, bk: { t: 'white', c: [0.10, 0.10, 0.11] },
   wd: { t: 'gwood', c: [1, 1, 1] }, br: { t: 'gmetal', c: [1.25, 0.95, 0.4] }, ol: { t: 'white', c: [0.30, 0.36, 0.22] },
   rd: { t: 'gwood', c: [1.25, 0.5, 0.4] }, pp: { t: 'bua', c: [1, 1, 1] }, gl: { t: 'white', c: [2.2, 0.75, 0.3], glow: true },
-  glove: { t: 'white', c: [0.20, 0.17, 0.14] }, sleeve: { t: 'cloth', c: [0.42, 0.47, 0.32] }
+  sn: { t: 'white', c: [0.95, 0.9, 0.78] }, glove: { t: 'white', c: [0.20, 0.17, 0.14] }, sleeve: { t: 'cloth', c: [0.42, 0.47, 0.32] }
 };
 const WEAP = {
-  pistol: { vi: 'Súng bánh mì', en: 'Bánh mì blaster', dmg: 30, rpm: 380, mag: 8, res: 80, reload: 1.4, head: 3, spread: 1.3, pen: 1, kick: 0.5, snd: 0, hold: 1, muz: [0, 0.048, 0.18],
-    parts: [['gm', 0, 0.048, 0.065, 0.032, 0.036, 0.21], ['st', 0, 0.02, 0.05, 0.03, 0.022, 0.15], ['wd', 0, -0.045, -0.012, 0.032, 0.11, 0.048, 0.22], ['gm', 0, -0.008, 0.05, 0.012, 0.03, 0.055], ['gm', 0, 0.071, 0.155, 0.008, 0.01, 0.012], ['gm', 0, 0.071, -0.03, 0.02, 0.01, 0.01]] },
+  pistol: { vi: 'Nỏ bánh mì', en: 'Bánh mì launcher', dmg: 30, rpm: 380, mag: 8, res: 80, reload: 1.4, head: 3, spread: 1.3, pen: 1, kick: 0.4, snd: 9, hold: 1, muz: [0, 0.064, 0.17],
+    // a tiny crossbow: a wooden stock and grip, a red bow across the front, the string drawn back, and a bánh mì on the rail
+    parts: [['wd', 0, 0.036, 0.03, 0.03, 0.03, 0.24], ['wd', 0, -0.03, -0.035, 0.028, 0.085, 0.04, 0.3], ['bk', 0, 0.006, 0.02, 0.008, 0.03, 0.012], ['gm', 0, 0.053, 0.05, 0.014, 0.006, 0.2],
+      ['rd', 0, 0.042, 0.142, 0.05, 0.02, 0.022], ['rd', 0.075, 0.042, 0.118, 0.016, 0.018, 0.11, 0, '', 0, 2.0], ['rd', -0.075, 0.042, 0.118, 0.016, 0.018, 0.11, 0, '', 0, -2.0],
+      ['sn', 0.0625, 0.046, 0.05, 0.004, 0.004, 0.154, 0, '', 0, 0.947], ['sn', -0.0625, 0.046, 0.05, 0.004, 0.004, 0.154, 0, '', 0, -0.947],
+      ['bm', 0, 0.066, 0.085, 0.03, 0.026, 0.13, 0, 'load']] },
   rifle: { vi: 'Súng bánh mì dài', en: 'Long bánh mì blaster', price: 500, dmg: 110, rpm: 250, mag: 10, res: 100, reload: 2.0, head: 2.5, spread: 0.8, pen: 2, kick: 0.8, snd: 1, muz: [0, 0.045, 0.7],
     parts: [['wd', 0, -0.03, -0.3, 0.04, 0.1, 0.24, -0.1], ['wd', 0, 0.0, 0.08, 0.044, 0.055, 0.5], ['gm', 0, 0.042, 0.0, 0.038, 0.04, 0.22], ['gm', 0, 0.045, 0.42, 0.024, 0.024, 0.54, 0, '', 1], ['bk', 0, -0.065, 0.05, 0.026, 0.09, 0.045, 0, 'mag'], ['gm', 0, 0.068, 0.66, 0.006, 0.02, 0.01], ['gm', 0, 0.07, 0.06, 0.02, 0.012, 0.012]] },
   smg: { vi: 'Súng bánh mì nhanh', en: 'Fast bánh mì blaster', price: 1000, dmg: 40, rpm: 720, mag: 32, res: 192, reload: 2.0, head: 2.5, spread: 2.4, pen: 1, kick: 0.32, snd: 2, muz: [0, 0.03, 0.44],
@@ -1849,27 +1861,45 @@ const WEAP = {
     parts: [['gm', 0, 0.035, 0.08, 0.056, 0.09, 0.44], ['gm', 0, 0.05, 0.58, 0.032, 0.032, 0.6, 0, '', 1], ['st', 0, 0.05, 0.4, 0.05, 0.05, 0.16, 0, '', 1], ['ol', 0, -0.085, 0.14, 0.1, 0.12, 0.12, 0, 'mag'], ['bk', 0, -0.06, -0.05, 0.03, 0.1, 0.04, 0.25], ['wd', 0, 0.01, -0.3, 0.042, 0.1, 0.26], ['st', 0, 0.105, 0.1, 0.012, 0.012, 0.18], ['st', 0.03, 0.005, 0.74, 0.008, 0.008, 0.22], ['st', -0.03, 0.005, 0.74, 0.008, 0.008, 0.22], ['gm', 0, 0.082, 0.86, 0.008, 0.03, 0.012]] },
   sniper: { vi: 'Súng bánh mì xa', en: 'Long-range bánh mì blaster', box: 1, dmg: 520, rpm: 48, mag: 5, res: 40, reload: 2.6, head: 3, spread: 0.2, pen: 5, kick: 1.5, snd: 6, scope: true, muz: [0, 0.048, 0.98],
     parts: [['wd', 0, -0.035, -0.33, 0.042, 0.11, 0.26, -0.1], ['wd', 0, 0.0, 0.12, 0.046, 0.06, 0.66], ['gm', 0, 0.045, 0.0, 0.04, 0.045, 0.24], ['gm', 0, 0.048, 0.58, 0.026, 0.026, 0.8, 0, '', 1], ['bk', 0, 0.105, 0.06, 0.04, 0.04, 0.3, 0, '', 1], ['bk', 0, 0.105, 0.23, 0.052, 0.052, 0.05, 0, '', 1], ['gm', 0, 0.078, 0.0, 0.012, 0.03, 0.014], ['gm', 0, 0.078, 0.14, 0.012, 0.03, 0.014], ['st', -0.045, 0.055, -0.06, 0.06, 0.014, 0.014, 0, 'pump']] },
-  launcher: { vi: 'Súng giỏ bánh mì', en: 'Bánh mì basket launcher', box: 1, dmg: 1100, proj: 'nade', radius: 3.6, rpm: 55, mag: 1, res: 20, reload: 1.9, head: 1, spread: 0.5, pen: 1, kick: 1.4, snd: 7, muz: [0, 0.045, 0.44],
+  launcher: { vi: 'Máy ném giỏ bánh mì', en: 'Bánh mì basket thrower', box: 1, dmg: 1100, proj: 'nade', radius: 3.6, rpm: 55, mag: 1, res: 20, reload: 1.9, head: 1, spread: 0.5, pen: 1, kick: 1.4, snd: 7, muz: [0, 0.045, 0.44],
     parts: [['ol', 0, 0.045, 0.22, 0.09, 0.09, 0.36, 0, 'mag', 1], ['gm', 0, 0.045, 0.41, 0.1, 0.1, 0.03, 0, '', 1], ['gm', 0, 0.03, 0.0, 0.05, 0.07, 0.16], ['wd', 0, -0.02, -0.26, 0.042, 0.1, 0.26, -0.1], ['bk', 0, -0.065, -0.02, 0.03, 0.09, 0.04, 0.25], ['st', 0, 0.11, 0.2, 0.01, 0.05, 0.01]] },
   bua: { vi: 'Súng bánh mì thần kỳ', en: 'Magic bánh mì blaster', box: 0.5, dmg: 1500, proj: 'bua', radius: 1.9, rpm: 170, mag: 20, res: 120, reload: 2.6, head: 1, spread: 0.6, pen: 1, kick: 0.6, snd: 8, hold: 1, muz: [0, 0.04, 0.34],
     parts: [['rd', 0, 0.04, 0.05, 0.054, 0.064, 0.2], ['br', 0, 0.04, 0.22, 0.03, 0.03, 0.2, 0, '', 1], ['pp', 0, 0.04, 0.09, 0.06, 0.07, 0.07], ['gl', 0, 0.04, 0.32, 0.052, 0.052, 0.02, 0, '', 1], ['gl', 0, 0.04, 0.2, 0.066, 0.066, 0.014, 0, '', 1], ['br', 0, 0.086, 0.0, 0.026, 0.026, 0.1, 0, 'mag', 1], ['wd', 0, -0.05, -0.03, 0.032, 0.1, 0.045, 0.28], ['br', 0, 0.04, -0.07, 0.03, 0.09, 0.02]] }
 };
 const WALL_GUNS = ['rifle', 'smg', 'shotgun', 'auto'];
+{ const LOAF = { rifle: 0.03, smg: 0.028, shotgun: 0.034, auto: 0.03, mg: 0.034, sniper: 0.03, bua: 0.032 };
+  for (const k in LOAF) { const d = WEAP[k], r = LOAF[k]; d.parts.push(['bm', d.muz[0], d.muz[1] + r * 0.2, d.muz[2] + r * 2, r * 2.1, r * 1.8, r * 5.6, 0, 'load']); d.muz = [d.muz[0], d.muz[1], d.muz[2] + r * 4.8]; }
+  // the basket thrower has a bundle of three sticking out of its tube
+  WEAP.launcher.parts.push(['bm', -0.026, 0.03, 0.45, 0.05, 0.042, 0.17, 0, 'load'], ['bm', 0.026, 0.03, 0.45, 0.05, 0.042, 0.17, 0, 'load'], ['bm', 0, 0.068, 0.47, 0.05, 0.042, 0.17, 0, 'load']); WEAP.launcher.muz = [0, 0.045, 0.56]; }
 for (const k in WEAP) { const d = WEAP[k]; d.id = k; d.pellets = d.pellets || 1; d.up = Object.assign({}, d, { dmg: Math.round(d.dmg * 2.2), mag: Math.ceil(d.mag * 1.5), res: Math.ceil(d.res * 1.5), upg: true }); d.up.up = d.up; }
 const wstat = w => w.up ? WEAP[w.id].up : WEAP[w.id];
 const wname = w => WEAP[w.id].vi + (w.up ? ' ★' : '');
 
 // draw a gun's parts in the current matrix. hide: a tag to leave out; pump: how far the pump part has slid back (m)
-function drawGunParts(b, def, lit, hide, pump, upT) {
+function drawGunParts(b, def, lit, hide, pump, upT, noLoad) {
   for (const p of def.parts) {
-    const tag = p[8] || ''; if (hide && tag === hide) continue;
+    const tag = p[8] || ''; if (hide && tag === hide) continue; if (noLoad && tag === 'load') continue;
+    if (p[0] === 'bm') { drawLoaf(b, p[1], p[2], p[3], p[4], p[5], p[6], lit); continue; }
     const mat = GMAT[p[0]]; let col = mat.c;
     if (upT !== undefined && (p[0] === 'gm' || p[0] === 'st')) { const k = 0.5 + 0.5 * Math.sin(upT * 3 + p[3] * 9); col = [0.5 + 0.6 * k, 0.35, 1.0 - 0.3 * k]; }
     const z = p[3] - (tag === 'pump' ? pump || 0 : 0);
     if (p[9]) { mPush(); mT(p[1], p[2], z); mRX(PI / 2); pushTube(b, -p[6] / 2, p[6] / 2, p[4] / 2, p[5] / 2, p[4] / 2, p[5] / 2, 6, R[mat.t], col, mat.glow ? null : lit, true, true); mPop(); }
-    else if (p[7]) { mPush(); mT(p[1], p[2], z); mRX(p[7]); pushBox(b, 0, 0, 0, p[4], p[5], p[6], R[mat.t], col, mat.glow ? null : lit); mPop(); }
+    else if (p[7] || p[10]) { mPush(); mT(p[1], p[2], z); if (p[10]) mRY(p[10]); if (p[7]) mRX(p[7]); pushBox(b, 0, 0, 0, p[4], p[5], p[6], R[mat.t], col, mat.glow ? null : lit); mPop(); }
     else pushBox(b, p[1], p[2], z, p[4], p[5], p[6], R[mat.t], col, mat.glow ? null : lit);
   }
+}
+// a bánh mì: a golden loaf with herbs and a slice of chilli showing in the split along the top
+const LOAF_C = [1.1, 0.68, 0.3], HERB_C = [0.35, 0.85, 0.3], CHILI_C = [1.2, 0.18, 0.1];
+function drawLoaf(b, x, y, z, w, h, d, lit) {
+  pushBall(b, x, y, z, w / 2, h / 2, d / 2, R.white, LOAF_C, lit);
+  pushBox(b, x, y + h * 0.36, z, w * 0.42, h * 0.3, d * 0.64, R.white, HERB_C, lit);
+  pushBox(b, x, y + h * 0.42, z + d * 0.14, w * 0.3, h * 0.22, d * 0.1, R.white, CHILI_C, lit);
+}
+// a glass of iced tea (trà đá) with a straw
+function drawCup(b, lit, s = 1) {
+  pushTube(b, -0.05 * s, 0.055 * s, 0.03 * s, 0.03 * s, 0.037 * s, 0.037 * s, 8, R.white, [0.95, 0.5, 0.16], lit, true, true);
+  pushBox(b, -0.01 * s, 0.058 * s, 0.006 * s, 0.022 * s, 0.014 * s, 0.022 * s, R.white, [1.5, 1.5, 1.5], lit); pushBox(b, 0.013 * s, 0.059 * s, -0.01 * s, 0.018 * s, 0.012 * s, 0.018 * s, R.white, [1.5, 1.5, 1.5], lit);
+  mPush(); mT(0.012 * s, 0.07 * s, 0.004 * s); mRZ(-0.25); pushBox(b, 0, 0, 0, 0.008 * s, 0.11 * s, 0.008 * s, R.white, [1.3, 0.35, 0.7], lit); mPop();
 }
 // a straight limb from a to b (the hands and arms holding the gun)
 function limb(b, ax, ay, az, bx, by, bz, r0, r1, uv, col, lit) {
@@ -2210,11 +2240,11 @@ function drawHuman(b, ba, e) {
   const S = SKINS[e.skin], lit = e.lit, ph = e.ph, mv = e.mv;
   mId(); mT(e.x, e.y + (e.sink || 0), e.z); mRY(PI - e.heading); if (e.fall) mRX(e.fall);
   const sw = Math.sin(ph) * 0.6 * mv, bob = Math.abs(Math.cos(ph)) * 0.03 * mv;
-  mT(0, 0.9 - bob, 0);
+  const st = e.sit || 0; mT(0, 0.9 - bob - st * 0.4, 0);
   for (let s = -1; s <= 1; s += 2) {
-    mPush(); mT(s * 0.09, 0, 0); mRX(-s * sw + (s > 0 ? (e.drag || 0) : 0));
+    mPush(); mT(s * 0.09, 0, 0); mRX((-s * sw + (s > 0 ? (e.drag || 0) : 0)) * (1 - st) - st * 1.52);
     pushTube(b, -0.45, 0, 0.068, 0.07, 0.088, 0.095, 6, S.thigh, WHITE, lit);
-    mT(0, -0.45, 0); mRX(Math.max(0, -s * Math.cos(ph)) * 0.9 * mv + 0.06);
+    mT(0, -0.45, 0); mRX((Math.max(0, -s * Math.cos(ph)) * 0.9 * mv + 0.06) * (1 - st) + st * 1.52);
     pushTube(b, -0.42, 0, 0.05, 0.055, 0.066, 0.07, 6, S.shin, WHITE, lit);
     pushBox(b, 0, -0.415, 0.04, 0.1, 0.07, 0.23, R.white, BOOT, lit);
     mPop();
@@ -2237,6 +2267,7 @@ function drawHuman(b, ba, e) {
     pushTube(b, -0.27, 0, 0.034, 0.034, 0.043, 0.043, 6, S.fore, WHITE, lit);
     pushBox(b, 0, -0.31, 0, 0.07, 0.09, 0.045, R.white, S.skinCol, lit);
     if (e.gun && s < 0) { mT(0.05, -0.32, 0.03); mRX(PI / 2); drawGunParts(b, WEAP.rifle, lit); }
+    if (e.hold && st > 0.5 && s < 0) { mT(0, -0.33, 0.02); mRX(e.armR + (e.elbow || 0) + (e.lean || 0)); if (e.hold === 'drink') drawCup(b, lit, 1.4); else { mRY(PI / 2); drawLoaf(b, 0, 0.01, 0, 0.055, 0.05, 0.19, lit); } }
     mPop();
   }
 }
@@ -2306,10 +2337,9 @@ const VML = [0, 0, 0];
 function drawViewmodel(b, ba) {
   const w = P.guns[P.cur]; sampleLight(P.x, 1.4, P.z, VML); const lit = [VML[0] * 1.1 + 0.1, VML[1] * 1.1 + 0.1, VML[2] * 1.1 + 0.1];
   const aim = P.aimK, low = P.lowK;
-  if (P.knifeT > 0) {     // a quick slash across the screen
-    const k = 1 - P.knifeT / 0.45, sx = lerp(0.34, -0.22, smooth(k)); mId(); mT(sx, -0.2 + Math.sin(k * PI) * 0.1, -0.42); mRY(PI + 0.9 - k * 1.6); mRX(-0.35);
-    pushBox(b, 0, 0.0, 0.17, 0.008, 0.035, 0.24, R.gmetal, [1.2, 1.2, 1.25], lit); pushBox(b, 0, 0, 0.02, 0.022, 0.03, 0.1, R.gwood, [0.5, 0.4, 0.3], lit);
-    pushBox(b, 0, -0.01, 0.0, 0.06, 0.08, 0.07, R.white, GMAT.glove.c, lit); limb(b, 0, -0.02, -0.02, -0.1, -0.2, -0.4, 0.04, 0.06, R.cloth, GMAT.sleeve.c, lit); return;
+  if (P.knifeT > 0) {     // hold out a glass of iced tea to the customer in front of you
+    const k = 1 - P.knifeT / 0.45, r = Math.sin(k * PI); mId(); mT(lerp(0.22, 0.05, r), -0.25 + r * 0.1, lerp(-0.5, -0.66, r)); mRY(PI);
+    drawCup(b, lit); pushBox(b, 0, -0.015, -0.05, 0.075, 0.085, 0.06, R.white, GMAT.glove.c, lit); limb(b, 0, -0.03, -0.07, -0.1, -0.2, -0.42, 0.04, 0.06, R.cloth, GMAT.sleeve.c, lit); return;
   }
   if (!w || low >= 0.99) return;
   const d = WEAP[w.id], long = !d.hold, bobX = Math.sin(P.bob) * 0.012 * P.mvK, bobY = -Math.abs(Math.cos(P.bob)) * 0.014 * P.mvK;
@@ -2318,7 +2348,7 @@ function drawViewmodel(b, ba) {
   else if (P.reloadT > 0) rl = 0.5 + 0.15 * Math.sin((1 - P.reloadT / P.reloadDur) * PI);
   mId(); mT(px, py - rl * 0.07, pz); mRY(PI + 0.03 * (1 - aim) + P.runK * 0.55 + rl * 0.35); mRX(low * 0.6 + rl * 0.3 - P.kick * 0.11 + P.runK * 0.15); mRZ(rl * 0.5); mT(0, 0, -P.kick * 0.045);
   const pump = (d.shell || d.scope) ? Math.sin(clamp(P.pumpT / 0.5, 0, 1) * PI) * 0.09 : 0;
-  drawGunParts(b, d, lit, hide, pump, w.up ? G.time : undefined);
+  drawGunParts(b, d, lit, hide, pump, w.up ? G.time : undefined, w.mag <= 0 || hide === 'mag' || (d.rpm < 130 && P.fireCd > 60 / d.rpm * 0.45));
   pushBox(b, 0, -0.045, -0.005, 0.05, 0.085, 0.065, R.white, GMAT.glove.c, lit); limb(b, -0.005, -0.06, -0.03, -0.1, -0.3, -0.5, 0.032, 0.048, R.cloth, GMAT.sleeve.c, lit);
   if (long) { const hz = Math.min(0.3, d.muz[2] * 0.42) - pump; pushBox(b, 0.01, -0.012, hz, 0.052, 0.05, 0.09, R.white, GMAT.glove.c, lit); limb(b, 0.02, -0.03, hz - 0.02, 0.3, -0.3, -0.3, 0.032, 0.048, R.cloth, GMAT.sleeve.c, lit); }
   else { pushBox(b, 0.018, -0.075, 0.0, 0.052, 0.055, 0.065, R.white, GMAT.glove.c, lit); limb(b, 0.03, -0.085, -0.02, 0.28, -0.3, -0.42, 0.032, 0.048, R.cloth, GMAT.sleeve.c, lit); }
@@ -2475,7 +2505,7 @@ function knifeHit() {
   const cp = Math.cos(cam.ap), ax = -Math.sin(cam.yaw) * cp, ay = Math.sin(cam.ap), az = -Math.cos(cam.yaw) * cp;
   const ho = 0.06 + (best.lean || 0) * 0.45, hx = best.x + Math.sin(best.heading) * ho - P.x, hy = best.y + 1.56 - 1.62, hz = best.z - Math.cos(best.heading) * ho - P.z;
   const along = hx * ax + hy * ay + hz * az, miss = Math.hypot(hx - ax * along, hy - ay * along, hz - az * along), head = along > 0 && miss < 0.3;
-  SFX.play('stab'); hurtZombie(best, head ? best.hp + 1 : BODY_HIT, head, 'knife', best.x, head ? best.y + 1.56 : best.y + 1.2, best.z, f.x, f.z);
+  SFX.play('clink'); hurtZombie(best, head ? best.hp + 1 : BODY_HIT, head, 'knife', best.x, head ? best.y + 1.56 : best.y + 1.2, best.z, f.x, f.z);
 }
 function throwGrenade() {
   if (P.throwT > 0 || P.forging) return; if (P.nades <= 0) { toast('Anh hết giỏ bánh mì rồi.', 'No bánh mì baskets left.'); return; }
@@ -2501,7 +2531,7 @@ const _s = [0, 0];
 function turnTo(e, tx, tz, rate, dt) { const want = Math.atan2(tx - e.x, -(tz - e.z)); e.heading += clamp(angDiff(e.heading, want), -rate * dt, rate * dt); }
 function updateZombie(z, dt) {
   if ((z.litT -= dt) <= 0) { z.litT = 0.22 + Math.random() * 0.1; sampleLight(z.x, 1, z.z, z.lit); }
-  if (!z.alive) { z.t += dt; z.fall = 0; z.mv *= 0.9; z.armL = z.armR = 2.6; z.sink = Math.abs(Math.sin(z.t * 8)) * 0.3 * Math.max(0, 1 - z.t / 1.4) + (z.t > 1.3 ? (z.t - 1.3) * (z.t - 1.3) * 6 : 0); return; }
+  if (!z.alive) { z.t += dt; z.fall = 0; z.mv = 0; z.sink = 0; z.sit = smooth(Math.min(1, z.t / 0.45)); return; }
   z.flinch = Math.max(0, z.flinch - dt); const w = z.win;
   if ((z.groanT -= dt) <= 0) { z.groanT = rand(3, 9); SFX.groan(z.x, z.z); }
   if (z.state === 'rise') { z.t += dt; z.y = 0; z.armL = z.armR = 2.5 + Math.sin(z.t * 10) * 0.3; if (z.t >= 1.5) { z.y = 0; z.state = 'approach'; z.armL = rand(0.9, 1.5); z.armR = rand(0.9, 1.5); } return; }
@@ -2553,11 +2583,30 @@ function award(by, n, kill, head) {
   if (by === NET.id) { addPts(n); if (kill) { G.stats.kills++; if (head) G.stats.heads++; } }
   else NET.sendTo(by, { t: 'pts', n: n * (G.dbl > 0 ? 2 : 1), k: kill ? 1 : 0, h: head ? 1 : 0 });
 }
+// A full customer sits down on a plastic chair where they are and stays there, still, until the round is over.
+// Fed half way through the window, they sit down just inside it.
+const CHAIR_C = [[1.05, 0.16, 0.13], [0.2, 0.45, 1.05], [0.15, 0.78, 0.35], [1.05, 0.72, 0.1]];
+function seatZombie(z, got) {
+  if (z.y > 0.02 && z.win) { const w = z.win; z.x = w.inX - w.ox * 0.45; z.z = w.inZ - w.oz * 0.45; z.heading = Math.atan2(-w.ox, w.oz); }
+  z.y = 0; z.ty = 0; z.sink = 0; z.fall = 0; z.mv = 0; z.sit = 0; z.hold = got; z.armL = 0.5; z.armR = 0.42; z.elbow = 1.05; z.lean = -0.06; z.tilt = (z.tilt || 0) * 0.3; z.drag = 0; z.flinch = 0; z.stun = 0;
+}
+// at the end of a round the seated customers all disappear in a puff of sparkles
+function clearSeated() {
+  let n = 0; for (const z of G.zs) if (!z.alive && !z.gone) { z.gone = true; n++; puff(z.x, 0.8, z.z, 6, [1.6, 1.4, 0.9], 1.2, 0.16, 0.7, true, -0.5); }
+  if (n) SFX.play('pop');
+}
+function drawChair(b, z) {
+  const k = Math.min(1, z.t / 0.3), drop = (1 - k) * (1 - k) * 1.2, col = CHAIR_C[z.id % CHAIR_C.length];
+  mId(); mT(z.x, drop, z.z); mRY(PI - z.heading);
+  pushBox(b, 0, 0.42, 0.08, 0.46, 0.045, 0.44, R.white, col, z.lit);
+  for (const p of [[-0.19, -0.1], [0.19, -0.1], [-0.19, 0.27], [0.19, 0.27]]) pushBox(b, p[0], 0.2, p[1], 0.045, 0.4, 0.045, R.white, col, z.lit);
+  mT(0, 0.44, -0.15); mRX(-0.12); pushBox(b, 0, 0.27, 0, 0.44, 0.38, 0.04, R.white, col, z.lit); pushBox(b, 0, 0.47, 0.004, 0.46, 0.05, 0.05, R.white, col, z.lit);
+}
 function killZombie(z, head, kind, dx, dz, by) {
-  z.alive = false; z.t = 0; z.state = 'dead'; z.atk = 0; z.fallDir = (dx * Math.sin(z.heading) - dz * Math.cos(z.heading)) > 0 ? 1 : -1; z.headless = false;
+  z.alive = false; z.t = 0; z.state = 'dead'; z.atk = 0; z.fallDir = (dx * Math.sin(z.heading) - dz * Math.cos(z.heading)) > 0 ? 1 : -1; z.headless = false; seatZombie(z, kind === 'knife' ? 'drink' : 'bread');
   puff(z.x, z.y + 1.7, z.z, 8, [1.7, 0.45, 0.7], 1.1, 0.13, 1.1, true, -1.2);   // full and happy
-  SFX.groan(z.x, z.z, true);
-  if (NET.on) NET.all({ t: 'zd', id: z.id, f: z.fallDir, hl: z.headless ? 1 : 0 });
+  SFX.at('yum', z.x, z.z);
+  if (NET.on) NET.all({ t: 'zd', id: z.id, f: z.fallDir, hl: 0, g: z.hold === 'drink' ? 1 : 0, sx: Math.round(z.x * 100) / 100, sz: Math.round(z.z * 100) / 100 });
   if (kind !== 'comrade') { if (by === undefined) by = NET.id; if (kind !== 'bomb') award(by, kind === 'knife' ? 130 : head ? 100 : kind === 'boom' ? 50 : 60, true, head); else if (by === NET.id) G.stats.kills++; }
   if (z.inside && G.drops < 4 && Math.random() < 0.045 && G.pups.length < 3) { if (!G.pupBag.length) G.pupBag = shuffle(['ammo', 'insta', 'x2', 'bomb', 'fix']); G.pups.push({ type: G.pupBag.pop(), x: z.x, z: z.z, life: 26 }); G.drops++; SFX.play('drop'); }
 }
@@ -2637,7 +2686,7 @@ function startRound(n) {
 }
 // what every player sees and gets when a round starts
 function roundStartHere(n) { G.round = n; G.rState = 'fight'; SFX.play('round'); toast(`Đợt ${n} bắt đầu!`, `Round ${n} begins!`); if (n > 1) P.nades = Math.min(4, P.nades + 2); objectiveChanged(true); }
-function roundEndHere(n) { G.rState = 'inter'; SFX.play('roundEnd'); toast(`Hết đợt ${n}. Nghỉ một chút đi!`, `Round ${n} is over. Take a short rest!`); G.best = Math.max(G.best || 0, n); store.set('best', Math.max(store.get('best', 0), n)); }
+function roundEndHere(n) { clearSeated(); G.rState = 'inter'; SFX.play('roundEnd'); toast(`Hết đợt ${n}. Nghỉ một chút đi!`, `Round ${n} is over. Take a short rest!`); G.best = Math.max(G.best || 0, n); store.set('best', Math.max(store.get('best', 0), n)); }
 function updateRounds(dt) {
   if (G.rState === 'idle') return;
   if (G.rState === 'inter') { if ((G.rT -= dt) <= 0) startRound(G.round + 1); return; }
@@ -2681,7 +2730,7 @@ function buyWall(o) {
 function buyCharm(c) {
   if (!G.power) { toast('Chưa có điện. Hãy bật điện ở phòng máy.', 'No power yet. Turn on the power in the generator room.'); return; }
   if (P.perks[c.id]) return; if (!pay(c.cost)) return;
-  P.perks[c.id] = true; if (c.id === 'ho') { P.maxHp = 200; P.hp = 200; } SFX.play('charm'); toast(`Tienes ${c.vi}: ${c.what[0]}.`, `You have the ${c.en.toLowerCase()}: ${c.what[1]}.`);
+  P.perks[c.id] = true; if (c.id === 'ho') { P.maxHp = 200; P.hp = 200; } SFX.play('charm'); toast(`Anh có ${c.vi}: ${c.what[0]}.`, `You have the ${c.en.toLowerCase()}: ${c.what[1]}.`);
 }
 function powerOn() { if (G.power) return; if (NET.on && !NET.host) { NET.send({ t: 'power' }); return; } G.power = true; G.powerT = 0; SFX.play('powerOn'); tellAll('Có điện rồi! Tủ bùa và lò luyện đã hoạt động.', 'The power is on! The charm cabinets and the forge are working.'); setTimeout(() => bark('power', true), 2200); objectiveChanged(true); saveGame(); }
 function useForge() {
@@ -2697,7 +2746,7 @@ function useBox() {
 }
 function boxRoll(owner) { const B = G.box; B.state = 'roll'; B.t = 0; B.cyc = 0; B.uses++; B.owner = owner; B.final = B.uses >= B.moveAt ? 'dud' : pickBoxGun(owner); SFX.play('box'); }
 function boxTake(pid) { const B = G.box, id = B.show; B.state = 'close'; B.t = 0; B.show = null; if (pid === NET.id) gotGun(id); else NET.sendTo(pid, { t: 'give', g: id }); }
-function gotGun(id) { giveGun(id); SFX.play('pick'); toast(`Tienes ${WEAP[id].vi}.`, `You got the ${WEAP[id].en.toLowerCase()}.`); }
+function gotGun(id) { giveGun(id); SFX.play('pick'); toast(`Anh có ${WEAP[id].vi}.`, `You got the ${WEAP[id].en.toLowerCase()}.`); }
 function pickBoxGun(owner) { const mine = owner === undefined || owner === NET.id ? P.guns.map(g => g.id) : ((NET.players[owner] || {}).guns || []); const pool = []; for (const k in WEAP) { if (k === 'pistol' || mine.includes(k)) continue; pool.push([k, WEAP[k].box || 0.6]); } let t = pool.reduce((s, p) => s + p[1], 0) * Math.random(); for (const p of pool) { if ((t -= p[1]) <= 0) return p[0]; } return pool[0][0]; }
 function updateBox(dt) {
   const B = G.box; B.t += dt;
@@ -2730,7 +2779,7 @@ function updateFx(dt) {
   G.debris = G.debris.filter(d => d.life > 0);
   for (const t of G.tracers) t.t -= dt; G.tracers = G.tracers.filter(t => t.t > 0);
   G.fl.t = Math.max(0, G.fl.t - dt); G.shake = Math.max(0, G.shake - dt * 2.2); G.hitT -= dt;
-  G.zs = G.zs.filter(z => z.alive || z.t < 3.2);
+  G.zs = G.zs.filter(z => z.alive || !z.gone);
 }
 
 // ===================== DRAWING A FRAME =====================
@@ -2752,7 +2801,7 @@ function render(dt) {
   for (const z of G.zs) {
     if (z.alive && (z.state === 'attack' || z.state === 'tear')) { const s = Math.sin(z.atk * PI); z._aL = z.armL; z._aR = z.armR; const e = Object.assign(Z_E, z); e.armL = 1.7 - s * 1.1; e.armR = 1.5 - s * 0.9; e.lean = z.lean + s * 0.3; drawHuman(o, d, e); }
     else if (z.state === 'climb') { const e = Object.assign(Z_E, z); e.lean = 0.9; drawHuman(o, d, e); }
-    else drawHuman(o, z.alive ? d : null, z);
+    else { if (!z.alive) drawChair(o, z); drawHuman(o, z.alive ? d : null, z); }
     if (z.y > -0.5 && z.sink > -0.3) pushQuad(a, z.x - 0.42, 0.02, z.z + 0.42, z.x + 0.42, 0.02, z.z + 0.42, z.x + 0.42, 0.02, z.z - 0.42, z.x - 0.42, 0.02, z.z - 0.42, 0, 1, 0, R.soft, 0, 0, 0, 0.5);
   }
   if (G.mode === 'play') drawRemotePlayers(o, a, d);
@@ -2790,11 +2839,11 @@ function interactables() {
   const B = G.box, sp = BOXSPOTS[B.spot];
   if (B.state === 'offer' && B.show && B.owner === NET.id) add(sp.x, sp.z, 2.1, 'Lấy: ' + WEAP[B.show].vi, 'Take the ' + WEAP[B.show].en.toLowerCase(), useBox, 1.5);
   else if (B.state === 'idle') add(sp.x, sp.z, 2.0, 'Mở hòm bí ẩn (950 điểm)', 'Open the mystery chest (950 points)', useBox);
-  for (const o of WALLBUYS) { const d = WEAP[o.id], have = hasGun(o.id), cost = have ? (have.up ? 2500 : Math.round(d.price / 2)) : d.price; add(o.px, o.pz, 1.5, (have ? 'Mua bánh mì: ' : 'Compra ') + d.vi + ` (${cost} điểm)`, (have ? 'Buy bánh mì: ' : 'Buy the ') + d.en.toLowerCase() + ` (${cost} points)`, () => buyWall(o)); }
+  for (const o of WALLBUYS) { const d = WEAP[o.id], have = hasGun(o.id), cost = have ? (have.up ? 2500 : Math.round(d.price / 2)) : d.price; add(o.px, o.pz, 1.5, (have ? 'Mua bánh mì: ' : 'Mua ') + d.vi + ` (${cost} điểm)`, (have ? 'Buy bánh mì: ' : 'Buy the ') + d.en.toLowerCase() + ` (${cost} points)`, () => buyWall(o)); }
   for (const d of DOORS) if (!d.open) add(d.x, d.z, 1.9, `Mở cửa (${d.cost} điểm)`, `Open the door (${d.cost} points)`, () => openDoor(d));
   for (const w of WINDOWS) if (w.boards < 6) add(w.inX, w.inZ, 1.5, P.fixW === w ? 'Sửa cửa sổ (giữ nút)' : 'Sửa cửa sổ: 1 câu hỏi', P.fixW === w ? 'Board up the window (hold the button)' : 'Board up the window: 1 question', () => { if (G.time > w.busy) tryBoard(w); }, 0.3);
-  const n = healNeeded(); if (n) for (const m of MEDS) add(m.px, m.pz, 1.5, n > 1 ? `Hồi sức: ${n} câu hỏi` : 'Hồi sức: 1 câu hỏi', `Heal: ${n} question${n > 1 ? 's' : ''}`, () => quickQuiz('heal', healNeeded()), 1);
-  for (const c of CHARMS) if (!P.perks[c.id]) add(c.x, c.z, 1.7, G.power ? `Compra ${c.vi} (${c.cost} điểm)` : 'Tủ bùa: chưa có điện', G.power ? `Buy the ${c.en.toLowerCase()} (${c.cost} points)` : 'Charm cabinet: no power yet', () => buyCharm(c));
+  const n = healNeeded(); if (n) for (const m of MEDS) add(m.px, m.pz, 1.5, n > 1 ? `Hồi sức: ${n} câu hỏi` : 'Hồi sức: 1 câu hỏi', `Rest: ${n} question${n > 1 ? 's' : ''}`, () => quickQuiz('heal', healNeeded()), 1);
+  for (const c of CHARMS) if (!P.perks[c.id]) add(c.x, c.z, 1.7, G.power ? `Mua ${c.vi} (${c.cost} điểm)` : 'Tủ bùa: chưa có điện', G.power ? `Buy the ${c.en.toLowerCase()} (${c.cost} points)` : 'Charm cabinet: no power yet', () => buyCharm(c));
   if (!G.power) add(SWITCH.px, SWITCH.pz, 1.6, 'Bật điện', 'Turn on the power', powerOn, 1);
   if (!P.forging) { const w = curGun(), up = w && w.up; add(FORGE.x, FORGE.z - 1, 1.7, !G.power ? 'Lò luyện: chưa có điện' : up ? 'Súng này đã nâng cấp rồi' : 'Nâng cấp súng (5000 điểm)', !G.power ? 'Forge: no power yet' : up ? 'This gun is already upgraded' : 'Upgrade your gun (5000 points)', useForge); }
   return out;
@@ -2865,7 +2914,7 @@ function updateHUD(dt) {
   if (st !== lastStats) { lastStats = st; $('#stats').innerHTML = st; }
   let w = ''; const g = curGun();
   if (g) { const d = WEAP[g.id]; w += `<b>□ ${esc(cap(wname(g)))}</b> <span class="en">${esc(d.en)}</span> ${g.mag} | ${g.res}${P.reloadT > 0 ? ' …' : ''}<br>`; }
-  w += `<b>○ Đưa tận tay</b> <span class="en">Hand out</span> · Giỏ bánh mì <span class="en">Baskets</span> ×${P.nades}`;
+  w += `<b>○ Mời nước</b> <span class="en">Give a drink</span> · Giỏ bánh mì <span class="en">Baskets</span> ×${P.nades}`;
   const ch = CHARMS.filter(c => P.perks[c.id]); if (ch.length) w += '<br>' + ch.map(c => `<b style="color:rgb(${c.col.map(v => Math.round(v * 255)).join(',')})">${esc(cap(c.vi))}</b>`).join(' · ');
   if (G.insta > 0) w += `<br><b class="warn">Một ổ là no</b> <span class="en">One bánh mì fills anyone</span> ${Math.ceil(G.insta)}s`;
   if (G.dbl > 0) w += `<br><b class="warn">Nhân đôi điểm</b> <span class="en">Double points</span> ${Math.ceil(G.dbl)}s`;
@@ -3049,7 +3098,7 @@ function openInventory() {
     let body = '';
     if (invTab === 'map') body = `<canvas id="mapc" width="600" height="420" style="aspect-ratio:10/7"></canvas><p class="small" style="text-align:center">${NET.on ? 'Vàng: anh · Xanh lá: bạn của anh · Đỏ: khách hàng · Chữ thập: tủ thuốc · ?: hòm bí ẩn' : 'Vàng: anh · Xanh lá: Mr Ciaran · Đỏ: khách hàng · Chữ thập: tủ thuốc · ?: hòm bí ẩn'} <span class="en">${NET.on ? 'Yellow: you · Green: your friends' : 'Yellow: you · Green: Mr Ciaran'} · Red: customers · Cross: medicine cabinet · ?: mystery chest</span></p>`;
     else if (invTab === 'w') {
-      body = `<div class="items">${P.guns.map((g, i) => { const d = WEAP[g.id]; return `<button class="item ${i === P.cur ? 'eq' : ''}" data-g="${i}"><b>${esc(cap(wname(g)))}</b><span>${esc(d.en)}${g.up ? ' (upgraded)' : ''}</span><span class="n">${g.mag} | ${g.res}</span>${i === P.cur ? '<div class="badge">□ đang cầm · in your hands</div>' : ''}</button>`; }).join('')}<div class="item"><b>Đưa tận tay</b><span>Hand out</span><div class="badge">○</div></div><div class="item"><b>Giỏ bánh mì</b><span>Baskets</span><span class="n">×${P.nades}</span><div class="badge">${L('swipe up', 'desliza hacia arriba')}</div></div></div><p class="small">Chạm vào một khẩu súng để cầm nó. Anh mang được hai khẩu. <span class="en">Tap a gun to hold it. You can carry two.</span></p>`;
+      body = `<div class="items">${P.guns.map((g, i) => { const d = WEAP[g.id]; return `<button class="item ${i === P.cur ? 'eq' : ''}" data-g="${i}"><b>${esc(cap(wname(g)))}</b><span>${esc(d.en)}${g.up ? ' (upgraded)' : ''}</span><span class="n">${g.mag} | ${g.res}</span>${i === P.cur ? '<div class="badge">□ đang cầm · in your hands</div>' : ''}</button>`; }).join('')}<div class="item"><b>Mời nước</b><span>Give a drink</span><div class="badge">○</div></div><div class="item"><b>Giỏ bánh mì</b><span>Baskets</span><span class="n">×${P.nades}</span><div class="badge">${L('swipe up', 'desliza hacia arriba')}</div></div></div><p class="small">Chạm vào một khẩu súng để cầm nó. Anh mang được hai khẩu. <span class="en">Tap a gun to hold it. You can carry two.</span></p>`;
     } else if (invTab === 'c') {
       body = `<div class="items">${CHARMS.map(c => `<div class="item ${P.perks[c.id] ? 'eq' : ''}"><b>${esc(cap(c.vi))}</b><span>${esc(c.en)}</span><span style="display:block">${esc(c.what[0])} · <span class="en" style="display:inline">${esc(c.what[1])}</span></span><div class="badge">${P.perks[c.id] ? 'Đang có · You have it' : c.cost + ' điểm · points'}</div></div>`).join('')}</div><p class="small">${G.power ? 'Mua bùa ở tủ bùa. Nếu anh mệt quá phải ngồi xuống, anh sẽ mất hết bùa.' : 'Trước tiên anh phải bật điện ở phòng máy.'} <span class="en">${G.power ? 'Buy charms at the charm cabinets. If you’re worn out and sit down, you lose all your charms.' : 'You must turn on the power in the generator room before you can buy charms.'}</span></p>`;
     } else {
@@ -3393,13 +3442,13 @@ function openHelp(back) {
     ['Anticlockwise circle', 'Vẽ vòng ngược', 'Get more bánh mì. Draw circles with your right thumb, anywhere except on a button.', 'Lấy thêm bánh mì. Vẽ vòng tròn bằng ngón cái phải, ở đâu cũng được trừ trên nút.'],
     ['✕', '✕', 'Action: buy, open a door, open the mystery chest, board up a window (1 question), rest at a medicine cabinet, help Mr Ciaran up, turn on the power.', 'Hành động: mua, mở cửa, mở hòm bí ẩn, sửa cửa sổ (1 câu hỏi), hồi sức ở tủ thuốc, giúp Mr Ciaran, bật điện.'],
     ['□', '□', 'Fire bánh mì. Hold it to keep firing.', 'Bắn bánh mì. Giữ nút để bắn liên tục.'],
-    ['○', '○', 'Hand a bánh mì straight to the nearest customer.', 'Đưa bánh mì tận tay.'],
+    ['○', '○', 'Give the nearest customer a glass of iced tea.', 'Mời khách một ly trà đá.'],
     ['△', '△', 'Switch between your two bánh mì blasters. Also stops aiming.', 'Đổi giữa hai khẩu súng bánh mì. Cũng dùng để thôi ngắm.'],
     ['Bag', 'Bolsa', 'Map, bánh mì blasters, charms, words.', 'Bản đồ, súng bánh mì, bùa, từ vựng.'],
     ['Full screen', 'Pantalla completa', 'The button with four corners, under ⚙. It is also the first row in Settings.', 'Nút có bốn góc, nằm dưới nút ⚙. Mục này cũng ở dòng đầu trong Cài đặt.']
   ];
   const keys = [
-    ['W S  or  ↑ ↓', 'Forward and back (hold Shift to run)', 'Tiến và lùi (Shift để chạy)'], ['A D  or  ← →', 'Turn the camera', 'Quay camera'], ['E / F', 'Aim up / aim down (both together: look straight ahead)', 'Ngắm lên / xuống (cả hai: nhìn thẳng)'], ['Z C', 'Step sideways', 'Bước sang ngang'], ['U', '△ switch blasters', '△ đổi súng'], ['H', '□ fire bánh mì', '□ disparar'], ['K', '○ hand out', '○ cuchillo'], ['J', '✕ action', '✕ hành động'],
+    ['W S  or  ↑ ↓', 'Forward and back (hold Shift to run)', 'Tiến và lùi (Shift để chạy)'], ['A D  or  ← →', 'Turn the camera', 'Quay camera'], ['E / F', 'Aim up / aim down (both together: look straight ahead)', 'Ngắm lên / xuống (cả hai: nhìn thẳng)'], ['Z C', 'Step sideways', 'Bước sang ngang'], ['U', '△ switch blasters', '△ đổi súng'], ['H', '□ fire bánh mì', '□ disparar'], ['K', '○ give a drink', '○ cuchillo'], ['J', '✕ action', '✕ hành động'],
     ['Space + U', 'Swipe up: bánh mì basket', 'Hacia arriba: granada'], ['Space + J', 'Swipe down: turn round', 'Xuống: quay lại phía sau'], ['Space + H / K', 'Swipe left / right: quick turn', 'Trái / phải: quay nhanh'],
     ['G', 'Clockwise circle: aim', 'Vẽ vòng thuận: ngắm'], ['B or R', 'Anticlockwise circle: get more bánh mì', 'Vẽ vòng ngược: lấy thêm bánh mì'], ['Mouse', 'Not needed. If you like: drag to look, click = □.', 'Không cần dùng. Nếu thích: kéo để nhìn, nhấp chuột = □.'], ['I / Tab', 'Bag', 'Bolsa'], ['Esc', 'Pause', 'Tạm dừng'], ['1–4, Enter', 'Answer questions, next', 'Trả lời câu hỏi, tiếp']
   ];
@@ -3407,7 +3456,7 @@ function openHelp(back) {
   openOv(`<div class="card help"><div class="eyebrow">${L('Controls', 'Cách chơi')}</div><h2>${L('The customers just keep coming', 'Khách cứ đến mãi')}</h2>
   <h3>${L('Phone', 'Điện thoại')}</h3><table>${rows.map(r => `<tr><td${sym[r[0]] ? ` style="color:${sym[r[0]]}"` : ''}>${L(r[0], r[1])}</td><td>${L(r[2], r[3])}</td></tr>`).join('')}</table>
   <h3>${L('Keyboard', 'Teclado')}</h3><table>${keys.map(k => `<tr><td>${k[0]}</td><td>${L(k[1], k[2])}</td></tr>`).join('')}</table>
-  <h3>${L('Rules', 'Reglas')}</h3><p>${L('Hungry customers climb in through the windows, round after round, and there are more of them each time. Two bánh mì fill a customer up, and one that lands right in their mouth fills them at once, even handed over in person. An upgraded blaster fills them with one bánh mì. Feeding them earns points: spend them on doors, the guns chalked on the walls, the mystery chest (950), charms and the forge. Charms and the forge need the power on; the switch is in the generator room. The compass points to your goal. Energy never comes back by itself: go to a medicine cabinet (red cross) and answer questions to get it back. If you’re worn out, you sit on the floor and answer three questions to get up, but you lose your charms, and the game goes on while you answer. If everyone is worn out at the same time (playing alone: you and Mr Ciaran), the night is over and you all go back to the start. Tap any Vietnamese word to see what it means.', 'Los zombis entran por las ventanas, ronda tras ronda, y cada vez hay más. Dos disparos matan a un zombi. Un disparo en la cabeza lo mata enseguida, también con el cuchillo. Un arma mejorada mata con un disparo. Los disparos dan puntos: con ellos abres puertas, compras armas, abres el cofre misterioso (950), compras amuletos y usas la forja. Los amuletos y la forja necesitan luz: el interruptor está en la sala de máquinas. La brújula te dice adónde ir. La vida no vuelve sola: ve a un botiquín (cruz roja) y contesta preguntas. Si caes al suelo, contestas tres preguntas para levantarte, pero pierdes los amuletos, y el juego sigue. Si todos están en el suelo a la vez (solo: tú y Mr Ciaran), la noche termina y volvéis al principio. Toca una palabra en español para ver qué significa.')}</p>
+  <h3>${L('Rules', 'Reglas')}</h3><p>${L('Hungry customers climb in through the windows, round after round, and there are more of them each time. Two bánh mì or two drinks fill a customer up, and a bánh mì that lands right in their mouth fills them at once. A full customer sits down on a plastic chair and stays there until the round is over. An upgraded blaster fills them with one bánh mì. Feeding them earns points: spend them on doors, the guns chalked on the walls, the mystery chest (950), charms and the forge. Charms and the forge need the power on; the switch is in the generator room. The compass points to your goal. Energy never comes back by itself: go to a medicine cabinet (red cross) and answer questions to get it back. If you’re worn out, you sit on the floor and answer three questions to get up, but you lose your charms, and the game goes on while you answer. If everyone is worn out at the same time (playing alone: you and Mr Ciaran), the night is over and you all go back to the start. Tap any Vietnamese word to see what it means.', 'Los zombis entran por las ventanas, ronda tras ronda, y cada vez hay más. Dos disparos matan a un zombi. Un disparo en la cabeza lo mata enseguida, también con el cuchillo. Un arma mejorada mata con un disparo. Los disparos dan puntos: con ellos abres puertas, compras armas, abres el cofre misterioso (950), compras amuletos y usas la forja. Los amuletos y la forja necesitan luz: el interruptor está en la sala de máquinas. La brújula te dice adónde ir. La vida no vuelve sola: ve a un botiquín (cruz roja) y contesta preguntas. Si caes al suelo, contestas tres preguntas para levantarte, pero pierdes los amuletos, y el juego sigue. Si todos están en el suelo a la vez (solo: tú y Mr Ciaran), la noche termina y volvéis al principio. Toca una palabra en español para ver qué significa.')}</p>
   <div class="row"><button class="btn pri" id="hBack">${L('Done', 'Listo')}</button></div></div>`);
   $('#hBack').onclick = () => back ? back() : closeOv();
 }
@@ -3433,7 +3482,7 @@ const TUT_STEPS = [
     start: () => { const g = curGun(); if (g && g.mag >= wstat(g).mag) g.mag--; }, test: s => s.ev.reload || s.ev.g_ccw },
   { id: 'aim', t: ['Vẽ một vòng tròn thuận chiều kim đồng hồ để ngắm. Anh ném chính xác hơn nhưng đi chậm hơn. Vẽ lần nữa để thôi.', 'Draw a clockwise circle to aim. While you aim, your bánh mì fly straighter but you walk more slowly. Draw it again to stop aiming.'], k: ['Bấm G để ngắm. Anh ném chính xác hơn nhưng đi chậm hơn. Bấm G lần nữa để thôi.', 'Press G to aim. While you aim, your bánh mì fly straighter but you walk more slowly. Press G again to stop aiming.'], h: ['↻ … ↻', 'G … G'],
     test: s => { if (P.aim) s.seen = true; return s.seen && !P.aim; } },
-  { id: 'knife', t: ['Bấm ○ để đưa bánh mì tận tay cho khách. Hai lần là khách no.', 'Press ○ to hand a bánh mì straight to a customer. Two and they’re full.'], k: ['Bấm K để đưa bánh mì tận tay cho khách. Hai lần là khách no.', 'Press K (○) to hand a bánh mì straight to a customer. Two and they’re full.'], h: ['○', 'K = ○'],
+  { id: 'knife', t: ['Bấm ○ để mời khách một ly trà đá. Hai ly là khách no và ngồi xuống ghế.', 'Press ○ to give a customer a glass of iced tea. Two and they’re full, and they sit down on a chair.'], k: ['Bấm K để mời khách một ly trà đá. Hai ly là khách no và ngồi xuống ghế.', 'Press K (○) to give a customer a glass of iced tea. Two and they’re full, and they sit down on a chair.'], h: ['○', 'K = ○'],
     test: s => s.ev.knife },
   { id: 'grenade', t: ['Vuốt lên để ném một giỏ bánh mì. Nó bung ra và cho mọi khách ở gần ăn no!', "Swipe up to throw a basket of bánh mì. It bursts open and feeds every customer nearby!"], k: ['Giữ phím cách và bấm U để ném một giỏ bánh mì. Nó bung ra và cho mọi khách ở gần ăn no!', "Hold Space and press U to throw a basket of bánh mì. It bursts open and feeds every customer nearby!"], h: ['Vuốt lên · Swipe up', 'Space + U'],
     start: () => { if (P.nades < 1) P.nades = 1; }, test: s => s.ev.throw },
@@ -3682,7 +3731,7 @@ const NET = {
   },
   updateZombie(z, dt) {
     if ((z.litT -= dt) <= 0) { z.litT = 0.22 + Math.random() * 0.1; sampleLight(z.x, 1, z.z, z.lit); }
-    if (!z.alive) { z.t += dt; z.fall = 0; z.mv *= 0.9; z.armL = z.armR = 2.6; z.sink = Math.abs(Math.sin(z.t * 8)) * 0.3 * Math.max(0, 1 - z.t / 1.4) + (z.t > 1.3 ? (z.t - 1.3) * (z.t - 1.3) * 6 : 0); return; }
+    if (!z.alive) { z.t += dt; z.fall = 0; z.mv = 0; z.sink = 0; z.sit = smooth(Math.min(1, z.t / 0.45)); return; }
     if ((z.groanT -= dt) <= 0) { z.groanT = rand(3, 9); SFX.groan(z.x, z.z); }
     const k = Math.min(1, dt * 12), ox = z.x, oz = z.z;
     z.x += (z.tx - z.x) * k; z.z += (z.tz - z.z) * k; z.y += (z.ty - z.y) * k; z.heading = lerpAngle(z.heading, z.th, Math.min(1, dt * 14));
@@ -3704,7 +3753,7 @@ const NET = {
       case 'full': this.fail(L('That game already has 10 players.', 'Esa partida ya tiene 10 jugadores.')); break;
       case 'snap': this.applySnap(m); break;
       case 'zs': for (const s of m.l) this.zombie(s); break;
-      case 'zd': { const z = G.zs.find(o => o.id === m.id); if (z && z.alive) { z.alive = false; z.t = 0; z.state = 'dead'; z.atk = 0; z.fallDir = m.f || 1; z.headless = false; puff(z.x, z.y + 1.7, z.z, 8, [1.7, 0.45, 0.7], 1.1, 0.13, 1.1, true, -1.2); if (false) { puff(z.x, z.y + 1.6, z.z, 9, [0.95, 0.7, 0.35], 2.6, 0.12, 0.6, false, 6); SFX.play('pop'); } SFX.groan(z.x, z.z, true); } break; }
+      case 'zd': { const z = G.zs.find(o => o.id === m.id); if (z && z.alive) { z.alive = false; z.t = 0; z.state = 'dead'; z.atk = 0; z.fallDir = m.f || 1; z.headless = false; if (m.sx !== undefined) { z.x = z.tx = m.sx; z.z = z.tz = m.sz; } seatZombie(z, m.g ? 'drink' : 'bread'); puff(z.x, z.y + 1.7, z.z, 8, [1.7, 0.45, 0.7], 1.1, 0.13, 1.1, true, -1.2); SFX.at('yum', z.x, z.z); } break; }
       case 'bite': damagePlayer(m.n); break;
       case 'pts': addPts(m.n, true); if (m.k) { G.stats.kills++; if (m.h) G.stats.heads++; } break;
       case 'give': gotGun(m.g); break;
@@ -3723,7 +3772,7 @@ const NET = {
     if (G.mode !== 'play') return;
     const seen = new Set();
     for (const s of m.zs) { const z = this.zombie([s[0]]); seen.add(z.id); z.tx = s[1] / 100; z.tz = s[2] / 100; z.ty = s[3] / 100; z.th = s[4] / 100; z.state = ZST[s[5]] || 'chase'; z.atk = s[6] / 100; z.inside = s[5] >= 4; z.miss = 0; if (z.fresh) { z.x = z.tx; z.z = z.tz; z.y = z.ty; z.heading = z.th; z.fresh = false; } }
-    for (const z of G.zs) if (z.alive && !seen.has(z.id) && ++z.miss > 15) { z.alive = false; z.t = 9; }
+    for (const z of G.zs) if (z.alive && !seen.has(z.id) && ++z.miss > 15) { z.alive = false; z.t = 9; z.gone = true; }
     const pl = new Set();
     for (const p of m.pl) { if (p[0] === this.id) continue; pl.add(p[0]); const r = this.addPlayer(p[0], p[1]); r.tx = p[2] / 100; r.tz = p[3] / 100; r.th = p[4] / 100; r.down = !!p[5]; r.gun = p[6]; if (r.fresh === undefined) { r.x = r.tx; r.z = r.tz; r.fresh = false; } }
     for (const k in this.players) if (!pl.has(+k)) delete this.players[k];
