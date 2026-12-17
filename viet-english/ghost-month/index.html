@@ -2190,76 +2190,8 @@ function rayWorld(ox, oy, oz, dx, dy, dz, max) {
   RW.t = tHit; RW.nx = nx; RW.ny = ny; RW.nz = nz; return RW;
 }
 
-// ===================== MUSIC =====================
-// Ported from GrandTeachAuto's music player (shared_music.js):
-// - every tap or key press "kicks" the music: it starts it, resumes the audio context, or retries a blocked play();
-// - the songs play in shuffled blocks (each song once before any repeats, never the same song twice in a row),
-//   and the order is kept on this device so a reload carries on with the next song;
-// - audio is marked playsinline; the music pauses while the page is hidden and resumes when it comes back;
-// - volume goes through a Web Audio gain node only where audio.volume can't be set (iPhones), and only for
-//   same-origin files, because a cross-origin file through a gain node plays silent;
-// - the music drops to a third while Vietnamese is read aloud.
-const TRACKS = [
-  ['city-of-sin', 'City of Sin (demo)'], ['ballad-of-alan-and-andrew', 'Ladyboy Mongo Smoothie: The Ballad of Alan and Andrew'],
-  ['10000', '10000'], ['summers-evening', "Summer's Evening (demo)"], ['princess-of-the-san', 'Princess of the Sân (demo II)'],
-  ['drugula-ii', 'Drugula II'], ['mooney-mooney', 'Mooney Mooney'], ['distant-planet-thanh-xuan', 'On the Distant Planet of Thanh Xuân'],
-  ['gta-04', 'Racing to the Moon'], ['gta-17', 'Chicken Run'], ['gta-11', 'Sky Island Shuffle'], ['gta-12', 'BikeDriving'],
-  ['gta-15', 'Turbo Flames'], ['gta-16', 'Crash Wall Rock'],
-  ['ck-01', 'Comma Kingdom track 01'], ['ck-05', 'Comma Kingdom track 05'], ['ck-08', 'Comma Kingdom track 08'], ['ck-10', 'Comma Kingdom track 10'],
-  ['ck-14', 'Comma Kingdom track 14'], ['ck-18', 'Comma Kingdom track 18'], ['ck-19', 'Comma Kingdom track 19'], ['ck-20', 'Comma Kingdom track 20']
-];
-const Music = {
-  el: null, gain: null, order: [], pos: 0, last: -1, started: false, ducked: false, fails: 0, blocked: false, msg: '',
-  sig() { return TRACKS.map(t => t[0]).join('|'); },
-  shuffle() {
-    const n = TRACKS.length, o = shuffle([...Array(n).keys()]);
-    if (n > 1 && o[0] === this.last) { const j = 1 + Math.floor(Math.random() * (n - 1)); [o[0], o[j]] = [o[j], o[0]]; }
-    this.order = o; this.pos = 0; this.keep();
-  },
-  keep() { store.set('musicOrder', { sig: this.sig(), order: this.order, pos: this.pos }); },
-  restore() {
-    const d = store.get('musicOrder', null), n = TRACKS.length;
-    if (!d || d.sig !== this.sig() || !Array.isArray(d.order) || d.order.length !== n) return false;
-    this.order = d.order; this.last = d.order[Math.min(d.pos, n - 1)]; this.pos = d.pos + 1;
-    if (this.pos >= n) this.shuffle(); else this.keep(); return true;
-  },
-  cur() { if (this.order.length !== TRACKS.length) this.shuffle(); return this.order[this.pos % TRACKS.length]; },
-  title() { return this.started ? TRACKS[this.cur()][1] : ''; },
-  wanted() { return this.started && settings.music && settings.musicVol > 0 && !document.hidden; },
-  ensure() {
-    if (this.el) return;
-    const el = this.el = new Audio(); el.preload = 'auto'; el.setAttribute('playsinline', '');
-    el.addEventListener('ended', () => this.next());
-    el.addEventListener('error', () => { const c = el.error ? el.error.code : '?'; console.warn('music: could not load', el.src, c); if (++this.fails < TRACKS.length) setTimeout(() => this.next(), 300); else this.status('Music could not load (error ' + c + ').'); });
-    el.addEventListener('playing', () => { this.fails = 0; this.blocked = false; this.status(''); this.shown(); });
-    el.volume = 0.5; const settable = Math.abs(el.volume - 0.5) < 0.01; el.volume = 1;
-    let same = false; try { same = new URL('../../ghost-month/music/x.mp3', document.baseURI).origin === location.origin; } catch (e) { }
-    if (!settable && same) try {
-      SFX.init(); const src = SFX.ctx.createMediaElementSource(el); this.gain = SFX.ctx.createGain(); src.connect(this.gain); this.gain.connect(SFX.ctx.destination);
-    } catch (e) { this.gain = null; }
-  },
-  apply() {
-    if (!this.el) return; const v = settings.musicVol * (this.ducked ? 0.33 : 1) * (SFX.duck || 1);
-    if (this.gain) { this.el.volume = 1; this.gain.gain.setTargetAtTime(v, SFX.ctx.currentTime, 0.15); } else this.el.volume = clamp(v, 0, 1);
-  },
-  play() {
-    if (!this.wanted()) { if (this.el && !this.el.paused) this.el.pause(); return; }
-    this.ensure(); this.apply();
-    const i = this.cur(), key = TRACKS[i][0]; this.last = i;
-    if (this.el.dataset.n !== key) { this.el.src = '../../ghost-month/music/' + key + '.mp3'; this.el.dataset.n = key; this.shown(); }
-    try { if (SFX.ctx && SFX.ctx.state === 'suspended') SFX.ctx.resume(); } catch (e) { }
-    try { const pr = this.el.play(); if (pr && pr.then) pr.then(() => { this.blocked = false; }, e => { this.blocked = true; if (e && e.name === 'NotAllowedError') this.status('Tap anywhere to start the music.'); }); } catch (e) { }
-  },
-  start() { if (!this.started && !this.restore()) this.shuffle(); this.started = true; this.play(); },
-  // called on every tap, click and key press: starts the music, or retries it if the browser held it back
-  kick() { try { if (SFX.ctx && SFX.ctx.state === 'suspended') SFX.ctx.resume(); } catch (e) { } if (!this.started) this.start(); else if (this.wanted() && (!this.el || this.el.paused)) this.play(); },
-  next() { this.last = this.cur(); this.pos++; if (this.pos >= TRACKS.length) this.shuffle(); else this.keep(); this.started = true; if (this.el) this.el.dataset.n = ''; this.play(); },
-  shown() { const np = document.getElementById('nowPlaying'); if (np) np.textContent = this.title(); },
-  status(t) { this.msg = t; const s = document.getElementById('musicMsg'); if (s) { s.textContent = t; s.hidden = !t; } }
-};
-['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => Music.kick(), true));
-document.addEventListener('visibilitychange', () => Music.play());
-setInterval(() => { const d = settings.voice && Speech.busy(); if (d !== Music.ducked) { Music.ducked = d; Music.apply(); } }, 200);
+// No soundtrack in this game. Music stays as a silent stand-in so nothing else has to change.
+const Music = { started: false, ducked: false, msg: '', title() { return ''; }, apply() {}, play() {}, start() {}, kick() {}, next() {} };
 
 
 // ===================== MODELS =====================
@@ -3383,10 +3315,7 @@ function openSettings(back) {
   ${fsRow()}
   ${row('sTr', 'Always show English translations', 'Luôn hiện bản dịch tiếng Anh', settings.trans)}
   <div class="set"><label for="sVV">🗣 ${L('Voice volume', 'Âm lượng giọng đọc')}</label><input type="range" id="sVV" min="0" max="1" step="0.05" value="${settings.voiceVol}"></div>
-  <div class="set"><label for="sMV">🎵 ${L('Music volume', 'Âm lượng nhạc')}</label><input type="range" id="sMV" min="0" max="1" step="0.05" value="${settings.musicVol}"></div>
   <div class="set"><label for="sSV">💥 ${L('Sound effects volume', 'Âm lượng hiệu ứng')}</label><input type="range" id="sSV" min="0" max="1" step="0.05" value="${settings.sfxVol}"></div>
-  ${row('sMus', 'Play music', 'Bật nhạc', settings.music)}
-  <div class="set"><span>${L('Now playing', 'Đang phát')}: <b id="nowPlaying">${esc(Music.title() || L('starts after your first tap', 'bắt đầu sau lần chạm đầu tiên'))}</b><span class="small warn" id="musicMsg" style="display:block"${Music.msg ? '' : ' hidden'}>${esc(Music.msg || '')}</span></span><button class="btn sm" id="sNext">⏭ ${L('Next song', 'Bài tiếp')}</button></div>
   ${row('sVoice', 'Read Vietnamese aloud', 'Đọc to tiếng Việt', settings.voice)}
   <div class="set"><label for="sRate">${L('Reading speed', 'Tốc độ đọc')}</label><input type="range" id="sRate" min="0.6" max="1.2" step="0.05" value="${settings.rate}"></div>
   <div class="set"><span>${L('Voice', 'Voz')}: ${vName ? esc(vName) + (Speech.female ? '' : ` <span class="small" style="display:block">${L('For a female voice: iPhone: Settings › Accessibility › Spoken Content › Voices › Vietnamese › Linh. Android: Settings › Text-to-speech › Google › Vietnamese, then pick a female voice.', 'Para una voz de mujer: iPhone: Ajustes › Accesibilidad › Contenido leído › Voces › Español › Mónica o Paulina. Android: Ajustes › Texto a voz › Google › Español, y elige una voz de mujer.')}</span>`) : `<b class="warn">${L('No Vietnamese voice on this device', 'No hay voz en español en este teléfono')}</b><span class="small" style="display:block">${L('iPhone/iPad: Settings › Accessibility › Spoken Content › Voices › Vietnamese › Linh. Android: Settings › Text-to-speech › Google › install Vietnamese.', 'iPhone/iPad: Ajustes › Accesibilidad › Contenido leído › Voces › Español › Mónica. Android: Ajustes › Texto a voz › Google › instala el español.')}</span>`}</span><button class="btn sm" id="sTest">🔊 ${L('Test', 'Probar')}</button></div>
@@ -3398,9 +3327,9 @@ function openSettings(back) {
   <div class="row"><button class="btn pri" id="sBack">${L('Done', 'Listo')}</button><button class="btn sm" id="sLayout">${L('Edit buttons', 'Sửa nút')}</button><button class="btn sm" id="sWipe">${L('Erase progress', 'Xóa tiến trình')}</button></div></div>`);
   const on = (id, k) => $(id).oninput = $(id).onchange = e => { settings[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; saveSettings(); if (k === 'sharp') glResize(); if (k === 'musicVol' || k === 'music') { Music.started ? Music.play() : Music.start(); Music.apply(); } if (k === 'sfxVol') SFX.setVol(settings.sfxVol); };
   $('#sSV').addEventListener('change', () => SFX.play('tap'));
-  on('#sTr', 'trans'); on('#sVV', 'voiceVol'); on('#sMV', 'musicVol'); on('#sSV', 'sfxVol'); on('#sMus', 'music');
+  on('#sTr', 'trans'); on('#sVV', 'voiceVol'); on('#sSV', 'sfxVol');
   $('#sVV').addEventListener('change', () => Speech.say('Xin chào!', 4));
-  $('#sNext').onclick = () => { Music.start(); if (!settings.music) { settings.music = true; saveSettings(); $('#sMus').checked = true; } Music.next(); }; on('#sVoice', 'voice'); on('#sRate', 'rate'); on('#sPr', 'prompts'); on('#sSharp', 'sharp'); on('#sEasy', 'easy'); on('#sSens', 'sens'); on('#sStick', 'stick');
+  on('#sVoice', 'voice'); on('#sRate', 'rate'); on('#sPr', 'prompts'); on('#sSharp', 'sharp'); on('#sEasy', 'easy'); on('#sSens', 'sens'); on('#sStick', 'stick');
   ov.querySelectorAll('[data-ui]').forEach(b => b.onclick = () => { settings.ui = b.dataset.ui; saveSettings(); openSettings(back); });
   $('#sTest').onclick = () => Speech.say('Xin chào! Tôi sẽ đọc tiếng Việt cho bạn nghe.', 4);
   settingsOpen = true; fsWire();
