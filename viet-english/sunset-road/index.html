@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sunset Road"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0d171b">
 <title>Sunset Road</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -182,6 +183,8 @@ table.res tr.me td{color:var(--gold);font-weight:800}
 .say[hidden]{display:none}
 .qprompt .say{width:42px;height:42px;font-size:20px}
 .qlisten{margin:-6px 0 12px}.qlisten:empty{display:none}
+#fsBtn{position:fixed;z-index:60;top:calc(6px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:46px;height:40px;border:0;border-radius:12px;background:rgba(16,22,48,.72);color:#fff;font-size:22px;line-height:1;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3);touch-action:manipulation}#fsBtn[hidden]{display:none}
+#fsHelp{position:fixed;z-index:70;left:50%;top:54px;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));box-sizing:border-box;background:#fff;color:#1b2140;border-radius:16px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.45);font-size:15px;line-height:1.4}#fsHelp ol{margin:8px 0 10px 18px;padding:0}#fsHelp li{margin:6px 0}#fsHelp li>span{display:block;color:#5a6390;font-size:13px}#fsHelp .sh{display:inline-block;padding:0 6px;border-radius:6px;background:#e8eefc;color:#2a5bd7;font-weight:800}#fsHelp button{border:0;border-radius:10px;background:#2a5bd7;color:#fff;font-weight:800;padding:8px 22px;font-size:15px}
 .qclue[hidden]{display:none!important}.qclue{display:block;margin-top:8px;padding:8px 12px;border-radius:10px;background:#fff6d6;color:#5a4300;font-size:16px;font-weight:600}.qlisten .chip:disabled{opacity:.6}
 .qlisten .chip{border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:#e8eefc;color:var(--blue);font-weight:800;font-size:15px;box-shadow:inset 0 0 0 2px #c9d6f5}
 #qNext.wait{background:#8a93b8;cursor:default}
@@ -1587,8 +1590,9 @@ function updateCar(dt) {
     }
     if (fU && !fD) c.pitch -= FLIPR * air * dt;
     else if (fD && !fU) c.pitch += FLIPR * air * dt;
-    if (fL && !fR) c.roll += ROLLR * air * dt;
-    else if (fR && !fL) c.roll -= ROLLR * air * dt;
+    // ← / ◀ rolls the car to the left (a positive roll leans it to the right)
+    if (fL && !fR) c.roll -= ROLLR * air * dt;
+    else if (fR && !fL) c.roll += ROLLR * air * dt;
     if (!flipping) {
       const as = VEH().h[1];
       // a little help: an upright car slowly lines up with the way it's flying
@@ -2049,10 +2053,32 @@ function siteSettingsWire(again) {
   document.querySelectorAll('.setrow input').forEach(r => r.oninput = () => { const v = +r.value / 100; audSet(r.dataset.vk, v); audSet(r.dataset.k, v > 0); r.nextElementSibling.textContent = r.value + '%'; });
   on('sFull', () => toggleFull());
 }
+// Full screen. Phones and tablets get a ⛶ button at the top of the screen. Android and iPad go full screen (and an
+// Android phone turns sideways); an iPhone can't make a web page full screen, so there it explains Add to Home Screen:
+// opened from the home screen icon, the game fills the whole screen.
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const standalone = () => { try { return matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
 function toggleFull() {
   const d = document, r = d.documentElement;
-  try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const p = (r.requestFullscreen || r.webkitRequestFullscreen).call(r, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => banner('This browser can’t go full screen. On an iPhone: Share › Add to Home Screen.', 3500)); } }
-  catch (e) { banner('This browser can’t go full screen. On an iPhone: Share › Add to Home Screen.', 3500); }
+  if (isFull()) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} return; }
+  const req = r.requestFullscreen || r.webkitRequestFullscreen;
+  if (!req) { fsHelp(); return; }
+  const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) {} };
+  try { const p = req.call(r, { navigationUI: 'hide' }); if (p && p.then) p.then(lock, fsHelp); else lock(); } catch (e) { fsHelp(); }
+}
+function fsHelp() {
+  if (standalone()) return;
+  let h = $('fsHelp'); if (h) { h.remove(); return; }
+  h = document.createElement('div'); h.id = 'fsHelp';
+  h.innerHTML = `<b>Full screen on iPhone · Toàn màn hình trên iPhone</b><ol><li>Tap the Share button <span class="sh">⬆︎</span> in Safari.<span>Bấm nút Chia sẻ <span class="sh">⬆︎</span> trong Safari.</span></li><li>Choose <b>Add to Home Screen</b>.<span>Chọn <b>Thêm vào MH chính</b>.</span></li><li>Open Sunset Road from the new icon on your home screen. It fills the whole screen.<span>Mở Sunset Road từ biểu tượng mới trên màn hình chính. Trò chơi sẽ hiện toàn màn hình.</span></li></ol><button type="button">OK</button>`;
+  document.body.appendChild(h); h.querySelector('button').onclick = () => h.remove();
+}
+if (SITE) {
+  const b = document.createElement('button'); b.id = 'fsBtn'; b.type = 'button'; b.textContent = '⛶'; b.setAttribute('aria-label', 'Full screen');
+  document.body.appendChild(b); b.onclick = e => { e.stopPropagation(); try { sfx.init(); } catch (er) {} toggleFull(); };
+  const touch = () => { try { return matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0; } catch (e) { return false; } };
+  const upd = () => { b.hidden = !(touch() && !standalone() && !quiz); b.textContent = isFull() ? '⤡' : '⛶'; b.setAttribute('aria-label', isFull() ? 'Leave full screen' : 'Full screen'); };
+  upd(); setInterval(upd, 400); document.addEventListener('fullscreenchange', upd); document.addEventListener('webkitfullscreenchange', upd);
 }
 
 // ================= drawing =================
